@@ -38,10 +38,15 @@ MCP SDK 2.2.0 adds support for the 2026-07-28 revision of the MCP specification
 
 ## Model
 
+Pinned on 2026-11-23, replacing `gpt-5-mini`, which the provider shuts down on 2026-12-11.
+
 | Item | Value | How it was confirmed |
 |---|---|---|
 | Provider | OpenAI, through `spring-ai-starter-model-openai` | Instructor's decision |
-| Chat model | `gpt-5-mini` | The default listed for `spring.ai.openai.chat.model` in the Spring AI OpenAI chat reference; set explicitly in `application.properties` |
+| Endpoint | Responses API: `spring.ai.openai.chat.api=responses` | Current models reject function tools on Chat Completions unless reasoning is off (tested 2026-11-22); Spring AI 2.1.0 ships `OpenAiResponsesChatModel` |
+| Chat model | `gpt-6-luna` | Instructor's decision. Listed by the provider as its model for cost-sensitive, high-volume work |
+| Price, per 1M tokens | input $0.10, cached input $0.01, output $0.50 | Provider's pricing page, read 2026-11-22. Prices change: check before quoting |
+| Limits | 1.05M context window, 128K max output tokens | Provider's model list, read 2026-11-22 |
 | OpenAI Java SDK | 4.101.0 | Arrives through the Spring AI BOM; never declared here |
 
 ## Container images (s00)
