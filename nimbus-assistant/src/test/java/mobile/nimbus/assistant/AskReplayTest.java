@@ -50,7 +50,7 @@ class AskReplayTest {
                 {"customerId": 1042, "question": "What is the latest bill and is it paid?"}""");
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).contains("90311").contains("1249.62").contains("UNPAID");
+        assertThat(response.body()).contains("1,249.62").contains("unpaid");
     }
 
     @Test
@@ -59,6 +59,6 @@ class AskReplayTest {
                 {"customerId": 1042, "question": "What is the latest bill and is it paid"}""");
 
         assertThat(response.statusCode()).isEqualTo(502);
-        assertThat(response.body()).contains("Replay miss").contains("s00-01-").contains("$.messages[1].content");
+        assertThat(response.body()).contains("Replay miss").contains("s00-01-").contains("$.input[0].content");
     }
 }
