@@ -1,0 +1,14 @@
+package mobile.nimbus.assistant.replay;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * @param mode replay, record or off
+ * @param port where the local replay server listens
+ * @param upstream the provider that record mode forwards to
+ * @param dir where record mode writes recordings, relative to the working directory
+ * @param label file-name prefix for new recordings, for example s00
+ */
+@ConfigurationProperties("nimbus.replay")
+public record ReplayProperties(String mode, int port, String upstream, String dir, String label) {
+}

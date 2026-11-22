@@ -1,0 +1,51 @@
+# Nimbus Mobile service platform
+
+The capstone repository for *Production Agentic AI for Java Developers*. Nimbus Mobile is a
+fictional telecom operator. All data is synthetic.
+
+## What is here
+
+| Module | Port | What it is |
+|---|---|---|
+| `nimbus-customer` | 8081 | Customer lookups. Inherited. |
+| `nimbus-billing` | 8082 | Bills and payments. Publishes `bill.paid` to RabbitMQ. Inherited. |
+| `nimbus-provisioning-sim` | 8083 | A slow SOAP service that sometimes fails. Inherited. |
+| `nimbus-assistant` | 8080 | The part the course builds. Talks to a language model. |
+
+Postgres (5432) and RabbitMQ (5672, console on 15672) come from `docker-compose.yml`.
+Pinned versions are in `VERSIONS.md`.
+
+## Run it
+
+You need a JDK 21, Docker and Git. You do not need Maven and you do not need an API key.
+On Windows, write `mvnw` in Command Prompt or `.\mvnw` in PowerShell wherever you see `./mvnw`.
+
+```
+./mvnw -q package -DskipTests
+docker compose up -d --build
+./mvnw -q -pl nimbus-assistant spring-boot:run
+```
+
+In a second terminal, from the repository root:
+
+```
+curl -s -X POST localhost:8080/ask -H "Content-Type: application/json" -d @requests/latest-bill.json
+```
+
+In PowerShell, type `curl.exe`, not `curl`.
+
+## The three modes of the assistant
+
+| Mode | How to start it | Key needed | Cost |
+|---|---|---|---|
+| replay (default) | no profile | no | none |
+| record | `-Dspring-boot.run.profiles=record` | `OPENAI_API_KEY` | yes |
+| live | `-Dspring-boot.run.profiles=live` | `OPENAI_API_KEY` | yes |
+
+Replay answers only the requests that were recorded. The recorded questions are the files in
+`requests/`. Recordings live in `nimbus-assistant/src/main/resources/replay/`.
+
+## Branches
+
+Each lecture that changes code has two branches: `sNN-lN-start` is where the lecture begins and
+`sNN-lN-done` is where it ends. Every `-done` branch passes `./mvnw -q verify`.

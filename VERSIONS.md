@@ -1,0 +1,68 @@
+# Pinned versions
+
+Pinned on 2026-11-22. Change only on the instructor's instruction (CLAUDE.md §2).
+
+## Core stack
+
+| Component | Version | Released | How it was confirmed |
+|---|---|---|---|
+| Java | 21 (LTS) | — | Built and run on Oracle JDK 21.0.12.1 |
+| Spring AI | 2.1.0 | 2026-11-19 | Listed as "Stable" in the version switcher of the Spring AI reference; latest non-milestone `spring-ai-bom` on Maven Central |
+| MCP Java SDK | 2.2.0 | 2026-11-13 | The version `spring-ai-mcp` 2.1.0 depends on (`io.modelcontextprotocol.sdk:mcp`); also the release marked "Latest" on the SDK's GitHub releases page |
+| Spring Boot | 4.2.0 | 2026-11-19 | The version the Spring AI 2.1.0 auto-configuration modules are built against |
+| Spring Framework | 7.1.0 | — | Managed by Spring Boot 4.2.0; matches what Spring AI 2.1.0 depends on |
+| Maven | 3.10.2 | — | Latest 3.x on Maven Central; run through the Maven Wrapper, never a local install |
+| Maven Wrapper | 3.3.4 | 2025-09-11 | Latest `maven-wrapper-distribution` on Maven Central |
+
+The MCP Java SDK version is never declared in this repository's POMs. It arrives
+through the Spring AI BOM, so the two cannot drift apart.
+
+MCP SDK 2.2.0 adds support for the 2026-07-28 revision of the MCP specification
+(SDK release notes).
+
+## Sources
+
+- Spring AI reference: https://docs.spring.io/spring-ai/reference/
+- Spring AI MCP overview: https://docs.spring.io/spring-ai/reference/api/mcp/mcp-overview.html
+- MCP Java SDK releases: https://github.com/modelcontextprotocol/java-sdk/releases
+- Maven Central: `org.springframework.ai:spring-ai-bom`, `io.modelcontextprotocol.sdk:mcp-bom`,
+  `org.springframework.boot:spring-boot-starter-parent`
+
+## Known gaps in the documentation on the pin date
+
+- The Getting Started page still shows `2.0.0` in its BOM snippet and says
+  "Spring AI 2.0.x supports Spring Boot 4.0.x and 4.1.x". It has no sentence for
+  2.1.0. The Spring Boot 4.2.0 pin comes from the published 2.1.0 POMs.
+- The MCP overview page says "Spring AI 2.0 requires MCP Java SDK 1.0.0". That
+  sentence describes 2.0, not 2.1.0. The 2.1.0 POM depends on SDK 2.2.0.
+
+## Model
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| Provider | OpenAI, through `spring-ai-starter-model-openai` | Instructor's decision |
+| Chat model | `gpt-5-mini` | The default listed for `spring.ai.openai.chat.model` in the Spring AI OpenAI chat reference; set explicitly in `application.properties` |
+| OpenAI Java SDK | 4.101.0 | Arrives through the Spring AI BOM; never declared here |
+
+## Container images (s00)
+
+| Image | Tag | Used for |
+|---|---|---|
+| `pgvector/pgvector` | `0.8.1-pg17` | PostgreSQL 17 with pgvector; Compose and Testcontainers |
+| `rabbitmq` | `4.2-management` | Broker |
+| `eclipse-temurin` | `21-jre` | Runtime for the three inherited services |
+
+## Things that differ from older Spring Boot habits
+
+- The web starter is `spring-boot-starter-webmvc`.
+- RabbitMQ is `spring-boot-starter-rabbitmq`. In Spring Boot 4.2.0,
+  `spring-boot-starter-amqp` brings the AMQP 1.0 client and has no `RabbitTemplate`.
+- Testcontainers is 2.0.5: artefacts are `testcontainers-postgresql` and
+  `testcontainers-junit-jupiter`; the class is `org.testcontainers.postgresql.PostgreSQLContainer`.
+- JSON is Jackson 3 (`tools.jackson.*`).
+
+## Added as sections first use them
+
+Resilience4j, Testcontainers, LangChain4j (s16), Spring
+Integration, Apache Camel and Spring Batch (s20) are pinned here in the section
+that introduces them.
