@@ -1,6 +1,8 @@
 package mobile.nimbus.assistant;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -11,7 +13,8 @@ public class AskController {
     public record AskRequest(int customerId, String question) {
     }
 
-    public record AskResponse(String answer) {
+    /** Token counts cover every model call made for this one question. */
+    public record AskResponse(String answer, int promptTokens, int completionTokens) {
     }
 
     private static final String SYSTEM = """
@@ -30,11 +33,13 @@ public class AskController {
 
     @PostMapping("/ask")
     public AskResponse ask(@RequestBody AskRequest request) {
-        String answer = this.chatClient.prompt()
+        ChatResponse response = this.chatClient.prompt()
             .user("Customer id: " + request.customerId() + "\n" + request.question())
             .tools(this.billTools)
             .call()
-            .content();
-        return new AskResponse(answer);
+            .chatResponse();
+        Usage usage = response.getMetadata().getUsage();
+        return new AskResponse(response.getResult().getOutput().getText(), usage.getPromptTokens(),
+                usage.getCompletionTokens());
     }
 }
