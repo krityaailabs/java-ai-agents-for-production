@@ -160,6 +160,7 @@ public class AssistController {
             completionTokens += usage.getCompletionTokens();
             if (!reply.hasToolCalls()) {
                 this.conversations.add(conversation, reply.getResult().getOutput());
+                this.conversations.turnEnded(conversation);
                 return new Answer(reply.getResult().getOutput().getText(), promptTokens, completionTokens, null,
                         List.of(), conversation);
             }
