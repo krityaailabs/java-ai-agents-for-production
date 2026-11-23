@@ -1,0 +1,22 @@
+package mobile.nimbus.assistant.summary;
+
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+/** What the call-centre screen calls when an adviser opens a customer. */
+@RestController
+public class BillSummaryController {
+
+    private final BillSummaryService summaries;
+
+    public BillSummaryController(BillSummaryService summaries) {
+        this.summaries = summaries;
+    }
+
+    @GetMapping(path = "/customers/{customerId}/bill-summary/text", produces = MediaType.TEXT_PLAIN_VALUE + ";charset=UTF-8")
+    public String text(@PathVariable int customerId) {
+        return this.summaries.summarise(customerId);
+    }
+}
