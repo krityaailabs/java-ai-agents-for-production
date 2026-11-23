@@ -2,6 +2,7 @@ package mobile.nimbus.assistant.loop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -44,6 +45,11 @@ class AgentLoopBudgetTest {
         }
     }
 
+    /** A budget in which only the number of steps is tight. */
+    static Budget steps(int maxSteps) {
+        return new Budget(maxSteps, 1_000_000, Duration.ofMinutes(1));
+    }
+
     /** One reply in which the model asks for the tool, with arguments that are different every time. */
     static Reply asksForSomethingNew(int n) {
         JsonNode call = ModelWire.JSON.readTree("""
@@ -56,9 +62,9 @@ class AgentLoopBudgetTest {
     void aModelThatNeverStopsAskingIsStoppedByTheStepBudget() {
         var tool = new CountingTool();
         var modelCalls = new AtomicInteger();
-        Model neverSatisfied = (instructions, conversation, tools) -> asksForSomethingNew(modelCalls.incrementAndGet());
+        Model neverSatisfied = (instructions, conversation, tools, timeout) -> asksForSomethingNew(modelCalls.incrementAndGet());
 
-        Run run = new AgentLoop(neverSatisfied, List.of(tool), 4).run(1042, "Anything.");
+        Run run = new AgentLoop(neverSatisfied, List.of(tool), steps(4)).run(1042, "Anything.");
 
         assertThat(run.stop()).isEqualTo(StopReason.STEP_BUDGET);
         assertThat(run.answer()).isEqualTo(AgentLoop.HANDED_OVER);
@@ -67,13 +73,66 @@ class AgentLoopBudgetTest {
     }
 
     @Test
+    void theTokenBudgetStopsTheLoopBeforeACallThatWouldGoOverIt() {
+        var modelCalls = new AtomicInteger();
+        // Every reply reports 100 tokens in and 10 out. Two calls use 220; a third would bring at least 100 more.
+        Model neverSatisfied = (instructions, conversation, tools, timeout) -> asksForSomethingNew(modelCalls.incrementAndGet());
+
+        Run run = new AgentLoop(neverSatisfied, List.of(new CountingTool()), new Budget(50, 300, Duration.ofMinutes(1)))
+            .run(1042, "Anything.");
+
+        assertThat(run.stop()).isEqualTo(StopReason.TOKEN_BUDGET);
+        assertThat(run.modelCalls()).isEqualTo(2);
+        assertThat(run.inputTokens() + run.outputTokens()).isEqualTo(220);
+    }
+
+    @Test
+    void theTimeBudgetStopsTheLoopWhenTheModelIsSlow() {
+        Model slow = (instructions, conversation, tools, timeout) -> {
+            sleep(120);
+            return asksForSomethingNew(1);
+        };
+
+        Run run = new AgentLoop(slow, List.of(new CountingTool()), new Budget(50, 1_000_000, Duration.ofMillis(300)))
+            .run(1042, "Anything.");
+
+        assertThat(run.stop()).isEqualTo(StopReason.TIME_BUDGET);
+        assertThat(run.modelCalls()).isBetween(2, 3);
+    }
+
+    @Test
+    void eachModelCallIsToldHowMuchTimeIsLeft() {
+        var timeouts = new java.util.ArrayList<Duration>();
+        Model watching = (instructions, conversation, tools, timeout) -> {
+            timeouts.add(timeout);
+            sleep(60);
+            return asksForSomethingNew(timeouts.size());
+        };
+
+        new AgentLoop(watching, List.of(new CountingTool()), new Budget(3, 1_000_000, Duration.ofSeconds(5))).run(1042,
+                "Anything.");
+
+        assertThat(timeouts).hasSize(3);
+        assertThat(timeouts.get(2)).isLessThan(timeouts.get(0));
+    }
+
+    private static void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        }
+        catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    @Test
     void aModelThatAnswersAtOnceUsesOneStep() {
         JsonNode message = ModelWire.JSON.readTree("""
                 {"type": "message", "content": [{"type": "output_text", "text": "Your bill is paid."}]}""");
-        Model answersAtOnce = (instructions, conversation, tools) -> new Reply(200, List.of(message), new Usage(50, 5),
+        Model answersAtOnce = (instructions, conversation, tools, timeout) -> new Reply(200, List.of(message), new Usage(50, 5),
                 null);
 
-        Run run = new AgentLoop(answersAtOnce, List.of(), 4).run(1042, "Is my bill paid?");
+        Run run = new AgentLoop(answersAtOnce, List.of(), steps(4)).run(1042, "Is my bill paid?");
 
         assertThat(run.stop()).isEqualTo(StopReason.ANSWERED);
         assertThat(run.answer()).isEqualTo("Your bill is paid.");

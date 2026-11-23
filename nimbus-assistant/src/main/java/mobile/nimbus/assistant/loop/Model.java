@@ -1,5 +1,6 @@
 package mobile.nimbus.assistant.loop;
 
+import java.time.Duration;
 import java.util.List;
 
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
@@ -13,5 +14,8 @@ import tools.jackson.databind.JsonNode;
 @FunctionalInterface
 public interface Model {
 
-    Reply call(String instructions, List<JsonNode> conversation, List<Tool> tools);
+    /**
+     * @param timeout how long this one call may take
+     */
+    Reply call(String instructions, List<JsonNode> conversation, List<Tool> tools, Duration timeout);
 }

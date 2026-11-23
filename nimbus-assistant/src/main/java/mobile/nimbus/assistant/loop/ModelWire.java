@@ -98,7 +98,7 @@ public class ModelWire implements Model {
      * @param tools the tools the model may ask for; may be empty
      */
     @Override
-    public Reply call(String instructions, List<JsonNode> conversation, List<Tool> tools) {
+    public Reply call(String instructions, List<JsonNode> conversation, List<Tool> tools, Duration timeout) {
         ObjectNode body = JSON.createObjectNode();
         body.put("model", this.model);
         body.put("instructions", instructions);
@@ -121,7 +121,8 @@ public class ModelWire implements Model {
             }
         }
         HttpRequest request = HttpRequest.newBuilder(URI.create(this.baseUrl + "/responses"))
-            .timeout(this.timeout)
+            // Never longer than the caller has left, and never longer than our own limit for one call.
+            .timeout(timeout.compareTo(this.timeout) < 0 ? timeout : this.timeout)
             .header("Content-Type", "application/json")
             .header("Authorization", "Bearer " + this.apiKey)
             .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body)))

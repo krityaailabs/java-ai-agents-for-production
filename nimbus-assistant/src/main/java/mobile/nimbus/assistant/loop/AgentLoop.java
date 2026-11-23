@@ -1,5 +1,6 @@
 package mobile.nimbus.assistant.loop;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,7 +8,6 @@ import mobile.nimbus.assistant.assist.ToolRefusal;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -34,7 +34,7 @@ public class AgentLoop {
     /** Why a run ended. Only the first value means that the model answered. */
     public enum StopReason {
 
-        ANSWERED, STEP_BUDGET
+        ANSWERED, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET
 
     }
 
@@ -43,38 +43,58 @@ public class AgentLoop {
      *
      * @param stop why the loop ended
      */
-    public record Run(String answer, StopReason stop, int modelCalls, int toolCalls, int inputTokens,
-            int outputTokens) {
+    public record Run(String answer, StopReason stop, int modelCalls, int toolCalls, int inputTokens, int outputTokens,
+            long millis) {
     }
 
     private final Model model;
 
     private final List<Tool> tools;
 
-    private final int maxSteps;
+    private final Budget budget;
 
-    public AgentLoop(Model model, List<Tool> tools, @Value("${nimbus.loop.max-steps:6}") int maxSteps) {
+    public AgentLoop(Model model, List<Tool> tools, Budget budget) {
         this.model = model;
         // In a fixed order, so that the same question is the same request on every run.
         this.tools = tools.stream().sorted((one, two) -> one.name().compareTo(two.name())).toList();
-        this.maxSteps = maxSteps;
+        this.budget = budget;
     }
 
     public Run run(int customerId, String question) {
+        long started = System.nanoTime();
         var conversation = new ArrayList<JsonNode>();
         conversation.add(ModelWire.userMessage(question));
         int modelCalls = 0;
         int toolCalls = 0;
         int inputTokens = 0;
         int outputTokens = 0;
-        // One step is one model call. The loop cannot make more of them than the budget allows.
-        while (modelCalls < this.maxSteps) {
-            Reply reply = this.model.call(SYSTEM, conversation, this.tools);
+        int lastInput = 0;
+        while (true) {
+            Duration left = this.budget.maxDuration().minusNanos(System.nanoTime() - started);
+            StopReason spent = null;
+            if (modelCalls >= this.budget.maxSteps()) {
+                spent = StopReason.STEP_BUDGET;
+            }
+            // The next call sends everything again, so it will cost at least what the last one did.
+            else if (inputTokens + outputTokens + lastInput > this.budget.maxTokens()) {
+                spent = StopReason.TOKEN_BUDGET;
+            }
+            else if (left.isNegative() || left.isZero()) {
+                spent = StopReason.TIME_BUDGET;
+            }
+            if (spent != null) {
+                log.warn("LOOP stopped: {} after {} model calls and {} tokens, for customer {}", spent, modelCalls,
+                        inputTokens + outputTokens, customerId);
+                return new Run(HANDED_OVER, spent, modelCalls, toolCalls, inputTokens, outputTokens, millis(started));
+            }
+            Reply reply = this.model.call(SYSTEM, conversation, this.tools, left);
             modelCalls++;
-            inputTokens += reply.usage().inputTokens();
+            lastInput = reply.usage().inputTokens();
+            inputTokens += lastInput;
             outputTokens += reply.usage().outputTokens();
             if (reply.toolCalls().isEmpty()) {
-                return new Run(reply.text(), StopReason.ANSWERED, modelCalls, toolCalls, inputTokens, outputTokens);
+                return new Run(reply.text(), StopReason.ANSWERED, modelCalls, toolCalls, inputTokens, outputTokens,
+                        millis(started));
             }
             // The model's own items go back into the conversation unchanged, then one result for each call.
             conversation.addAll(reply.items());
@@ -83,8 +103,10 @@ public class AgentLoop {
                 conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result(call, customerId)));
             }
         }
-        log.warn("LOOP stopped after {} steps without an answer, for customer {}", modelCalls, customerId);
-        return new Run(HANDED_OVER, StopReason.STEP_BUDGET, modelCalls, toolCalls, inputTokens, outputTokens);
+    }
+
+    private static long millis(long started) {
+        return (System.nanoTime() - started) / 1_000_000;
     }
 
     private String result(JsonNode call, int customerId) {
