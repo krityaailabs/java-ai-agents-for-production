@@ -1,7 +1,6 @@
 package mobile.nimbus.assistant.replay;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -10,11 +9,15 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -35,6 +38,9 @@ import tools.jackson.databind.node.ObjectNode;
  * In replay mode it answers each request from a recording and never touches the network. In
  * record mode it forwards the request to the provider, saves the answer as a recording, and
  * passes the answer back. The API key travels in the Authorization header and is never saved.
+ *
+ * One request can have several recordings, called takes, because a model does not have to
+ * give the same answer twice. A normal call gets take 1.
  */
 @Component
 @ConditionalOnExpression("'${nimbus.replay.mode:off}' != 'off'")
@@ -42,18 +48,25 @@ public class ReplayServer implements DisposableBean {
 
     private static final Logger log = LoggerFactory.getLogger(ReplayServer.class);
 
-    record Recording(String file, JsonNode request, int status, JsonNode body) {
+    /** Provider answers that say something about the caller's account, not about the request. */
+    private static final Set<Integer> NEVER_RECORDED = Set.of(401, 403, 429);
+
+    record Recording(String file, JsonNode request, int status, JsonNode body, long elapsedMs) {
     }
 
     private final ReplayProperties properties;
 
     private final JsonMapper json = JsonMapper.builder().build();
 
-    private final Map<String, Recording> recordings = new ConcurrentHashMap<>();
+    private final Map<String, List<Recording>> recordings = new ConcurrentHashMap<>();
 
     private final HttpClient upstream = HttpClient.newHttpClient();
 
     private final HttpServer server;
+
+    private volatile int take = 1;
+
+    private volatile boolean recordedSpeed = false;
 
     public ReplayServer(ReplayProperties properties) throws IOException {
         this.properties = properties;
@@ -63,7 +76,7 @@ public class ReplayServer implements DisposableBean {
         this.server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         this.server.start();
         log.info("Replay server on port {} in {} mode with {} recordings", properties.port(), properties.mode(),
-                this.recordings.size());
+                this.recordings.values().stream().mapToInt(List::size).sum());
     }
 
     @Override
@@ -71,13 +84,34 @@ public class ReplayServer implements DisposableBean {
         this.server.stop(0);
     }
 
+    /**
+     * Runs one model call against a chosen take. With recordedSpeed, replay waits as long as the
+     * real call took when it was recorded. Meant for experiments, which make their calls one at
+     * a time.
+     */
+    public <T> T withTake(int take, boolean recordedSpeed, Supplier<T> call) {
+        this.take = take;
+        this.recordedSpeed = recordedSpeed;
+        try {
+            return call.get();
+        }
+        finally {
+            this.take = 1;
+            this.recordedSpeed = false;
+        }
+    }
+
     private void loadRecordings() throws IOException {
-        for (Resource resource : new PathMatchingResourcePatternResolver().getResources("classpath*:replay/*.json")) {
+        Resource[] files = new PathMatchingResourcePatternResolver().getResources("classpath*:replay/*.json");
+        Arrays.sort(files, Comparator.comparing(Resource::getFilename));
+        for (Resource resource : files) {
             JsonNode file = this.json.readTree(resource.getContentAsByteArray());
             JsonNode request = file.get("request");
-            this.recordings.put(RequestKey.of(file.get("path").asString(), request), new Recording(
-                    resource.getFilename(), request, file.get("response").get("status").asInt(),
-                    file.get("response").get("body")));
+            JsonNode response = file.get("response");
+            long elapsedMs = response.has("elapsedMs") ? response.get("elapsedMs").asLong() : 0;
+            this.recordings.computeIfAbsent(RequestKey.of(file.get("path").asString(), request), k -> new ArrayList<>())
+                .add(new Recording(resource.getFilename(), request, response.get("status").asInt(),
+                        response.get("body"), elapsedMs));
         }
     }
 
@@ -99,10 +133,14 @@ public class ReplayServer implements DisposableBean {
         }
     }
 
-    private void replay(HttpExchange exchange, JsonNode request, String key) throws IOException {
-        Recording recording = this.recordings.get(key);
-        if (recording != null) {
+    private void replay(HttpExchange exchange, JsonNode request, String key) throws IOException, InterruptedException {
+        List<Recording> takes = this.recordings.get(key);
+        if (takes != null) {
+            Recording recording = takes.get((this.take - 1) % takes.size());
             log.info("REPLAY HIT  {} <- {}", key, recording.file());
+            if (this.recordedSpeed) {
+                Thread.sleep(Math.min(recording.elapsedMs(), this.properties.maxDelayMs()));
+            }
             respond(exchange, recording.status(), recording.body());
             return;
         }
@@ -118,6 +156,7 @@ public class ReplayServer implements DisposableBean {
         String received = RequestKey.canonical(request);
         return this.recordings.values()
             .stream()
+            .map(List::getFirst)
             .map(recording -> new Candidate(recording, RequestKey.differences(recording.request(), request),
                     RequestKey.sharedPrefix(RequestKey.canonical(recording.request()), received)))
             .min(Comparator.comparingInt((Candidate candidate) -> candidate.differences().size())
@@ -135,34 +174,35 @@ public class ReplayServer implements DisposableBean {
             .header("Authorization", exchange.getRequestHeaders().getFirst("Authorization"))
             .POST(HttpRequest.BodyPublishers.ofString(request.toString()))
             .build();
+        long started = System.nanoTime();
         HttpResponse<String> answer = this.upstream.send(forward, HttpResponse.BodyHandlers.ofString());
+        long elapsedMs = (System.nanoTime() - started) / 1_000_000;
         JsonNode body = this.json.readTree(answer.body());
-        if (answer.statusCode() == 200) {
-            String file = save(path, request, key, answer.statusCode(), body);
-            log.info("RECORDED    {} -> {}", key, file);
+        if (answer.statusCode() >= 500 || NEVER_RECORDED.contains(answer.statusCode())) {
+            log.warn("NOT RECORDED {} because the provider answered {}: {}", key, answer.statusCode(), answer.body());
         }
         else {
-            log.warn("NOT RECORDED {} because the provider answered {}: {}", key, answer.statusCode(), answer.body());
+            String file = save(path, request, key, answer.statusCode(), body, elapsedMs);
+            log.info("RECORDED    {} -> {} (status {}, {} ms)", key, file, answer.statusCode(), elapsedMs);
         }
         respond(exchange, answer.statusCode(), body);
     }
 
-    private String save(String path, JsonNode request, String key, int status, JsonNode body) throws IOException {
+    private String save(String path, JsonNode request, String key, int status, JsonNode body, long elapsedMs)
+            throws IOException {
         Path dir = Path.of(this.properties.dir());
         Files.createDirectories(dir);
-        Recording existing = this.recordings.get(key);
+        List<Recording> takes = this.recordings.computeIfAbsent(key, k -> new ArrayList<>());
+        int slot = Math.min(this.take, takes.size() + 1) - 1;
         String file;
-        if (existing != null) {
-            file = existing.file();
+        if (slot < takes.size()) {
+            file = takes.get(slot).file();
         }
         else {
             long sameLabel;
             try (var files = Files.list(dir)) {
                 sameLabel = files.filter(f -> f.getFileName().toString().startsWith(this.properties.label() + "-"))
                     .count();
-            }
-            catch (UncheckedIOException ex) {
-                throw ex.getCause();
             }
             file = "%s-%02d-%s.json".formatted(this.properties.label(), sameLabel + 1, key);
         }
@@ -171,10 +211,17 @@ public class ReplayServer implements DisposableBean {
         recording.set("request", request);
         ObjectNode response = recording.putObject("response");
         response.put("status", status);
+        response.put("elapsedMs", elapsedMs);
         response.set("body", body);
         Files.writeString(dir.resolve(file), this.json.writerWithDefaultPrettyPrinter().writeValueAsString(recording)
                 + "\n");
-        this.recordings.put(key, new Recording(file, request, status, body));
+        Recording saved = new Recording(file, request, status, body, elapsedMs);
+        if (slot < takes.size()) {
+            takes.set(slot, saved);
+        }
+        else {
+            takes.add(saved);
+        }
         return file;
     }
 

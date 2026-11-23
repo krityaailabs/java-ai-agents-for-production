@@ -1,0 +1,165 @@
+package mobile.nimbus.assistant.experiments;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+
+import mobile.nimbus.assistant.experiments.ModelProbe.Result;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
+
+/**
+ * Section 1: small experiments that show how a model behaves. Each returns a plain-text
+ * report. Each makes its model calls one at a time.
+ */
+@Component
+public class Experiments {
+
+    static final String ONE_SENTENCE = "You are the billing assistant for Nimbus Mobile call-centre staff. "
+            + "Reply in one sentence.";
+
+    static final String BILL = "Bill 90311 for 2026-10: amount due 1249.62 INR, due 2026-11-05, status UNPAID. "
+            + "Tell the customer what they owe and by when.";
+
+    static final String AMOUNT_ONLY = "You are the billing assistant for Nimbus Mobile call-centre staff. "
+            + "Reply with the amount only, as a number with two decimal places.";
+
+    static final String SUM = "Bill 90311 has these charges before tax: monthly plan 499.00, "
+            + "international roaming pack 399.00, data add-on 161.00. Tax is 18% of the charges. "
+            + "The customer says the roaming pack was never used. "
+            + "If we remove it, what is the new total including tax?";
+
+    static final String SUM_ANSWER = "778.80";
+
+    static final String BILL_LINES = "Bill 90311 for 2026-10, due 2026-11-05, unpaid. Lines: "
+            + "1 monthly plan PP-499 499.00; 2 international roaming pack, 7 days 399.00; "
+            + "3 data add-on 20 GB 161.00; 4 tax at 18% 190.62. Total 1249.62 INR.";
+
+    static final List<String> CONVERSATION = List.of(BILL_LINES + " What does the customer owe, and by when?",
+            "They will pay on 2026-11-07. Is a late payment fee charged?",
+            "They say they never left India. Can they dispute the roaming pack, and what happens to the bill meanwhile?",
+            "If that dispute is upheld, how much is credited?",
+            "Write one sentence for the case notes that covers this whole conversation.");
+
+    private final ModelProbe probe;
+
+    public Experiments(ModelProbe probe) {
+        this.probe = probe;
+    }
+
+    /** The same request, several times. Does the answer change? */
+    public String repeat(int times) {
+        var out = new StringBuilder("Same request, %d times\n\n".formatted(times));
+        var distinct = new LinkedHashSet<String>();
+        int withAmount = 0;
+        for (int take = 1; take <= times; take++) {
+            Result result = this.probe.ask(ONE_SENTENCE, user(BILL), options -> options, take, false);
+            distinct.add(result.text());
+            withAmount += result.text().replace(",", "").contains("1249.62") ? 1 : 0;
+            out.append("%d  out=%-3d reasoning=%-3d %s\n".formatted(take, result.outputTokens(),
+                    result.reasoningTokens(), shown(result)));
+        }
+        out.append("\ndistinct answers: %d of %d\n".formatted(distinct.size(), times));
+        out.append("answers that state the amount 1249.62: %d of %d\n".formatted(withAmount, times));
+        return out.toString();
+    }
+
+    /** The same sum at each reasoning effort. What does thinking cost, and what does it buy? */
+    public String effort() {
+        var out = new StringBuilder("One sum, four reasoning efforts. Right answer: %s\n\n".formatted(SUM_ANSWER));
+        out.append("%-7s %6s %10s %7s  %-6s %s\n".formatted("effort", "out", "reasoning", "ms", "right?", "answer"));
+        for (String effort : List.of("none", "low", "medium", "high")) {
+            Result result = this.probe.ask(AMOUNT_ONLY, user(SUM), options -> options.reasoningEffort(effort), 1,
+                    true);
+            out.append("%-7s %6d %10d %7d  %-6s %s\n".formatted(effort, result.outputTokens(),
+                    result.reasoningTokens(), result.elapsedMs(),
+                    result.failed() ? "-" : result.text().replace(",", "").contains(SUM_ANSWER) ? "yes" : "NO",
+                    shown(result)));
+        }
+        return out.toString();
+    }
+
+    /** A cap on output tokens. What comes back when the model runs into it? */
+    public String limit(int maxOutputTokens) {
+        Result result = this.probe.ask(ONE_SENTENCE, user(SUM + " Show each step on its own line."),
+                options -> options.reasoningEffort("high").maxOutputTokens(maxOutputTokens), 1, false);
+        return """
+                Output capped at %d tokens, reasoning effort high
+
+                finish reason:    %s
+                output tokens:    %d
+                reasoning tokens: %d
+                visible answer:   %s
+                """.formatted(maxOutputTokens, result.finish(), result.outputTokens(), result.reasoningTokens(),
+                result.text().isEmpty() ? "(nothing)" : shown(result));
+    }
+
+    /** The obvious fix for answers that vary: turn the randomness down to zero. */
+    public String temperature(double temperature) {
+        Result result = this.probe.ask(ONE_SENTENCE, user(BILL), options -> options.temperature(temperature), 1,
+                false);
+        return "Same request with temperature %s\n\n%s\n".formatted(temperature, shown(result));
+    }
+
+    /** A five-turn conversation. How much is sent on each turn? */
+    public String context() {
+        String system = "You are the billing assistant for Nimbus Mobile call-centre staff. "
+                + "Answer in one sentence, from the policy and the bill only.\n\n" + policy();
+        var out = new StringBuilder("A five-turn conversation with the billing policy in the system text\n\n");
+        out.append("%-4s %6s %7s %5s %10s %13s  %s\n".formatted("turn", "input", "cached", "out", "reasoning",
+                "input so far", "answer"));
+        var conversation = new ArrayList<Message>();
+        long inputSoFar = 0;
+        for (int turn = 1; turn <= CONVERSATION.size(); turn++) {
+            conversation.add(new UserMessage(CONVERSATION.get(turn - 1)));
+            Result result = this.probe.ask(system, List.copyOf(conversation));
+            if (result.failed()) {
+                return out.append(shown(result)).append('\n').toString();
+            }
+            inputSoFar += result.inputTokens();
+            out.append("%-4d %6d %7d %5d %10d %13d  %s\n".formatted(turn, result.inputTokens(),
+                    result.cachedTokens(), result.outputTokens(), result.reasoningTokens(), inputSoFar,
+                    shown(result)));
+            conversation.add(new AssistantMessage(result.text()));
+        }
+        return out.toString();
+    }
+
+    /** The repeat request again, timed. In replay mode each call waits as long as the real one took. */
+    public String latency(int times) {
+        var out = new StringBuilder("Same request, %d times, timed\n\n".formatted(times));
+        var all = new ArrayList<Long>();
+        for (int take = 1; take <= times; take++) {
+            Result result = this.probe.ask(ONE_SENTENCE, user(BILL), options -> options, take, true);
+            all.add(result.elapsedMs());
+            out.append("%d  %6d ms  out=%d\n".formatted(take, result.elapsedMs(), result.outputTokens()));
+        }
+        var sorted = all.stream().sorted().toList();
+        out.append("\nfastest %d ms, median %d ms, slowest %d ms\n".formatted(sorted.getFirst(),
+                sorted.get(sorted.size() / 2), sorted.getLast()));
+        return out.toString();
+    }
+
+    static List<Message> user(String text) {
+        return List.of(new UserMessage(text));
+    }
+
+    static String policy() {
+        try {
+            return new ClassPathResource("experiments/billing-policy.txt").getContentAsString(StandardCharsets.UTF_8);
+        }
+        catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
+    }
+
+    private static String shown(Result result) {
+        return result.failed() ? "FAILED  " + result.error() : result.text().replace("\n", " / ");
+    }
+}
