@@ -47,18 +47,24 @@ public class AgentLoop {
     }
 
     /**
+     * One thing that happened in a run: a model call or a tool call.
+     *
+     * @param atMillis when it finished, counted from the start of the run
+     * @param what for a model call, what the model did; for a tool call, the tool and its arguments
+     * @param outcome for a tool call, the beginning of what the model was told
+     */
+    public record Step(long atMillis, String kind, String what, int inputTokens, int outputTokens, String outcome) {
+    }
+
+    /**
      * What one question came to.
      *
      * @param stop why the loop ended
      * @param withheld what the model wrote, when it was not shown to the customer; otherwise null
+     * @param steps everything that happened, in order
      */
     public record Run(String answer, StopReason stop, int modelCalls, int toolCalls, int inputTokens, int outputTokens,
-            long millis, String withheld) {
-
-        Run(String answer, StopReason stop, int modelCalls, int toolCalls, int inputTokens, int outputTokens,
-                long millis) {
-            this(answer, stop, modelCalls, toolCalls, inputTokens, outputTokens, millis, null);
-        }
+            long millis, String withheld, List<Step> steps) {
     }
 
     private final Model model;
@@ -75,13 +81,9 @@ public class AgentLoop {
     }
 
     public Run run(int customerId, String question) {
-        long started = System.nanoTime();
+        var state = new State(customerId, System.nanoTime());
         var conversation = new ArrayList<JsonNode>();
         conversation.add(ModelWire.userMessage(question));
-        int modelCalls = 0;
-        int toolCalls = 0;
-        int inputTokens = 0;
-        int outputTokens = 0;
         int lastInput = 0;
         // True once a tool could not fetch what it was asked for. The answer is then an apology, not an answer.
         boolean withoutData = false;
@@ -90,61 +92,49 @@ public class AgentLoop {
         // What the tools returned in this run. The final answer is checked against it.
         var toolResults = new ArrayList<String>();
         while (true) {
-            Duration left = this.budget.maxDuration().minusNanos(System.nanoTime() - started);
-            StopReason spent = null;
-            if (modelCalls >= this.budget.maxSteps()) {
-                spent = StopReason.STEP_BUDGET;
+            Duration left = this.budget.maxDuration().minusNanos(System.nanoTime() - state.started);
+            if (state.modelCalls >= this.budget.maxSteps()) {
+                return state.end(HANDED_OVER, StopReason.STEP_BUDGET, null);
             }
             // The next call sends everything again, so it will cost at least what the last one did.
-            else if (inputTokens + outputTokens + lastInput > this.budget.maxTokens()) {
-                spent = StopReason.TOKEN_BUDGET;
+            if (state.inputTokens + state.outputTokens + lastInput > this.budget.maxTokens()) {
+                return state.end(HANDED_OVER, StopReason.TOKEN_BUDGET, null);
             }
-            else if (left.isNegative() || left.isZero()) {
-                spent = StopReason.TIME_BUDGET;
+            if (left.isNegative() || left.isZero()) {
+                return state.end(HANDED_OVER, StopReason.TIME_BUDGET, null);
             }
-            if (spent != null) {
-                log.warn("LOOP stopped: {} after {} model calls and {} tokens, for customer {}", spent, modelCalls,
-                        inputTokens + outputTokens, customerId);
-                return new Run(HANDED_OVER, spent, modelCalls, toolCalls, inputTokens, outputTokens, millis(started));
-            }
-            Reply reply = callModel(conversation, started);
-            modelCalls++;
+            Reply reply = callModel(conversation, state.started);
             lastInput = reply.usage().inputTokens();
-            inputTokens += lastInput;
-            outputTokens += reply.usage().outputTokens();
+            state.modelCall(reply);
             if (reply.failed()) {
                 // A call that our own time limit cut off is the time budget speaking, not the provider.
-                StopReason why = left(started).isPositive() ? StopReason.MODEL_FAILED : StopReason.TIME_BUDGET;
-                log.error("LOOP stopped: {} ({}: {}), for customer {}", why, reply.status(), reply.error(), customerId);
-                return new Run(HANDED_OVER, why, modelCalls, toolCalls, inputTokens, outputTokens, millis(started));
+                return state.end(HANDED_OVER,
+                        left(state.started).isPositive() ? StopReason.MODEL_FAILED : StopReason.TIME_BUDGET, null);
             }
             if (reply.toolCalls().isEmpty()) {
                 if (reply.text().isBlank()) {
                     // No tool call and no words: that is not an answer, whatever the status says.
-                    return new Run(HANDED_OVER, StopReason.MODEL_FAILED, modelCalls, toolCalls, inputTokens, outputTokens,
-                            millis(started));
+                    return state.end(HANDED_OVER, StopReason.MODEL_FAILED, null);
                 }
                 List<String> doubts = this.budget.checkAnswers() ? AnswerCheck.doubts(reply.text(), toolResults)
                         : List.of();
                 if (!doubts.isEmpty()) {
                     // Nobody reads this answer before the customer does. So it is not sent.
                     log.warn("LOOP answer withheld for customer {}: {}", customerId, doubts);
-                    return new Run(HANDED_OVER, StopReason.UNVERIFIED, modelCalls, toolCalls, inputTokens, outputTokens,
-                            millis(started), reply.text());
+                    return state.end(HANDED_OVER, StopReason.UNVERIFIED, reply.text());
                 }
-                return new Run(reply.text(), withoutData ? StopReason.ANSWERED_WITHOUT_DATA : StopReason.ANSWERED,
-                        modelCalls, toolCalls, inputTokens, outputTokens, millis(started));
+                return state.end(reply.text(), withoutData ? StopReason.ANSWERED_WITHOUT_DATA : StopReason.ANSWERED,
+                        null);
             }
             // The model's own items go back into the conversation unchanged, then one result for each call.
             conversation.addAll(reply.items());
             for (JsonNode call : reply.toolCalls()) {
-                int times = asked.merge(call.path("name").asString() + " " + call.path("arguments").asString(), 1,
-                        Integer::sum);
+                String name = call.path("name").asString();
+                String arguments = call.path("arguments").asString();
+                int times = asked.merge(name + " " + arguments, 1, Integer::sum);
                 if (times > MAX_SAME_CALL) {
-                    log.warn("LOOP stopped: {} asked for {} times, for customer {}", call.path("name").asString(), times,
-                            customerId);
-                    return new Run(HANDED_OVER, StopReason.REPEATED_CALL, modelCalls, toolCalls, inputTokens, outputTokens,
-                            millis(started));
+                    state.toolCall(name, arguments, "(not run: asked for " + times + " times)", false);
+                    return state.end(HANDED_OVER, StopReason.REPEATED_CALL, null);
                 }
                 // The second time, the tool does not run again. The model is told that it already has the result.
                 String result = times == 1 ? result(call, customerId) : ALREADY_ASKED;
@@ -152,14 +142,62 @@ public class AgentLoop {
                 if (times == 1) {
                     toolResults.add(result);
                 }
-                toolCalls += times == 1 ? 1 : 0;
+                state.toolCall(name, arguments, result, times == 1);
                 conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result));
             }
         }
     }
 
-    private static long millis(long started) {
-        return (System.nanoTime() - started) / 1_000_000;
+    /** The counters and the trace of one run, and the one place that knows how a run ends. */
+    private static final class State {
+
+        final int customerId;
+
+        final long started;
+
+        final List<Step> steps = new ArrayList<>();
+
+        int modelCalls;
+
+        int toolCalls;
+
+        int inputTokens;
+
+        int outputTokens;
+
+        State(int customerId, long started) {
+            this.customerId = customerId;
+            this.started = started;
+        }
+
+        long millis() {
+            return (System.nanoTime() - this.started) / 1_000_000;
+        }
+
+        void modelCall(Reply reply) {
+            this.modelCalls++;
+            this.inputTokens += reply.usage().inputTokens();
+            this.outputTokens += reply.usage().outputTokens();
+            String what = reply.failed() ? "failed with status " + reply.status()
+                    : reply.toolCalls().isEmpty() ? "answered in words"
+                            : "asked for " + reply.toolCalls().size() + " tool call(s)";
+            this.steps.add(new Step(millis(), "model", what, reply.usage().inputTokens(), reply.usage().outputTokens(),
+                    null));
+        }
+
+        void toolCall(String name, String arguments, String result, boolean ran) {
+            this.toolCalls += ran ? 1 : 0;
+            this.steps.add(new Step(millis(), "tool", name + arguments, 0, 0,
+                    result.length() <= 60 ? result : result.substring(0, 57) + "..."));
+        }
+
+        Run end(String answer, StopReason stop, String withheld) {
+            // One line for every run, whatever became of it. This is the line an operator searches for.
+            log.info("LOOP run for customer {}: {} after {} model calls, {} tool calls, {} tokens, {} ms", this.customerId,
+                    stop, this.modelCalls, this.toolCalls, this.inputTokens + this.outputTokens, millis());
+            return new Run(answer, stop, this.modelCalls, this.toolCalls, this.inputTokens, this.outputTokens, millis(),
+                    withheld, List.copyOf(this.steps));
+        }
     }
 
     /**
