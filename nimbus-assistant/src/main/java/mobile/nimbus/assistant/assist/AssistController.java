@@ -102,9 +102,10 @@ public class AssistController {
     public ResponseEntity<Answer> assist(@RequestBody Question question) {
         String conversation = question.conversation();
         if (conversation == null) {
-            conversation = this.conversations.open();
+            conversation = this.conversations.open(question.customerId());
         }
-        else if (!this.conversations.exists(conversation)) {
+        else if (!this.conversations.belongsTo(conversation, question.customerId())) {
+            // Unknown, or about another customer: the answer is the same, so nobody learns which.
             return ResponseEntity.notFound().build();
         }
         this.conversations.add(conversation, new UserMessage(question.question()));

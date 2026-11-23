@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.session.CreateSessionRequest;
 import org.springframework.ai.session.Session;
+import org.springframework.ai.session.SessionAttributes;
 import org.springframework.ai.session.SessionService;
 import org.springframework.stereotype.Component;
 
@@ -24,14 +25,24 @@ public class Conversations {
         this.sessions = sessions;
     }
 
-    /** Starts a conversation and returns its id, which the screen sends back with the next question. */
-    public String open() {
-        Session session = this.sessions.create(CreateSessionRequest.builder().build());
+    /**
+     * Starts a conversation about one customer and returns its id, which the screen sends back
+     * with the next question. The customer is written into the session and never changes.
+     */
+    public String open(int customerId) {
+        Session session = this.sessions.create(CreateSessionRequest.builder()
+            .metadata(SessionAttributes.PRINCIPAL_NAME, String.valueOf(customerId))
+            .build());
         return session.id();
     }
 
-    public boolean exists(String id) {
-        return this.sessions.findById(id) != null;
+    /**
+     * True only if the conversation exists and is about this customer. A conversation about
+     * somebody else is treated exactly like one that does not exist.
+     */
+    public boolean belongsTo(String id, int customerId) {
+        Session session = this.sessions.findById(id);
+        return session != null && String.valueOf(customerId).equals(SessionAttributes.principalName(session));
     }
 
     /** Adds one message to the end of a conversation. */
