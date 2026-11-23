@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,5 +75,13 @@ class BillSummaryReplayTest {
         assertThat(view.bills()).extracting(BillSummaryView.Row::status).containsExactly("PAID", "DISPUTED", "UNPAID");
         assertThat(view.summary().unusualCharges()).extracting(BillSummary.UnusualCharge::description)
             .containsExactly("Premium rate calls, 14 calls");
+    }
+
+    @Test
+    void theStreamedSummaryArrivesInManySmallPiecesThatJoinIntoTheText() {
+        List<String> pieces = this.summaries.spoken(1042).collectList().block();
+
+        assertThat(pieces).hasSizeGreaterThan(20);
+        assertThat(String.join("", pieces)).contains("588.82").contains("1,249.62").doesNotContain("**");
     }
 }

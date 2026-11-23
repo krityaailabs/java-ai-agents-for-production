@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 
 /** Summarises a customer's last three bills for the adviser who has the customer on the line. */
 @Service
@@ -69,6 +70,24 @@ public class BillSummaryService {
             log.warn("No summary for customer {}: {}", customerId, describe(ex));
             return Optional.of(BillSummaryView.withoutSummary(customerId, bills, describe(ex)));
         }
+    }
+
+    /**
+     * The summary as plain text, handed over piece by piece while the model is still writing.
+     * Nothing checks this text against the bills: by the time it is complete, the adviser has read it.
+     */
+    public Flux<String> spoken(int customerId) {
+        List<Bill> bills = this.billing.lastBills(customerId, 3);
+        if (bills.isEmpty()) {
+            return Flux.just("No bills found for customer " + customerId + ".");
+        }
+        return this.chatClient.prompt()
+            .options(options())
+            .user(user -> user.text(REQUEST + " Reply in two plain sentences, with no markdown.")
+                .param("count", bills.size())
+                .param("bills", BillText.of(bills)))
+            .stream()
+            .content();
     }
 
     private ChatClient.ChatClientRequestSpec about(List<Bill> bills) {
