@@ -1,0 +1,208 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "What do the last three bills add up to?",
+      "role" : "user",
+      "type" : "message"
+    }, {
+      "arguments" : "{\"count\":3}",
+      "call_id" : "call_88305ddf56c044abbbbc009b9e2b2b08",
+      "name" : "recentBills",
+      "type" : "function_call",
+      "id" : "fc_016179e4bcef7cd6016b042160129c87d08d0bec4516e40f16",
+      "status" : "completed"
+    }, {
+      "output" : "[{\"billId\":90101,\"period\":\"2026-08\",\"amountDue\":588.82,\"dueDate\":\"2026-09-05\",\"status\":\"PAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.00},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":89.82}]},{\"billId\":90214,\"period\":\"2026-09\",\"amountDue\":588.82,\"dueDate\":\"2026-10-05\",\"status\":\"PAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.00},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":89.82}]},{\"billId\":90311,\"period\":\"2026-10\",\"amountDue\":1249.62,\"dueDate\":\"2026-11-05\",\"status\":\"UNPAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.00},{\"code\":\"ROAM\",\"description\":\"International roaming pack, 7 days\",\"amount\":399.00},{\"code\":\"DATA\",\"description\":\"Data add-on 20 GB\",\"amount\":161.00},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":190.62}]}]",
+      "type" : "function_call_output",
+      "call_id" : "call_88305ddf56c044abbbbc009b9e2b2b08"
+    } ],
+    "instructions" : "You are the billing assistant for Nimbus Mobile call-centre advisers. The adviser has one customer on the line, and the tools already know which one. You cannot look up any other customer. Answer only from tool results. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "tools" : [ {
+      "name" : "bill",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "billId" : {
+            "type" : "integer",
+            "description" : "The bill id, a five-digit number such as 90311"
+          }
+        },
+        "required" : [ "billId" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "Get one bill of the customer on the line with every charge line, by its bill id. Use this only when the adviser names a bill id."
+    }, {
+      "name" : "recentBills",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "List the most recent bills of the customer on the line, with every charge line. Bills come back oldest first. Amounts are in Indian rupees."
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1366,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795435771,
+      "created_at" : 1795435770,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_016179e4bcef7cd6016b042cfa685887d0ab8d5bb8fda29a2f",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the billing assistant for Nimbus Mobile call-centre advisers. The adviser has one customer on the line, and the tools already know which one. You cannot look up any other customer. Answer only from tool results. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBCz7rZcGO_aOuBV9AO0XF3aA4OQ2QO76u7niYQKC0bIiLaB77cNxNKY8Ds9J3KlkLTqQWfs9k5QliBKZXZKuKDwzhOm-xEPdTUq2Vz_y8Mcg28zxPHlqX0Q2GhtTF_9gXa82IlwgXwxsFlrlUQX1gSE8_OwriojODUL093omeX87k5nACRnUrzb8wRPpNTeuoqBw6vGBdTCp7pyjbAnHUKFmzK62DShDmfINtcQE5vv_kFNbklPKmSES_nN3OJN5W5b_Sjz6FtYrC-tPIaOdBuY0HYZnkZqc_Vw5yA0iablT4dW9X39fA5wCbDS08SXWNEndo3NG9C8ZIlCnxg6BdC30Ukdo4EBg1W3RM_P35Xnn8FcMHj6x2u6M8WCqgsgjRYTHFuoITfClZEZZubXd2I6VI9N_duf5gx81o4kW0APQnlG5_JMzBB9eMUOnUFcJH58zS_sMRCRpTEg3smGscfBp153vT4gBouDEgs8_RxGiSLYbd9CXkLRZcLHGxLw_a0exJnaLoRdT-F2uJNiPKnQD_NhxFbObPw1RCLfLdXW7ARCuhQunx2j1jhlHAGDc_JJDMkznfcSNS6sUesPwVmahWWfj9edE57SHxQyHnEL9a3TrVU2QYePr_j6DQsgWR3xCsl_ZJYaXxFycAasFeT79UPD91uc-e5qYKzelAvLa1-9iAnD9xrQXp7fsIDxgJaI7DzXp_h-Up8JSOfAZypP-ViReKF15VmZlnvoV24s2uglGZPfajZauGWIar-x7YIaif1BThVhzRwdxKIaObeBsxtJQavFDiAf6TuJO9WrV1YIu3jtCtyK741NSATMC1uu2kfQywcjZE-rWQ2SBtAFczp3FB14mFPsvcaOPufQ-7IpCmuXqMugrYmR6Trpv7fF522evHPzZcDlqzt_sqVRUGpVNG9Ye-hFK8KUzmWU2WzMCu6Q0xKwmvf1Oc6hiNCHrKdDzNm1_QrgkpqMH7M18KTOvSE3eZMRKnO-lwv1u0UEoS0gZVK9m4dzsBN-W0Jnz62f_nxsxnounmQqXPX7uowdKZ8cdBs4rWkmS0qJr81zBws-sS4gfAPGYva_BOErFBvnJHcsJhRROKE4M7o9dsZQvhXlOFS065GnXF1r1--WH1FFSPFwutd6mFpkSrDpiYiAwsQOW3Q5-OYl5wQRxCB2Ct97g1FWNkkZRYqhNtOmJVS8rgHzRZ_Uc3RZrRVI0zrW7MVl_1pHSDmLQ9CXiV-NNReDQSkd2jDxPd6bffyL6HqqrL2c35MG5K5Re8L8ix0_-mHKddCflI7PEMQ2-AIEvAidxYhB1KYD-50cPgqpNFaudOZ86TzX49R2mf3kJi8bAspMlAvxmhymdGNlJwqks9knngjwXDdaGIVdADQAYGBBVLrBDp8ZlGb0nRVRJ5Ch4C0b7odwR5BKF-a2zX4glihn8R--3gxsl-4fz5fCkdQQVnUCWLLwLRtT1lBFbJQwS7xNc7n0XkL1mbY7rnGexRORV0Yt4uLJ39L6jBfU8x2ZHZrL4uimNyPORpcVLn-0hqBnYgKTcIrhmu16eVprCDBo0yfNFtaFZdYmlStCa6LPD0DOayA8AEIQ-Q9CAkLxbEU62m63Bm60AHQka0tT-G8bpHgAhBL9bnRTk6pCRqS0998trQ40FOGhyHpUegzQeNDnDt4E6-ZfqgIULCVBqOErS4KgC6uAo6sSSfmw4XIrT7raSgPyV6qvDFBgDtN4CCeohuxqIWHNwZEMMtMfdSS8zCijgWyA0fWqAOfw4D_mceLQmd2NBZoKURIu_IiXkyfRZBjXJFoD1qRIE5bqv7EV6UV7f5CyUgQm3JyY=",
+        "id" : "rs_016179e4bcef7cd6016b042cfb474087d08f51acbb911f66de",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "The last three bills add up to ₹2,427.26.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_016179e4bcef7cd6016b042cfb521087d0973e7fb7fe0ce419",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get one bill of the customer on the line with every charge line, by its bill id. Use this only when the adviser names a bill id.",
+        "name" : "bill",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "billId" : {
+              "description" : "The bill id, a five-digit number such as 90311",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "billId" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer on the line, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 527,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 47,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 27
+        },
+        "total_tokens" : 574
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
