@@ -7,12 +7,12 @@ import mobile.nimbus.assistant.BillingClient.Bill;
 import mobile.nimbus.assistant.BillingClient.Line;
 
 /** What billing returned for three customers on the day the model's answers were recorded. */
-final class RecordedBills {
+public final class RecordedBills {
 
     private RecordedBills() {
     }
 
-    static List<Bill> of(int customerId) {
+    public static List<Bill> of(int customerId) {
         return switch (customerId) {
             case 1042 -> List.of(
                     bill(90101, "2026-08", "588.82", "2026-09-05", "PAID", plan("PP-499", "499.00"), tax("89.82")),

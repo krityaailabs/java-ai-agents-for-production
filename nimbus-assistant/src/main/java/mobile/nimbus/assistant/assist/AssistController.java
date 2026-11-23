@@ -1,0 +1,48 @@
+package mobile.nimbus.assistant.assist;
+
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/** The adviser asks a question about the customer on the line. The model may look things up itself. */
+@RestController
+public class AssistController {
+
+    public record Question(int customerId, String question) {
+    }
+
+    /** Token counts cover every model call made for this one question. */
+    public record Answer(String answer, int promptTokens, int completionTokens) {
+    }
+
+    static final String SYSTEM = """
+            You are the billing assistant for Nimbus Mobile call-centre advisers. \
+            The adviser has one customer on the line. Answer only from tool results. \
+            Amounts are in Indian rupees. Reply in at most three sentences.""";
+
+    private final ChatClient chatClient;
+
+    private final BillingTools tools;
+
+    public AssistController(ChatClient.Builder builder, BillingTools tools) {
+        this.chatClient = builder.defaultSystem(SYSTEM).build();
+        this.tools = tools;
+    }
+
+    @PostMapping("/assist")
+    public Answer assist(@RequestBody Question question) {
+        ChatResponse response = this.chatClient.prompt()
+            .options(OpenAiResponsesChatOptions.builder().reasoningEffort("low"))
+            .user("Customer id: " + question.customerId() + "\n" + question.question())
+            .tools(this.tools)
+            .call()
+            .chatResponse();
+        Usage usage = response.getMetadata().getUsage();
+        return new Answer(response.getResult().getOutput().getText(), usage.getPromptTokens(),
+                usage.getCompletionTokens());
+    }
+}
