@@ -2,6 +2,7 @@ package mobile.nimbus.assistant.assist;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Map;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.metadata.Usage;
@@ -26,7 +27,8 @@ public class AssistController {
 
     static final String SYSTEM = """
             You are the billing assistant for Nimbus Mobile call-centre advisers. \
-            The adviser has one customer on the line. Answer only from tool results. \
+            The adviser has one customer on the line, and the tools already know which one. \
+            You cannot look up any other customer. Answer only from tool results. \
             Amounts are in Indian rupees. Reply in at most three sentences.""";
 
     private final ChatClient chatClient;
@@ -46,8 +48,10 @@ public class AssistController {
     public Answer assist(@RequestBody Question question) {
         ChatResponse response = this.chatClient.prompt()
             .options(OpenAiResponsesChatOptions.builder().reasoningEffort("low"))
-            .user("Customer id: " + question.customerId() + "\n" + question.question())
+            .user(question.question())
             .tools((Object[]) this.tools)
+            // The customer comes from our own request. The model never sees this map and cannot change it.
+            .toolContext(Map.of(BillingTools.CUSTOMER_ID, question.customerId()))
             .call()
             .chatResponse();
         Usage usage = response.getMetadata().getUsage();

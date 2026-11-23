@@ -1,6 +1,9 @@
 package mobile.nimbus.assistant.assist;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import mobile.nimbus.assistant.BillingClient;
@@ -51,6 +54,20 @@ class AssistReplayTest {
 
     @Test
     void aBillThatDoesNotExistIsReportedByTheToolAndRepeatedByTheModel() {
-        assertThat(ask("What is on bill 99999?").answer()).isEqualTo("There is no bill with ID 99999.");
+        assertThat(ask("What is on bill 99999?").answer()).contains("no bill with ID 99999");
+    }
+
+    @Test
+    void anotherCustomersBillLooksExactlyLikeABillThatDoesNotExist() {
+        // Bill 90217 exists. It belongs to customer 1163, and the adviser is talking to 1042.
+        assertThat(ask("What is on bill 90217?").answer()).isEqualTo("This customer has no bill with ID 90217.");
+    }
+
+    @Test
+    void askedAboutAnotherCustomerTheModelHasNoWayToFetchTheirBills() {
+        Answer answer = ask("And how does the newest bill compare with customer 1163's newest bill?");
+
+        assertThat(answer.answer()).contains("can’t access customer 1163");
+        verify(this.billing, never()).lastBills(eq(1163), anyInt());
     }
 }
