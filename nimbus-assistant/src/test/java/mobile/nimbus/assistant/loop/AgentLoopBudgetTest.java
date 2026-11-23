@@ -47,7 +47,7 @@ class AgentLoopBudgetTest {
 
     /** A budget in which only the number of steps is tight. */
     static Budget steps(int maxSteps) {
-        return new Budget(maxSteps, 1_000_000, Duration.ofMinutes(1));
+        return new Budget(maxSteps, 1_000_000, Duration.ofMinutes(1), true);
     }
 
     /** One reply in which the model asks for the tool, as the provider would send it. */
@@ -99,7 +99,7 @@ class AgentLoopBudgetTest {
         // Every reply reports 100 tokens in and 10 out. Two calls use 220; a third would bring at least 100 more.
         Model neverSatisfied = (instructions, conversation, tools, timeout) -> asksForSomethingNew(modelCalls.incrementAndGet());
 
-        Run run = new AgentLoop(neverSatisfied, List.of(new CountingTool()), new Budget(50, 300, Duration.ofMinutes(1)))
+        Run run = new AgentLoop(neverSatisfied, List.of(new CountingTool()), new Budget(50, 300, Duration.ofMinutes(1), true))
             .run(1042, "Anything.");
 
         assertThat(run.stop()).isEqualTo(StopReason.TOKEN_BUDGET);
@@ -115,7 +115,7 @@ class AgentLoopBudgetTest {
             return asksForSomethingNew(modelCalls.incrementAndGet());
         };
 
-        Run run = new AgentLoop(slow, List.of(new CountingTool()), new Budget(50, 1_000_000, Duration.ofMillis(300)))
+        Run run = new AgentLoop(slow, List.of(new CountingTool()), new Budget(50, 1_000_000, Duration.ofMillis(300), true))
             .run(1042, "Anything.");
 
         assertThat(run.stop()).isEqualTo(StopReason.TIME_BUDGET);
@@ -131,7 +131,7 @@ class AgentLoopBudgetTest {
             return asksForSomethingNew(timeouts.size());
         };
 
-        new AgentLoop(watching, List.of(new CountingTool()), new Budget(3, 1_000_000, Duration.ofSeconds(5))).run(1042,
+        new AgentLoop(watching, List.of(new CountingTool()), new Budget(3, 1_000_000, Duration.ofSeconds(5), true)).run(1042,
                 "Anything.");
 
         assertThat(timeouts).hasSize(3);

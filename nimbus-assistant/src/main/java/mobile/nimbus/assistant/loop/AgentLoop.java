@@ -42,7 +42,7 @@ public class AgentLoop {
     /** Why a run ended. Only the first value means that the model answered. */
     public enum StopReason {
 
-        ANSWERED, ANSWERED_WITHOUT_DATA, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET, MODEL_FAILED, REPEATED_CALL
+        ANSWERED, ANSWERED_WITHOUT_DATA, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET, MODEL_FAILED, REPEATED_CALL, UNVERIFIED
 
     }
 
@@ -50,9 +50,15 @@ public class AgentLoop {
      * What one question came to.
      *
      * @param stop why the loop ended
+     * @param withheld what the model wrote, when it was not shown to the customer; otherwise null
      */
     public record Run(String answer, StopReason stop, int modelCalls, int toolCalls, int inputTokens, int outputTokens,
-            long millis) {
+            long millis, String withheld) {
+
+        Run(String answer, StopReason stop, int modelCalls, int toolCalls, int inputTokens, int outputTokens,
+                long millis) {
+            this(answer, stop, modelCalls, toolCalls, inputTokens, outputTokens, millis, null);
+        }
     }
 
     private final Model model;
@@ -81,6 +87,8 @@ public class AgentLoop {
         boolean withoutData = false;
         // Every tool call of this run, as name and arguments, with how often the model has asked for it.
         var asked = new HashMap<String, Integer>();
+        // What the tools returned in this run. The final answer is checked against it.
+        var toolResults = new ArrayList<String>();
         while (true) {
             Duration left = this.budget.maxDuration().minusNanos(System.nanoTime() - started);
             StopReason spent = null;
@@ -116,6 +124,14 @@ public class AgentLoop {
                     return new Run(HANDED_OVER, StopReason.MODEL_FAILED, modelCalls, toolCalls, inputTokens, outputTokens,
                             millis(started));
                 }
+                List<String> doubts = this.budget.checkAnswers() ? AnswerCheck.doubts(reply.text(), toolResults)
+                        : List.of();
+                if (!doubts.isEmpty()) {
+                    // Nobody reads this answer before the customer does. So it is not sent.
+                    log.warn("LOOP answer withheld for customer {}: {}", customerId, doubts);
+                    return new Run(HANDED_OVER, StopReason.UNVERIFIED, modelCalls, toolCalls, inputTokens, outputTokens,
+                            millis(started), reply.text());
+                }
                 return new Run(reply.text(), withoutData ? StopReason.ANSWERED_WITHOUT_DATA : StopReason.ANSWERED,
                         modelCalls, toolCalls, inputTokens, outputTokens, millis(started));
             }
@@ -133,6 +149,9 @@ public class AgentLoop {
                 // The second time, the tool does not run again. The model is told that it already has the result.
                 String result = times == 1 ? result(call, customerId) : ALREADY_ASKED;
                 withoutData |= result.equals(UNAVAILABLE);
+                if (times == 1) {
+                    toolResults.add(result);
+                }
                 toolCalls += times == 1 ? 1 : 0;
                 conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result));
             }

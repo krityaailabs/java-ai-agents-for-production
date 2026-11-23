@@ -17,7 +17,7 @@ import tools.jackson.databind.JsonNode;
 /** What the model is told when a tool call goes wrong, and what happens when the model call itself fails. */
 class AgentLoopErrorsTest {
 
-    static final Budget ROOMY = new Budget(6, 1_000_000, Duration.ofMinutes(1));
+    static final Budget ROOMY = new Budget(6, 1_000_000, Duration.ofMinutes(1), true);
 
     static final Reply ANSWER = new Reply(200, List.of(ModelWire.JSON.readTree("""
             {"type": "message", "content": [{"type": "output_text", "text": "Done."}]}""")), new Usage(50, 5), null);
@@ -142,7 +142,7 @@ class AgentLoopErrorsTest {
             return new Reply(0, List.of(), new Usage(0, 0), "HttpTimeoutException: request timed out");
         };
 
-        Run run = new AgentLoop(cutOff, List.of(), new Budget(6, 1_000_000, Duration.ofMillis(150))).run(1042,
+        Run run = new AgentLoop(cutOff, List.of(), new Budget(6, 1_000_000, Duration.ofMillis(150), true)).run(1042,
                 "Anything.");
 
         assertThat(run.stop()).isEqualTo(StopReason.TIME_BUDGET);
