@@ -12,8 +12,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param recordedSpeed replay every answer as slowly as the real one arrived
  * @param failFirst for practising retries: answer the first N arrivals of each request with an error
  * @param failStatus the HTTP status of those injected errors; 503 when not set
+ * @param rerecord in record mode, call the provider even for a request that already has a recording
  */
 @ConfigurationProperties("nimbus.replay")
 public record ReplayProperties(String mode, int port, String upstream, String dir, String label, long maxDelayMs,
-        boolean recordedSpeed, int failFirst, int failStatus) {
+        boolean recordedSpeed, int failFirst, int failStatus, boolean rerecord) {
 }

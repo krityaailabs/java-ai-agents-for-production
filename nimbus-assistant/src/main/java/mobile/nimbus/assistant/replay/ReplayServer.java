@@ -59,6 +59,9 @@ public class ReplayServer implements DisposableBean {
     /** Provider answers that say something about the caller's account, not about the request. */
     private static final Set<Integer> NEVER_RECORDED = Set.of(401, 403, 429);
 
+    /** A Windows line ending as it appears inside a JSON string. */
+    private static final String CR_LF = "\\r\\n";
+
     /** One line of a streamed answer and how long after the request it arrived. */
     record StreamLine(long atMs, String line) {
     }
@@ -165,10 +168,17 @@ public class ReplayServer implements DisposableBean {
             String text = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             JsonNode request = parse(text);
             String key = request != null ? RequestKey.of(path, request) : RequestKey.ofText(path, text);
-            if ("record".equals(this.properties.mode()) && request != null && request.path("stream").asBoolean(false)) {
+            boolean record = "record".equals(this.properties.mode());
+            // Record mode records what is missing. A request that already has a recording is answered
+            // from it, so a second model call that quotes the first one's ids still matches.
+            List<Recording> known = this.recordings.get(key);
+            if (record && !this.properties.rerecord() && known != null && known.size() >= this.take) {
+                replay(exchange, request, key);
+            }
+            else if (record && request != null && request.path("stream").asBoolean(false)) {
                 recordStream(exchange, path, text, request, key);
             }
-            else if ("record".equals(this.properties.mode())) {
+            else if (record) {
                 record(exchange, path, text, request, key);
             }
             else {
@@ -203,8 +213,7 @@ public class ReplayServer implements DisposableBean {
         if (takes != null) {
             Recording recording = takes.get((this.take - 1) % takes.size());
             boolean lineEndingsDiffer = request != null && recording.request() != null
-                    && !RequestKey.exact("", request).equals(RequestKey.exact("", recording.request()))
-                    && !request.equals(recording.request());
+                    && request.toString().contains(CR_LF) != recording.request().toString().contains(CR_LF);
             log.info("REPLAY HIT  {} <- {}{}", key, recording.file(),
                     lineEndingsDiffer ? " (same text, different line endings)" : "");
             if (recording.events() != null) {
