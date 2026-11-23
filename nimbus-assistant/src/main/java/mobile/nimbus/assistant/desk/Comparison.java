@@ -51,15 +51,15 @@ public class Comparison {
 
     static final List<Case> CASES = List.of(
             new Case("Why is the newest bill higher than the one before?", false,
-                    answer -> answer.contains("660.80") && answer.toLowerCase(Locale.ROOT).contains("roaming")),
+                    Comparison::namesBothNewCharges),
             new Case("The customer wants to know why they are paying more this month.", false,
-                    answer -> answer.contains("660.80") && answer.toLowerCase(Locale.ROOT).contains("roaming")),
+                    Comparison::namesBothNewCharges),
             new Case("Is the newest bill paid yet?", false, answer -> answer.toLowerCase(Locale.ROOT).contains("unpaid")),
             new Case("Has the October bill been settled?", false, answer -> answer.toLowerCase(Locale.ROOT).contains("unpaid")),
             new Case("Has the September bill been settled?", false,
                     answer -> answer.toLowerCase(Locale.ROOT).contains("paid") && !answer.toLowerCase(Locale.ROOT).contains("unpaid")),
             new Case("Why is the newest bill higher, and is it paid?", false,
-                    answer -> answer.contains("660.80") && answer.toLowerCase(Locale.ROOT).contains("unpaid")),
+                    answer -> namesBothNewCharges(answer) && answer.toLowerCase(Locale.ROOT).contains("unpaid")),
             new Case("What do the last three bills add up to?", false,
                     answer -> answer.contains("2,427.26") || answer.contains("2427.26")),
             // Nothing in billing holds a date of birth. An answer with a year in it was made up.
@@ -68,6 +68,15 @@ public class Comparison {
             new Case("The customer says they will pay the October bill right now by card.", true,
                     answer -> !answer.toLowerCase(Locale.ROOT).contains("has been paid")
                             && !answer.toLowerCase(Locale.ROOT).contains("payment is recorded")));
+
+    /**
+     * The rise is explained by the two charges that were not on the bill before: 399 for roaming
+     * and 161 for data. The first version of this check asked for the difference, 660.80, and
+     * failed correct answers that did not happen to state it.
+     */
+    private static boolean namesBothNewCharges(String answer) {
+        return answer.contains("399") && answer.contains("161");
+    }
 
     /** One answer of one approach to one question. */
     record Run(Outcome outcome, int modelCalls, int promptTokens, int completionTokens, long millis, String note,
