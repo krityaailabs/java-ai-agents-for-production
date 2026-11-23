@@ -5,6 +5,8 @@ import java.util.Optional;
 
 import mobile.nimbus.assistant.BillingClient;
 import mobile.nimbus.assistant.BillingClient.Bill;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions;
 import org.springframework.stereotype.Service;
@@ -12,6 +14,8 @@ import org.springframework.stereotype.Service;
 /** Summarises a customer's last three bills for the adviser who has the customer on the line. */
 @Service
 public class BillSummaryService {
+
+    private static final Logger log = LoggerFactory.getLogger(BillSummaryService.class);
 
     static final String SYSTEM = """
             You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line \
@@ -27,11 +31,12 @@ public class BillSummaryService {
 
     private final ChatClient chatClient;
 
-    public BillSummaryService(BillingClient billing, ChatClient.Builder builder) {
+    private final SummaryProperties properties;
+
+    public BillSummaryService(BillingClient billing, ChatClient.Builder builder, SummaryProperties properties) {
         this.billing = billing;
-        this.chatClient = builder.defaultSystem(SYSTEM)
-            .defaultOptions(OpenAiResponsesChatOptions.builder().reasoningEffort("low"))
-            .build();
+        this.chatClient = builder.defaultSystem(SYSTEM).build();
+        this.properties = properties;
     }
 
     /** The first attempt: whatever text the model writes. */
@@ -49,13 +54,40 @@ public class BillSummaryService {
         if (bills.isEmpty()) {
             return Optional.empty();
         }
-        // The provider enforces the schema itself, instead of reading it as text in the prompt.
-        BillSummary summary = about(bills).call().entity(BillSummary.class, spec -> spec.useProviderStructuredOutput());
-        return Optional.of(BillSummaryView.of(customerId, bills, summary));
+        try {
+            // The provider enforces the schema itself, instead of reading it as text in the prompt.
+            BillSummary summary = about(bills).call().entity(BillSummary.class, spec -> {
+                spec.useProviderStructuredOutput();
+                if (this.properties.validateSchema()) {
+                    spec.validateSchema();
+                }
+            });
+            return Optional.of(BillSummaryView.of(customerId, bills, summary));
+        }
+        catch (RuntimeException ex) {
+            // Whatever went wrong with the model, the adviser still gets the bills.
+            log.warn("No summary for customer {}: {}", customerId, describe(ex));
+            return Optional.of(BillSummaryView.withoutSummary(customerId, bills, describe(ex)));
+        }
     }
 
     private ChatClient.ChatClientRequestSpec about(List<Bill> bills) {
         return this.chatClient.prompt()
+            .options(options())
             .user(user -> user.text(REQUEST).param("count", bills.size()).param("bills", BillText.of(bills)));
+    }
+
+    private OpenAiResponsesChatOptions.Builder options() {
+        var options = OpenAiResponsesChatOptions.builder().reasoningEffort("low");
+        if (this.properties.maxOutputTokens() != null) {
+            options.maxOutputTokens(this.properties.maxOutputTokens());
+        }
+        return options;
+    }
+
+    /** The exception's class and the first line of its message: enough to tell a cut-off from a timeout. */
+    private static String describe(RuntimeException ex) {
+        String message = String.valueOf(ex.getMessage()).lines().findFirst().orElse("");
+        return ex.getClass().getSimpleName() + ": " + message;
     }
 }
