@@ -203,7 +203,8 @@ public class ReplayServer implements DisposableBean {
 
     private void replay(HttpExchange exchange, JsonNode request, String key) throws IOException, InterruptedException {
         int arrival = this.arrivals.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet();
-        if (arrival <= this.properties.failFirst()) {
+        boolean chosen = this.properties.failOnly() == null || key.startsWith(this.properties.failOnly());
+        if (chosen && arrival <= this.properties.failFirst()) {
             int status = this.properties.failStatus() == 0 ? 503 : this.properties.failStatus();
             log.warn("INJECTED {}  {} (arrival {} of this request; not from the provider)", status, key, arrival);
             respond(exchange, status, error("injected_fault", "Injected by the replay server to practise retries."));
