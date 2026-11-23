@@ -1,0 +1,83 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Here are the customer's last 3 bills, oldest first.\r\n\r\nBill 90101, period 2026-08, due 2026-09-05, PAID, total 588.82 INR\r\n  - Monthly plan PP-499: 499.00\r\n  - Tax at 18%: 89.82\r\n\r\nBill 90214, period 2026-09, due 2026-10-05, PAID, total 588.82 INR\r\n  - Monthly plan PP-499: 499.00\r\n  - Tax at 18%: 89.82\r\n\r\nBill 90311, period 2026-10, due 2026-11-05, UNPAID, total 1249.62 INR\r\n  - Monthly plan PP-499: 499.00\r\n  - International roaming pack, 7 days: 399.00\r\n  - Data add-on 20 GB: 161.00\r\n  - Tax at 18%: 190.62\r\n\r\nSummarise them for the adviser: what changed, what is owed, and anything unusual.",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line and ten seconds to read. Use only the bills you are given. Amounts are in Indian rupees.",
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "headline" : {
+              "type" : "string",
+              "description" : "One plain sentence the adviser can read at a glance. No markdown."
+            },
+            "nextStep" : {
+              "type" : "string",
+              "description" : "One short action for the adviser, or an empty string if nothing needs doing."
+            },
+            "noteByPeriod" : {
+              "type" : "object"
+            },
+            "trend" : {
+              "type" : "string",
+              "enum" : [ "RISING", "FALLING", "STEADY" ],
+              "description" : "RISING or FALLING if the newest bill total differs from the one before it, otherwise STEADY."
+            },
+            "unusualCharges" : {
+              "description" : "Every bill line that is not the monthly plan and not tax. Empty if there are none.",
+              "type" : "array",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "amount" : {
+                    "type" : "number",
+                    "description" : "The amount of the line in rupees, copied from the bill"
+                  },
+                  "description" : {
+                    "type" : "string",
+                    "description" : "The description of the line, copied exactly from the bill"
+                  },
+                  "period" : {
+                    "type" : "string",
+                    "description" : "Billing period of the bill, as YYYY-MM"
+                  }
+                },
+                "required" : [ "amount", "description", "period" ],
+                "additionalProperties" : false
+              }
+            }
+          },
+          "required" : [ "headline", "nextStep", "noteByPeriod", "trend", "unusualCharges" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 400,
+    "elapsedMs" : 209,
+    "body" : {
+      "error" : {
+        "message" : "Invalid schema for response_format 'json_schema': In context=('properties', 'noteByPeriod'), 'additionalProperties' is required to be supplied and to be false.",
+        "type" : "invalid_request_error",
+        "param" : "text.format.schema",
+        "code" : "invalid_json_schema"
+      }
+    }
+  }
+}

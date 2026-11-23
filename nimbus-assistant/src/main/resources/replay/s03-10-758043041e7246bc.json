@@ -1,0 +1,223 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Here are the customer's last 3 bills, oldest first.\r\n\r\nBill 90101, period 2026-08, due 2026-09-05, PAID, total 588.82 INR\r\n  - Monthly plan PP-499: 499.00\r\n  - Tax at 18%: 89.82\r\n\r\nBill 90214, period 2026-09, due 2026-10-05, PAID, total 588.82 INR\r\n  - Monthly plan PP-499: 499.00\r\n  - Tax at 18%: 89.82\r\n\r\nBill 90311, period 2026-10, due 2026-11-05, UNPAID, total 1249.62 INR\r\n  - Monthly plan PP-499: 499.00\r\n  - International roaming pack, 7 days: 399.00\r\n  - Data add-on 20 GB: 161.00\r\n  - Tax at 18%: 190.62\r\n\r\nSummarise them for the adviser: what changed, what is owed, and anything unusual.",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line and ten seconds to read. Use only the bills you are given. Amounts are in Indian rupees.",
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "headline" : {
+              "type" : "string",
+              "description" : "One plain sentence the adviser can read at a glance. No markdown."
+            },
+            "nextStep" : {
+              "type" : "string",
+              "description" : "One short action for the adviser, or an empty string if nothing needs doing."
+            },
+            "trend" : {
+              "type" : "string",
+              "enum" : [ "RISING", "FALLING", "STEADY" ],
+              "description" : "RISING or FALLING if the newest bill total differs from the one before it, otherwise STEADY."
+            },
+            "unusualCharges" : {
+              "description" : "Every bill line that is not the monthly plan and not tax. Empty if there are none.",
+              "type" : "array",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "amount" : {
+                    "type" : "number",
+                    "description" : "The amount of the line in rupees, copied from the bill"
+                  },
+                  "description" : {
+                    "type" : "string",
+                    "description" : "The description of the line, copied exactly from the bill"
+                  },
+                  "period" : {
+                    "type" : "string",
+                    "description" : "Billing period of the bill, as YYYY-MM"
+                  }
+                },
+                "required" : [ "amount", "description", "period" ],
+                "additionalProperties" : false
+              }
+            }
+          },
+          "required" : [ "headline", "nextStep", "trend", "unusualCharges" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 3076,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795412017,
+      "created_at" : 1795412014,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_01a0fbb5ab2a9e37016b03d02e828487d0bddc474c2bcd0498",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line and ten seconds to read. Use only the bills you are given. Amounts are in Indian rupees.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrA9AvezRU3t_O6sBwP8FhA2D2Izkn21eogTCdADfnA8NUzzo9JlaLdCpsQqqpWaVhJ00GUKMtaATE6xwevVJ7Y4zGz__oS8yAEUj6zXW95ZDycqHOIej80_22Oah8ue7WGHOjsVexQeOSXqYH0BqZOTHI8AQJFVsl9kWWP0ExZLbz6zeL0lWxCTR500dZY3738GsUY1fR_riUWWy6UvH0T7f48DTiMftBoxwvticwMvaW2hkNc-6lLXGjQrmkhCN7g4BAO7Y2AOCJBa8rt-8arhMyINzw7nuHp804MNE0lCIqXzK0EFJH9scErwPY0l19o8Itk6ag9KGjgDeEvz3rKa7zzOHQ81Iu3_ogF9EST0xFwfUdkLU9x9adWDZEOgwLbyB2hEBEvNsEwwzbfXPPXiJUIcc8AKocERMmlvR6dlvQLxlEhr7Y_KL6rYTQUvYHuFulMz4zilKYIhF8rLAv-AnyhxRmojTnBW15eupVZZwPBMydHXPKLm5eJ8IiLfxc2KRUwNfCCkSaBDYrhFAFsIEx01L1NVlvzZY1rZKeeSuCuxudruH8ZCZs51Rf_E7L-cJoZ0OaZOip5A08S9qqiD64-VWWb8RmWEvEOWX7ZQU0bPUgteX2Kxre7jR1iq_HlVCdns0aMuMzwtL-0bryk54tjxPnZ_KCT294eusYkbWkzWMo1U-3zcyrNB75PK5FtGb0cJZjTnsJ0iJiTty-tty472R-BYQL24ft6qOWPIBPJ6UQaR2uYl-qyfFaJ6ddI7DW8rVL3YpqdxhShU3RvbJ3C38K-L4DOJuRNSumsnJTVXEeo1pnNAVm4x7m4zr4jnOVubxwSI90CTU74hVgnUwL8JXAnjwfnDT6yyLmYMIOh90l77RtSWftbJF_lRw5C0r25bi-KU5sWrfCEpqX4MaXVnkQ3BYnLOsxaEQeVPhnC_4s3bvemUkI76HYyJ_5M1vuBMvwiFtdUsDQ1aYsYey1RKEVWeHMc1wcvFkZIcZs4d7btBcMZO2pcq38bSoH5NqFGA8tJqb-P-3B-BAW_SQL67eVHsumz6CBwcxsXyA31l9VkBDiKkIiOadOW8J8xXDiIeDgqBmzO9OLFF6zvKaxsMb0wTGSLAswIloWfQj2w6B8ouQGA0a-gC70q1CXph0-ISQDWUqUamnVrT96xNxnqt6QrNMoDKHvDT-gU8Ly6fJQdVYL287ktyueyqrbvNxEogoSq5knzm4yu2CVDVG_fbSPZ8Ogmw54_gG4_ppNOLtN-4aGATVV0L_4a89BpzceZeZLq4tpNevlFsd6o3IY1SVEtWxcFhjdNeX956vfAy8f6hsWilsVF49JzHNmrN9wPI7hh-uSSH1xl43zLAPoMXNZJOepUS3Yl750h2ttkHt--TVx36_RsEYCLJZMHdtCTTZmdwAnO9c81GsjQi-D0ZyL980Wde6yFKYr2MWKT9qzw8PUFKR-6DZHd0PFwpLikdChMnQlM3EbeW8HJVxQQ4nrMrZEXBgqun4Xq3nJpXPyJ1_cs000KkgeDmi1Wzku-yYxEg762_BTAoIAdeGvX-88Fz5a4vCGzn6VTxAcy69OeHNIUkbUZp804U-0QyzT483Y1WFKv4ldsHLwJCk_fStNKvmF5I5_2I7McquWnDzHbUdXQzuiKto5-7QtELNrmfvsZQaraHwxrsSwXUdyaX_IhAQM2RvJTc_zXl4hePk80NQkFX2ejOjYt2_b-Jwn-Cc2Ea4bEQc5ePUIXx0-pzLEDFn-5INN42V7fIfbGjkDu5m4fEL0wxHRCZztBxfhHmvBytBdayGp-nXjyCwFFZpUrLtjTN6GQZvYTskm0Nm7jYCoqktr6eCWIZitbBD8_mdgK9SV4OemnBr5ym6lQEw4KJj-lCCoyLyrd_huSmdtVYOWV8g0QQDtEPCI-_vT_ULntUN7BbFntvc-FfNZxDiMGNV5EpUAFmdqHG-nzte6P4XrTwH60PCKbJ5GstIEcjAH8y3uiNkYZE7vxqZo7OD7xM1y8YKCbI35r5x5TvFcanJa3cFdOYvP0BmftlDiFzYnLaCuTSqz_Urj5DmJk5QYEvpNfN2dky7FJnoEQtvgpcqL7LCBOnQSSNQKcCwrdRW8OF4HRLiKDXwqPy40w_CdMsIw3h0x0zuFUnlckwo21UbD-eumLHO1ALbW5caCLcKVzPvecf_CdOJXWQw1BckPUDjhECRSxe9oBoLMCZrTEDdxYbcEn_XZsoDn95vsJPHNDJmI-gwdo_pr31je3ZKC1CqiP_QQnaGbKAAlCSs=",
+        "id" : "rs_01a0fbb5ab2a9e37016b03d02fe21c87d09752c646c4bc300d",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"headline\":\"October bill rose to ₹1,249.62 and is unpaid, up from ₹588.82 in September; it includes roaming and a data add-on.\",\"nextStep\":\"Confirm the roaming pack and data add-on with the customer and advise that ₹1,249.62 is owed.\",\"trend\":\"RISING\",\"unusualCharges\":[{\"amount\":399.0,\"description\":\"International roaming pack, 7 days\",\"period\":\"2026-10\"},{\"amount\":161.0,\"description\":\"Data add-on 20 GB\",\"period\":\"2026-10\"}]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_01a0fbb5ab2a9e37016b03d030173087d0950e1542ef3ac359",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "headline" : {
+                "description" : "One plain sentence the adviser can read at a glance. No markdown.",
+                "type" : "string"
+              },
+              "nextStep" : {
+                "description" : "One short action for the adviser, or an empty string if nothing needs doing.",
+                "type" : "string"
+              },
+              "trend" : {
+                "description" : "RISING or FALLING if the newest bill total differs from the one before it, otherwise STEADY.",
+                "enum" : [ "RISING", "FALLING", "STEADY" ],
+                "type" : "string"
+              },
+              "unusualCharges" : {
+                "description" : "Every bill line that is not the monthly plan and not tax. Empty if there are none.",
+                "items" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "amount" : {
+                      "description" : "The amount of the line in rupees, copied from the bill",
+                      "type" : "number"
+                    },
+                    "description" : {
+                      "description" : "The description of the line, copied exactly from the bill",
+                      "type" : "string"
+                    },
+                    "period" : {
+                      "description" : "Billing period of the bill, as YYYY-MM",
+                      "type" : "string"
+                    }
+                  },
+                  "required" : [ "amount", "description", "period" ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "headline", "nextStep", "trend", "unusualCharges" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 492,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 180,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 53
+        },
+        "total_tokens" : 672
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Here are the customer's last 3 bills, oldest first.\r\n\r\nBill 90101, period 2026-08, due 2026-09-05, PAID, total 588.82 INR\r\n  - Monthly plan PP-499: 499.00\r\n  - Tax at 18%: 89.82\r\n\r\nBill 90214, period 2026-09, due 2026-10-05, PAID, total 588.82 INR\r\n  - Monthly plan PP-499: 499.00\r\n  - Tax at 18%: 89.82\r\n\r\nBill 90311, period 2026-10, due 2026-11-05, UNPAID, total 1249.62 INR\r\n  - Monthly plan PP-499: 499.00\r\n  - International roaming pack, 7 days: 399.00\r\n  - Data add-on 20 GB: 161.00\r\n  - Tax at 18%: 190.62\r\n\r\nSummarise them for the adviser: what changed, what is owed, and anything unusual.",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line and ten seconds to read. Use only the bills you are given. Amounts are in Indian rupees.",
+    "max_output_tokens" : 40,
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "headline" : {
+              "type" : "string",
+              "description" : "One plain sentence the adviser can read at a glance. No markdown."
+            },
+            "nextStep" : {
+              "type" : "string",
+              "description" : "One short action for the adviser, or an empty string if nothing needs doing."
+            },
+            "trend" : {
+              "type" : "string",
+              "enum" : [ "RISING", "FALLING", "STEADY" ],
+              "description" : "RISING or FALLING if the newest bill total differs from the one before it, otherwise STEADY."
+            },
+            "unusualCharges" : {
+              "description" : "Every bill line that is not the monthly plan and not tax. Empty if there are none.",
+              "type" : "array",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "amount" : {
+                    "type" : "number",
+                    "description" : "The amount of the line in rupees, copied from the bill"
+                  },
+                  "description" : {
+                    "type" : "string",
+                    "description" : "The description of the line, copied exactly from the bill"
+                  },
+                  "period" : {
+                    "type" : "string",
+                    "description" : "Billing period of the bill, as YYYY-MM"
+                  }
+                },
+                "required" : [ "amount", "description", "period" ],
+                "additionalProperties" : false
+              }
+            }
+          },
+          "required" : [ "headline", "nextStep", "trend", "unusualCharges" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1254,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : null,
+      "created_at" : 1795412167,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_02fc6418da4322c9016b03d0c7b4cc87d08b69244239bd625d",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : {
+        "reason" : "max_output_tokens"
+      },
+      "input_transformations" : [ ],
+      "instructions" : "You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line and ten seconds to read. Use only the bills you are given. Amounts are in Indian rupees.",
+      "max_output_tokens" : 40,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrA9DIWQKU6NR0yspCGPUN1YcgJbCpebxqeRt6zxYNRUBpqy70lpb2M3O-mJYZViAFlhfQL5nAtrQRoaacJISzbZ5at_OtVVphQrfaQ04danr7oSc1CAUKQbSLWvTUlzDeQ1Q_v0WkTa4VWEJINJUs8Qgh1SRZzbLmhFIySWhQx1Rz2CJbQy38uuVLJPb5dPgsCzpCsPKjkZVkf8jcEqWhPlcckJn6XXeh2dAUHmBzeCAGXJr06hVsCxw6774gBijz6JT-qBuOCli5zDDzFR5K47T5gcGfvNJEvc9PwMwgnNWIsk_JqtYJhQkgz-dDFrsWnN132g9TWC6vlXQ7u5SZgq1Tag-rmwgyrqUfmq9lwwJgz90l_Nlcoe2Y_Skhztz2y2OLMldiipfXkdIJnBLj6c9EWnHtQax9QC-_OPLHaRGhonE_8_Xr2N2zROKDD3C3zzL-oQVI4bvslBZJ2etZMrhv40bTXr9e9Z-F9Ds7wdpy11KhaSoZWtjLa8NFlLJHW_ogKWrfYQ3S0gwuL_icxXYeQch7Ee1yJ7gzJ2l97wdUNoVorO5eLr-1yPDJkB3o0DHPsSgJ42GGCA1hgyAVOX6ibdhQ1IC7RPPkazi1IJOghrBSw7E1MTX_Nf32srNX0zFqGguZlEkjJlbkyusPp2lSH-AO9ETdUzxISuVBcRmTWQ4aKZKjrSh5uwVBkTcf_b1OOFhAKY_SwC8uGznb38OyhG16rYFb85k2UQsnaP4of0uhi_Yd0D1fkCh9QaZxA5zU2iqJNxQ6AUizuHLNpBXuxQHiMMcUbj5oUHniW0n3aRAUV7LAzWwmPdxNdkCWPClVdo8UXw0jrx-H7ct3CSXFVrF8d5UN-EQM1Ql2Vd6Z56Zd7-mNM15nVijAtT18cnDnasb0zxEmRwBZr9gKDQsQEZFddAow4M_vBOMNbpjy6zo8tzfi25nKRGxVrCFBQ2E1zz2BXbnwrdi14f7lM5xk9c0I6skPqeJMXFMdfihq0dprYsODEfVE8Na5vZ2zn8Ltbxhjn77f39gZGmGleMfE344BEew19ikFYVXsRSS8ZZUEq5IWXXO983N24PXSr46vrOMW_2Y6o3rBsPXlkLXSme4VyINUnVa1AHJnlV9Xmdzhq75EPToCxuUDB4MIwW7JXH80mlHISAV_Ll5tB1QU76ylYVFFNU3XHSD1UC_Yb0Yrv7bECfYHl0LpBdcPCUh0lVFHK0KQQ2xpqm2n7I-y3fbpGxIicPfrXWSm80ifxWcF0pK5ThWdAXdon1FDZGvS19W5dBdnGCLplJj-r1bnVdmaX-XelFyrWjFf1QHJp-o0qjeNAkYrZ17avjY57_RMfoBpL5EwvpBUqvq3FE9WzfnUCoEElZZZ5gliy8ghEcSfYiivSkF8M-aJDm77p49Rh91jAGqHJNZvt2MygA3WbE9E54DZaX93yHtnpOaxp0sR0Lv7DI4I3QZkEe86Esa8XcXbUQpIbHhjjdqMukxt8QOZKFBkRcauuCwcLYpyGOm3yA--h7uWNMk_yhyJUvqrl0tbCv0UgGNOQ7bSemqeuCg1MQ_StGon1pEVmf-eyiSJHjZaiDwgUGBTZVs1vsgGH9xCPAyLi496cl1rKbdjKlKysbrREjlKXeIsfJ8K-H4=",
+        "id" : "rs_02fc6418da4322c9016b03d0c8a94487d0aa09e4e877132989",
+        "summary" : [ ],
+        "type" : "reasoning"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "incomplete",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "headline" : {
+                "description" : "One plain sentence the adviser can read at a glance. No markdown.",
+                "type" : "string"
+              },
+              "nextStep" : {
+                "description" : "One short action for the adviser, or an empty string if nothing needs doing.",
+                "type" : "string"
+              },
+              "trend" : {
+                "description" : "RISING or FALLING if the newest bill total differs from the one before it, otherwise STEADY.",
+                "enum" : [ "RISING", "FALLING", "STEADY" ],
+                "type" : "string"
+              },
+              "unusualCharges" : {
+                "description" : "Every bill line that is not the monthly plan and not tax. Empty if there are none.",
+                "items" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "amount" : {
+                      "description" : "The amount of the line in rupees, copied from the bill",
+                      "type" : "number"
+                    },
+                    "description" : {
+                      "description" : "The description of the line, copied exactly from the bill",
+                      "type" : "string"
+                    },
+                    "period" : {
+                      "description" : "Billing period of the bill, as YYYY-MM",
+                      "type" : "string"
+                    }
+                  },
+                  "required" : [ "amount", "description", "period" ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "headline", "nextStep", "trend", "unusualCharges" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 492,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 40,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 40
+        },
+        "total_tokens" : 532
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

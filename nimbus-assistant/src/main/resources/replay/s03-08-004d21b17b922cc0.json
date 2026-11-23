@@ -1,0 +1,120 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Here are the customer's last 3 bills, oldest first.\r\n\r\nBill 90103, period 2026-08, due 2026-09-05, PAID, total 352.82 INR\r\n  - Monthly plan PP-299: 299.00\r\n  - Tax at 18%: 53.82\r\n\r\nBill 90216, period 2026-09, due 2026-10-05, UNPAID, total 352.82 INR\r\n  - Monthly plan PP-299: 299.00\r\n  - Tax at 18%: 53.82\r\n\r\nBill 90313, period 2026-10, due 2026-11-05, UNPAID, total 470.82 INR\r\n  - Monthly plan PP-299: 299.00\r\n  - Late payment fee: 100.00\r\n  - Tax at 18%: 71.82\r\n\r\nSummarise them for the adviser: what changed, what is owed, and anything unusual.\r\nYour response should be in JSON format.\nDo not include any explanations, only provide a RFC8259 compliant JSON response following this format without deviation.\nDo not include markdown code blocks in your response.\nRemove the ```json markdown from the output.\nHere is the JSON Schema instance your output must adhere to:\n```{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"headline\" : {\r\n      \"type\" : \"string\",\r\n      \"description\" : \"One plain sentence the adviser can read at a glance. No markdown.\"\r\n    },\r\n    \"nextStep\" : {\r\n      \"type\" : \"string\",\r\n      \"description\" : \"One short action for the adviser, or an empty string if nothing needs doing.\"\r\n    },\r\n    \"trend\" : {\r\n      \"type\" : \"string\",\r\n      \"enum\" : [ \"RISING\", \"FALLING\", \"STEADY\" ],\r\n      \"description\" : \"RISING or FALLING if the newest bill total differs from the one before it, otherwise STEADY.\"\r\n    },\r\n    \"unusualCharges\" : {\r\n      \"description\" : \"Every bill line that is not the monthly plan and not tax. Empty if there are none.\",\r\n      \"type\" : \"array\",\r\n      \"items\" : {\r\n        \"type\" : \"object\",\r\n        \"properties\" : {\r\n          \"amount\" : {\r\n            \"type\" : \"number\",\r\n            \"description\" : \"The amount of the line in rupees, copied from the bill\"\r\n          },\r\n          \"description\" : {\r\n            \"type\" : \"string\",\r\n            \"description\" : \"The description of the line, copied exactly from the bill\"\r\n          },\r\n          \"period\" : {\r\n            \"type\" : \"string\",\r\n            \"description\" : \"Billing period of the bill, as YYYY-MM\"\r\n          }\r\n        },\r\n        \"required\" : [ \"amount\", \"description\", \"period\" ],\r\n        \"additionalProperties\" : false\r\n      }\r\n    }\r\n  },\r\n  \"required\" : [ \"headline\", \"nextStep\", \"trend\", \"unusualCharges\" ],\r\n  \"additionalProperties\" : false\r\n}```\n",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line and ten seconds to read. Use only the bills you are given. Amounts are in Indian rupees.",
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2284,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795411947,
+      "created_at" : 1795411945,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_09b8213e5e4b58b3016b03cfe917f487d0ba8cc5e8e859ed42",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line and ten seconds to read. Use only the bills you are given. Amounts are in Indian rupees.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"headline\":\"The August bill of ₹352.82 is paid; September ₹352.82 and October ₹470.82 are unpaid, totaling ₹823.64 owed, with October up ₹118 due to a ₹100 late payment fee and its tax.\",\"nextStep\":\"Arrange payment of the ₹823.64 outstanding balance.\",\"trend\":\"RISING\",\"unusualCharges\":[{\"amount\":100.0,\"description\":\"Late payment fee\",\"period\":\"2026-10\"}]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_09b8213e5e4b58b3016b03cfea252887d08364dff36c0edf1b",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 728,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 100,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 0
+        },
+        "total_tokens" : 828
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

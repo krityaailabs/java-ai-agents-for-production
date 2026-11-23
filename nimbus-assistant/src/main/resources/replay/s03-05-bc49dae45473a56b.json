@@ -1,0 +1,126 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Here are the customer's last 3 bills, oldest first.\r\n\r\nBill 90103, period 2026-08, due 2026-09-05, PAID, total 352.82 INR\r\n  - Monthly plan PP-299: 299.00\r\n  - Tax at 18%: 53.82\r\n\r\nBill 90216, period 2026-09, due 2026-10-05, UNPAID, total 352.82 INR\r\n  - Monthly plan PP-299: 299.00\r\n  - Tax at 18%: 53.82\r\n\r\nBill 90313, period 2026-10, due 2026-11-05, UNPAID, total 470.82 INR\r\n  - Monthly plan PP-299: 299.00\r\n  - Late payment fee: 100.00\r\n  - Tax at 18%: 71.82\r\n\r\nSummarise them for the adviser: what changed, what is owed, and anything unusual.\r\nYour response should be in JSON format.\nDo not include any explanations, only provide a RFC8259 compliant JSON response following this format without deviation.\nDo not include markdown code blocks in your response.\nRemove the ```json markdown from the output.\nHere is the JSON Schema instance your output must adhere to:\n```{\r\n  \"$schema\" : \"https://json-schema.org/draft/2020-12/schema\",\r\n  \"type\" : \"object\",\r\n  \"properties\" : {\r\n    \"headline\" : {\r\n      \"type\" : \"string\"\r\n    },\r\n    \"nextStep\" : {\r\n      \"type\" : \"string\"\r\n    },\r\n    \"trend\" : {\r\n      \"type\" : \"string\",\r\n      \"enum\" : [ \"RISING\", \"FALLING\", \"STEADY\" ]\r\n    },\r\n    \"unusualCharges\" : {\r\n      \"type\" : \"array\",\r\n      \"items\" : {\r\n        \"type\" : \"object\",\r\n        \"properties\" : {\r\n          \"amount\" : {\r\n            \"type\" : \"number\"\r\n          },\r\n          \"description\" : {\r\n            \"type\" : \"string\"\r\n          },\r\n          \"period\" : {\r\n            \"type\" : \"string\"\r\n          }\r\n        },\r\n        \"required\" : [ \"amount\", \"description\", \"period\" ],\r\n        \"additionalProperties\" : false\r\n      }\r\n    }\r\n  },\r\n  \"required\" : [ \"headline\", \"nextStep\", \"trend\", \"unusualCharges\" ],\r\n  \"additionalProperties\" : false\r\n}```\n",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line and ten seconds to read. Use only the bills you are given. Amounts are in Indian rupees.",
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2863,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795411847,
+      "created_at" : 1795411845,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0dc727d3f0996627016b03cf852a5c87d0bf01347ec8328a0d",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You help Nimbus Mobile call-centre advisers. An adviser has a customer on the line and ten seconds to read. Use only the bills you are given. Amounts are in Indian rupees.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrA8-GKvB0TzhuTz8PKM1yjbAwaVaZDL7zp08BPTBUP08gJoTQKftp7BNujCawyvVAWLH1Vou7BmZMzv66CzQN6rk70eLR6VZUnyLazHlMYG6WKqP6q_DXGUfNXp-mF26pRdF0img6uNyjmeaDVcLlw2RjrFCBxVGofgdyAyB6uLUEB36QuCKEcLgT0OrEngS9OhzWhIv8z3i3iqbX5ywJ_24tvS1iaWQcoHc1PLcP2Jj2AkGckLXTFYq1EFirn9sDXEAz2_nnUirz2HiqH8MDqMGOx2MAdpVSPkDyYlZFcUcphnpTLnIp6V2m-mIXZDcYZPF0HXowuvRqdhgbRFSTqwfYWl2eAzacLq0VC8Gcu0UGMzQyzywbaHYwNJCRK8LvEVJIkgGQnKzjclQe8bySXsH4_LAAN2EkivZp6JVuk_CZ9ELkATtNKEF6emNkCy66TWBd6MTBBQssNdZYMXAtRb9VABtDqZYkWRleHN8wwnbmEm-nQLpgj3FvoIgOuQ1_yh3UWjik_xUIu5zAhWlX8TzEgMvUuDF-tyeUmyWAw8_yYxZZXKqOVKVGErKhDA8AN-pczBzy1VCOj1SxP2wxnBUD3-U6KQW6JjhMlen36yumaM0v46CQcJrZobH5DBbjhVNwlsy5nA8ezpfztThk4KjpgO1DmdLzUVnxNoZj_CxPIpxMtX4Js-_mitbpBJ6kz1BS_b8X_p9kkKNLng4NveMX-djLC29HYCSEk55TG3U0BZ6-ZRUI-k3-wCBs2Cf8-yDtsR1fktepbNTsunov3xBT2DKUm0SRCGmbFgwTNT9_Nmr1LlYSvR0QXFlQOM8uMS-tiIBMDAEqi8ikQcjbG2JinaIpUaNaZWue-Tl_JbJHAQ3W-kZh0qh0URMfjD0m3V7uep_adOryZey_SLuTZjxeP4kPrNFgGFOr_xSwN7Vtt0syOgoU5naWUDuxQB1vwsIYlgEDxVhl8W7Amph0TNOxjV0npGSTJqGPwWZPCl6jGa4huU_fpnlKc0urEBm6FU4vhB5eYCqcLs0tIuhgNQnIhvC-Z7DX4YwyQo79dR312DrtIJy-Tm4YrliCfBPXQXbdvcV3IT5vSF4cXZPJIpg2pHcTjh3Z3HKhaQMFrJlqIM9D1xysjQ6UjmYQZEIFY6jC5MqR9AwaxZGXznhDLap1_AA28pzy4xNRgXRzpRFiSIFEZ6hDFE8go274qB4Ut-sBHopqkgZJ2xfF33i8q6fCmsE1nauDxyyxQlm4gAC5nxAD4ftWS7IhoZyeQhKX92ROzXlybFlN8bNAWSekt2UK6huWWUi_VjRwP5o-zSn0E-OHCVEd766FQ3AvT0dF-ZGj3b52XqQr-Sdqs4haOaEWXPNLNMapAPxyFsyisJ-Gs3gbcNFtwdY8ge7veZ9Xuyfnx-hiETh2QanaTBWm-XemErOcNPAtuJdm8nQsdFHr5S5du11DlSGH3m_1ea5N4WWK5kFxeSMs-SZ34ZK2tKpe7TeMZpQU9kGq0v1lnm4hWP-H9l2MOCtVpNOn6cCX2IW9e8xEYg4I1tTpWMecHCChG1J2DXRLAt9vNB6Hf1ox0DiIYfhgFbfLCdC6XcTu_Fu9Rk9pJhyNH3X8xbXopWt4cs5G2wF6XZ9RZiF22jndegnff7kwoeKIWYoFKV4Jbo2MqQS5yIpuCooye9_Dw5SeVK2ZFv-hqkxMXIiLQgJ1uBgy7-DwwJ2TMES3sywPBOF5Iz8g7rHk6RGhF8BRLiY7zvk47zNgg5ZB7OCkcwFBNF7pEjnsPN_mYAE_rKmxq1OeJked2Zdaljmji-iIbmDBVOFMWcCA7_IK3KTrBVgOWuvO8ZD1f218v0DUqJSuMgtcr4Qk_VHRZZJYcDGQ1s4_U6Sdh7dFHA5yE0Bqf4xvf5zXZIpHlBesIuatqB_881y7yz7NTvmbHEGESX1I10LBHloLRSJCic_6RSR1ES3uRxVLmFbtxCDkzm40b2CmSqcuCs8m6oFTEMnniBtTHMR33TmCemWTl1l0mNW8ySGD7XEq4F6rT7VyvZBao9NHrqYR5CGo0ZYMnthxSkV273SIt2C-MVBQFyfeLRmWozZWfo8QRCjsZFats4NBtjjMSKwVqCFx2acaRN2OZtffKCIg8SDhrTfKkvn8F9hMMLybNyjefYs_H55n5EOLd_qYsTS8GqiD5HYARrh-br45brOZnKA2lZbgmG_MPaetXZB2PYc6bWIvOCPergGbLArdbGVT7BIQ9ve1HAoB5FCkcl0YDIqomZLwTEMxDe3t7-7b7_Dh3nVpkwd9pPpdaGSr0IFKwHsBjfqrv8mpKADxDkEHBI0AeEeSXhaoN1hKV8TpoZ96-nOFr2MR0w89QIvh2IlyjjElsHbFmCxYzGau1WcFzGh0SY2Oa-hO2eBFCjD8wwsUMsNPrVq8kWAh1ZP6gjoMvriA-K5zMfmpGTInBZ4a16-W7AjkJjUujEym-WRsFSOeXaf9JutJgmGPNBXUwDLfpeEOJj16DaJN8-E1iPsrgUr-yaxUTvDwcUorFNpYG_aAHNPeTnlzEiE3NxpS8JGWHFPkvfMOdSoEtW3OczByMTTD0AuS6LWM9Qx1V5XhYo7RPNjnfKdumObyHrBepKa0By8cBI9qqiDQgrf4-WQAQGQDEkibAZ79jH8tUDSKrMp_ePx34kue9Mll8qhnRrl05PQka6stYENlFOmxiRr1IZDuv6jsGtvjS5timQfFfaxYjycYESKLLNaKjBdrvQ204TLeBXvVMZtht9fZ_vpHXs5PDrKk8k_pNnLuETDpgIe-nHhxCGwLL8cupyMctZ0c",
+        "id" : "rs_0dc727d3f0996627016b03cf86a76887d08b1a43895ff91513",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"headline\":\"Two bills are unpaid: ₹823.64 total. The latest bill rose to ₹470.82 from ₹352.82 after a ₹100 late payment fee was added.\",\"nextStep\":\"Advise the customer that bills 90216 and 90313 are unpaid, totaling ₹823.64, and review their due dates: 2026-10-05 and 2026-11-05.\",\"trend\":\"RISING\",\"unusualCharges\":[{\"amount\":100,\"description\":\"Late payment fee\",\"period\":\"2026-10\"}]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0dc727d3f0996627016b03cf86b32487d0835781a96425c372",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 579,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 227,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 108
+        },
+        "total_tokens" : 806
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
