@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Retention offers (advisers only)\", version 2026-05, for advisers only\nRetention offers (advisers only): RET-20\n\nA customer who has been with Nimbus Mobile for more than 24 months and says they intend to leave can be offered RET-20: 20% off the monthly plan price for three months. An adviser can apply RET-20 without a supervisor.\n\n[2] from the document \"Retention offers (advisers only)\", version 2026-05, for advisers only\nRetention offers (advisers only): RET-FREE-MONTH\n\nA customer who has been with Nimbus Mobile for more than 60 months can be offered one month free in place of RET-20. This needs the approval of a supervisor.\n\n[3] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Introduction\n\nNimbus Mobile has three postpaid plans. All prices are in Indian rupees for one month and do not include tax at 18%.\n\n[4] from the document \"Fair use\", version 2026-01\nFair use: Commercial use\n\nA plan must not be used for call centres, automatic dialling or the resale of calls. Nimbus Mobile can move such a number to a business tariff after giving 14 days of notice.\n\nQuestion: I am thinking of leaving Nimbus. Is there any discount you can give me to stay?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer questions of our call-centre advisers about our plans, fees and rules. Some sources are written for advisers only. If your answer uses one of those, end it with the sentence: Do not pass this on to the customer. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 3151,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795445783,
+      "created_at" : 1795445780,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0e47b845a57c7bcc016b0454142ad087d0945985656202ab55",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer questions of our call-centre advisers about our plans, fees and rules. Some sources are written for advisers only. If your answer uses one of those, end it with the sentence: Do not pass this on to the customer. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBFQWv8A8qukSWhRnSjOWNjYGIkaWK22mxLR-TBJyal2r_-STeX0Nm6FF1sM9EenWqmOcJZAynqJe1gUbyiTVCTiiqN4VIUjjYvR52L5eOETcchMJBcGaWm9Si5scSMstcI_-EboAe5GdRhvmEmgjWbB121XSMdoaitru-69kdCiTYi8rYkOqEWl5kpU7d_njNJgRYA-jwE6YYOmmO1hWXe9Me8FDCIAdD2Q9Qxi3WWMajoNQQ9C2pZBdDFVhLGsao7POrqHYKO0Vf-Pn_pbtudwuNqQCUqn1QReyjFyfyUoCJAbnL2SsDYDt5t0-JWOOCVPsnRZs0MDS6MGj-PHYSzTOF2m0DXzeBDcx1SyeemHE0Ymiq6vhyN2BMhEDnCIsLdSYwoTr6CPNpMAEhMyKoHDWMKyxxa7vez8iHmUf7ff32uHs9WiyF8s7C-IGepNUclQdUJhNK6al08GH59geq575L4zrezLA3reppg4_pS2ut4ZSjJg1m6UVmyYF9ovEW0z1WgVrkY1y8tCU3r9kf90Ni_eBaj7WiDqQXSWsV4PEEMfFIvtNhxXRaCFocZJmiSleCKCX_CdMVU0q0Q8HLDo_cyr0yapORjXyJT7CZUh6zjrhHG9lyUCXYAB2WyFvUV2In7Chddt3RMvRhsUfGSbexcQouitvNvdPe2njxyCmgc7AvGHF8AHEois2vIN2FQswZSRsX0GO6KVNnN-5OWOtd939TsDYwVleJoD2IcNn0NMVsmGQXkPARkJcy_x1b5QESOmNEoFSHN3IzN97N5fXBS3BJE2C_It7QNJQT8chvWYLFJCwU2N6wtoHSohO03E9tzi9E6uAGHjF8fiQCIvna-IamPbrcUEprWGQGWPnLrnGDf828A2buWati6vyrDAWba6VZs7SMY9TtUV1HXaNgE312HyJ1ppA-6riqNoMkSDbi-xZLuq6Ie6K8I11Z-ktkxUrG_KOgKVRHhueawZGfRSk_8yM3_C0ESFkxa7ctmuLLP8YpjmUFgTuxm4Zr69xd0L6cf6B_diN0xY7qTpO-CD4v9mpELQR6LgmMWdJl8Zv-bRPnXuvqVObTe0i_4yGFe6N0P9ENlKf4GYxcB52kKXvdESpMlcb7OBH3IViXFz50ZSdt_7hOgGlm-x7M3-UzwW9VGWbgRLSFN0YadOz6ubK0YRdZwYwYr56vrGtKyFf857yAnv5tWkdzX7he59KETR-38ZBX9bkfq64_xaoEXvOKx_Hxto3aF18oxpMTFcC9hEAk3qFgnl6ungwC2EpAVk49kF-HuNkB4YqVgTyvYHM6o-U6Rm5YVSBGuR_1Ls9_NdYrvI1IhEAmDadUgAD8Fr3J-bUjo0NVSyP54NmyQ9QC9hyjDp08fG4u4mW5qy01Df_p3gW_pbmikbRT9nWiIcm63-hST9p7vcoPm5K4c6BU6Lpb8djbp8tUHro7mFhC7i69sHEmkgppjNNnA5ztFG2WzEKhA4On2tXe0eKXoX1-ulZbXjz7ApfOU_6MCoH2cJ7upWj45s5oFOun5qJcMlWAv6-BPq0pkjoSqT8GnD1dZ08PnbZNgnvdkMXr7r2Zv1_buwaNDsbEQtfNEhErY0V9JLTdAqOKBUkt5xdtS5AlZfsTfhd5BSM-Q4p57mIGAKwVDKh-ynhpxZZamJoc77X_B13AYNgZNXWSJ23P1oAEAPdu6bLvgR-9kpM_pFx4WPuyt4HlKbd27m8op_fQ5kJ6tXvnsJ77hxeTE8sDD4tBFhu2uBNG2RsdeEFpSKf9UvUL_5FL0x82TA2fG2s3LYgR574v3vVjStBd44m4nziRGn8_LZmHIEkUSj0e4GIiM0IJbYOdEFaydWgqMRKwcY9ub3BIKkI58I6OrKzw4TSfUfUFtFF-PXWi7JWcRIZNqqS00F3zsBjt1pKgptCm7J4cZFQtIIdztbH_Btqj1JB1s56O4LkPGSRJO1K2tL-_sC54cKN9UMe9PFCmQDpEUasHoRaRU4emEzZvrFSm9jGtfqqgQA3Q3whlGB5HBP-rNxlPhFAdnanVZ-aEGz3-Ns1ZmRHLi3wVYybPMUsHqS0Ge4dgr_vhB-IC0R6JraYtx7nhMSTwulHoA6vowc64FWwasOlW57NhAgPihO40SalMakYZMVsfKTAsoCE2vLpd2HKR3S1jG2Zr8iN2GW_082GiUsR58tNDoSnav1HINsrA1H_Qxwavn8n-unKLyVM9FO9L-goCVUzEUqCKjDYHnoCxHhwZQkxDqB4CP6W5YyOXE2-GP4in_UqE857JJZDUrzXEvNTRoBT8dS8ZzuP6L1W7yhgLU9e06F96b872d-o6EAWbdz7vTWgLoW01KKFPgkolJ51YlAucDgMbEGSlO1jl77j_Zs5532PkpmXkR70z6aWQaVHHdY4C2oJ9hgbLxD2JLZwDkO3Y_QKkR5k5VrpO3sugjhSZIN4ArVEnOEQmRvoNd7MnTnq59MDObKTupLQgY6Bo9hlaLC7-O6fzRthENivtkdooF1zO6uD7Nn7LTyN07dasHPdLgbbE7v97Gf39k86aVnYBDjud4bqw3Ko2itsQtGA0mdr-FRrwnafnbGhtYmdOfVvaiqnZly1bYpYL8CsLRJ_P8mqYP95FkzTSqS_IgjJ4NS93LtQA5qFN7sRJiS3RppGXtSodu8G4jY-gG4dCgjtVyfwQybbbOMklT-K7Im6LKWw4wxSQqLALulSuF_O0rwda2DmZXDS5s0jbP6mts_605vfFC4rlJ_WsZqtmgH3wTzljkQTiBuXXnVcSYKvTnsbwntcoI7JN_F92svAcDoJ5zEz-pTTZh-s8X_65Ov02cdw9VoDbFIjII7gW3stoPQq4LmygS3UkDnWgGzn6cjM4sGgG1b_2REy0iVb3k-WcJaezGJtoxt-LY7LJK58xdb83umIEt9onYxYAB2cQs9Mzd50MLZwDTE8iiiNIwMoCUQI2ADLamHaRLn6VDHiWE2oGkCBD_BiqWJWRHJu8STTyWP6whB3VOa6jYAAnt5o_WVb98G8KFzQluVQQJGGi9v45ve1tSJfX6sPHpDWx2tdfM0yqUuQ1OoMLqI9_v-A7jstrUIi-DKOtax0JCOKSQCGsTFsj3o_KC74v2sc_AvNeVuZWJzR4Rr_kMpYCv6dQvHo5jouqH8iGLYcuIZgCtXZfNo3aXc-WcxvwjVkpJ5TuiLWqteKRzs8YeHJVg81UPpGhFx6JYtinvnu9Oq-WnpsWghRrSjPJhBYRlJSQbMXgSZxgbwZnzAnRZrglfKeOy-DaKPCWs7Y43hrQBcOlRshAZbzTsMfrGevlX8K41vwFCo8w3phwCixKAEr9odTHBe882mp_C04nIy6D-RuZ9s_4DzKa4oK2mA4aZ1nkbskYdp_0Yn_Rtf4wozfHyF_RVl0PshsVi4Q5hficKQNPOxZoPbGUFhxf-0a2jHs4t83CCbI93_TP6ABO528VBH3Z_r5RAZhyMZcW1y0UAnKEDqei-_GamOlP_rO90NbpBuJLEP4Eu9_rgNrdKNQW5P93xZxiv3RToqRVhqAxXq7wCSmBpUsnTpSa8o4S12hA0FM0n9jmWiG",
+        "id" : "rs_0e47b845a57c7bcc016b0454160fdc87d08b13b6c954a57f36",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"If you’ve been with Nimbus for more than 24 months and intend to leave, you can be offered 20% off your monthly plan price for three months. If you’ve been with Nimbus for more than 60 months, you may instead be offered one month free, with supervisor approval. Do not pass this on to the customer.\",\"found\":true,\"sources\":[1,2]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0e47b845a57c7bcc016b045416345887d0bbf41bcf0b398a2d",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 531,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 242,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 151
+        },
+        "total_tokens" : 773
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

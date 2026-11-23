@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[3] from the document \"Late payment\", version 2026-01\nLate payment: Waiving the fee\n\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\n\n[4] from the document \"Disputing a charge\", version 2026-02\nDisputing a charge: What happens to the charge\n\nWhile a dispute is open, the disputed amount does not have to be paid, and no late payment fee is charged on it. The rest of the bill is due as usual.\n\nQuestion: How much is the late payment fee, and when is it charged?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 3985,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795445637,
+      "created_at" : 1795445635,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_03946b08d2682fe4016b0453830f5c87d0a5a6601c62d01681",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBFOEtjyRB2jCMfKUEFpsVo5sIrbOl-Gx693yMKrk4gxZ7PWtaO0HeMLODcJWj6Sy-QQS4CCMqiIcsnu_6Ec0c8evc_rfgRImvqMya-6K23VgOUN_wQyG3hnY0WuiMCGAWypMI5wQ_S6Mj8PsUTJnOjrz8Cg-KlKINsHXPi4jsRRhhbCROpm0FMT6TAWiBGqC7wRflI3411gEJxHoDfVQIlfFT4XxpqVCqb1ndAwJK6t7fNyeivo3TQ-RBKhym3PdtUQzGJN1KF3PxAZnhXD19YF19159Sf3cmOI8oWdMa5iVkKgtpoVmD7TlYf8Ca102t6FqpShnLl4tL0zItexfgQnrsII8aU2R9hr67CC5qD1utXIga2VsBEj_hIjDdbVPNsSNnXoxk-8U9l0SHRVRxitqRaRHb2S5Pkq1sXnjCv3o6d2RaSdH6Kx5VC8ND40qzKqATbalLfTMupYhmcI6ZaSbVfL3gj1iwohZI32UqiOW1Ry10eTDoSlXTxJl6N5wQi2-rArxLMjS_lDJizpRuqKOQx_IVjgC0vKC17P5y4LBtEviy7HBOt0CPI1aEY_xJ22HJqN4BjwKnV5P34U_Qndk94Whz2X6f78ZIOt1jgpbe-7gs2CMixMsjWW2pRyJ3wDrntw3UwvHhJIWr9BDH09vyuRyk0LZqGlW_7PrF7CTqr5cXPMdREknG7zD_eJa_5qWRJaookUfrg4Yr4ToB1useas4nHJd3F4hOfe1F9ZlRhxw5jPZ9yaTU7wj8JjTiZ5KTtzYSytbF8W-W4jx140ovXqLWGiv38dHNv0D9NVkE-482SEFarPuejcDylXcNhSlekZtlKQziejY4qCk7wQXWfV2sJFSzNSDwNQqO2Fr3J3QJpujPiHE6yhBXmh67muMmyOR0F4evDbsQeKY33rR4fUNqIcCO--IEbFsrquplAoFTR06FDmcjbtgjz0sWtbdwvURFS0S4LxS6qVoW9WluOV3CM-lla3-NTCP0BHqopp-M-Xoo2DmuWcWok5q4onOJ_WdNpiIiVaMEJXGra91x7KEzhzTt9vqYAF6PvndiYcXodCtwre3vS2zlkjHsMr0hoHT2BJA6lhIE4uh_yOKMmS6t4AOakVDNi477gNyNbfi7ng9nIHe9wxeL6eR53lpNKc9fLu9wcE3VsqmHJjIag6EV0h9-udC1S_OJJpy2Z7XL6M2gFLRQwcjhmAwCw1DZfvF7YwMPOG8wW03y_LUtt1nqS7duCohfmTHutzhriMB13bgUwWdSdTl3I_XDnDpf2fV79HvVRtI1VdhA06NAur1CWI3ksW70sRD1OU3iB8olneQS0Zha9q55F903lNOBU5qmapA92WUDS14JGP_0Szmuzd_sbA_7oHVDwmi7PI_SqZCYmF4ZR7u_-uaTeWwC-CFlZA9M7kQtP8S4TuSzkYGYBLUm6rJCiTZJHanIy9bZsawSQMM-qJRQ7gX9TOFu2GiKuvEPLoPl7KAjGLbu3NivUOOm7-dk5G54trKHYRj8dTdDOV3K0xMSA8LbwOLWbesSz9dpmdbG4sTCo8LXKSIB2Hl_YFxqFbWTOVG54PqmcKxbDGzoDv0UFyR4Jj8UfqC1ANkBx1uQ5TEMcrQwzJBA9Nymzmb1E3abyYTJzid5XLEgMRvsa04a78YobxGQxvK6APrBql8xKuiAJ-HT_geryca86-opz2pOzxcC5IGfyWqlV5jacXEr18vSyVomnQQBdi2q7KepXScGWKwfJ37BkVEeNG2FvZwIaPGS-TehCGdFlUMcHrsTf6EpDE1AQzUTzd2fURnnXRgjS01KJrF8KVE4t-CzXVCdocinZumsY4oGTqGv_O4_R6G-u3nMr-sdAPLL8HZMSQaZ4SA4F6s4rLGwed4-EjDInd2f8lnEk3vMlsGIRZWFKHG_SFf3akWeXxPRBz4peEP-dpbwdjjVPgau0Wca7ZQnr5Texsmric0F-1mGIBRvClD-ScdiwDLIXbpWxbocKAAt9KTnEadE5KwSYEI6l6nVlX_4M88brR13EfIi6x9u7vrTDlsaiMS8cuBPWYgIrEoLJ-C9Q==",
+        "id" : "rs_03946b08d2682fe4016b045384c95487d0ab5992ea2b423447",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"The late payment fee is ₹100. It is added to your next bill if a bill remains unpaid 15 days after its due date, and it is charged once per unpaid bill.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_03946b08d2682fe4016b045384eadc87d0b8a8a5d8710d1bd7",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 484,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 97,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 39
+        },
+        "total_tokens" : 581
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
