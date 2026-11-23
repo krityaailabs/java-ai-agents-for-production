@@ -1,0 +1,227 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "The customer says the roaming pack was bought by mistake on 3 October.",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the billing assistant for Nimbus Mobile call-centre advisers. The adviser has one customer on the line, and the tools already know which one. You cannot look up any other customer. Answer only from tool results. Amounts are in Indian rupees. Reply in at most three sentences. Older parts of this conversation may have been replaced by a summary. What the summary reports the customer as saying was said in this conversation, and you may repeat it as the customer's statement.",
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "tools" : [ {
+      "name" : "bill",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "billId" : {
+            "type" : "integer",
+            "description" : "The bill id, a five-digit number such as 90311"
+          }
+        },
+        "required" : [ "billId" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "Get one bill of the customer on the line with every charge line, by its bill id. Use this only when the adviser names a bill id."
+    }, {
+      "name" : "recentBills",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "List the most recent bills of the customer on the line, with every charge line. Bills come back oldest first. Amounts are in Indian rupees."
+    }, {
+      "name" : "recordPayment",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "billId" : {
+            "type" : "integer",
+            "description" : "The id of the bill that was paid"
+          }
+        },
+        "required" : [ "billId" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "Record that a bill of the customer on the line has been paid in full."
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1725,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795428011,
+      "created_at" : 1795428009,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0de03027ba844b22016b040ea98da087d0bdf0b45b309da243",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the billing assistant for Nimbus Mobile call-centre advisers. The adviser has one customer on the line, and the tools already know which one. You cannot look up any other customer. Answer only from tool results. Amounts are in Indian rupees. Reply in at most three sentences. Older parts of this conversation may have been replaced by a summary. What the summary reports the customer as saying was said in this conversation, and you may repeat it as the customer's statement.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBA6qGlGEG8x0_4w0Dc25Y_zU9jfHzQpOMGT9MX2N0Fkk-dkLWIIqKIbxsE_8dG80NyO8vl9gCfd3PXweOfH3-uEKWVWPrLYSS5bBdX3MnDTv6kIFo856-zA37E2ozP0oP-e-bqJT2-skpAsPOs47xp_wSkZxyOBw-aGb18sXfw61k5uS_Sb4MQLFeIVIEqt07aMf4nDnh_PSCTLi0vMPLBMNJK2G1vX-Z9j7Pv6CHt7XCQfDiUqSPWypgAbkh_zREPxT0LQ27Mn4p_zaj-J5ckSA6-olWHqzNCrl9BjfiHayMivjerul4bt7XikxC6ezpjW53yAJ_E7somSygTie2JEY9qFQw8yP4X1xxV4M9WmE4q_9nh12CVWIaXuQU4m_xVFrYFFqLjzqtBgH_vPK39mMhWKryBPEkSZV94M0Qam441OMvGEBx7zEAMNonBIxQc-XIN91Yg245MZDBmd1g2UJoMugavySME1qxd9uN_LwijdFqt6DuB1JP2XQ8Rgo48YL-LKW7C-zaEY3lzlyZA1sWQD1_yS5npD_-y6PL61zOzv3AExscRcSW8RWr06lcBq7Tlhm7wAzbuaRDMFemK7alREmtbwzA_T8CkjSlZtRXYBTSvA3sLO8mOzqFobxI1d9E4-fsDHXZysVjRKmQaHfoZi5NCrAmTJaDKESSQ_h2_KMlMwW932X5JtUTqCCVPT1ulneLN5F6ouyg5ms_WR2CiKVcFo56guauFUUZqhfIsig_Py79ZsxiJVpywhuBRpide3CqHiAQnRU7-fmbat5Mm7otpTGOS_TR9Q8AvoGOEDieONN34Qc5jMeP34XThbd_dI2owNf93F6swulP2iYIMhyxArcUxOAgkHF8AaP9mjkbNWfNosqJVpu_EcSM3YW66UatM4tMUGwOeNRuwBDXBguNLX9_8pneSjXJzty9BDCwIm-JvuNnjzBeq3DOdxy29gFpl6qkaQYcT877C_AvdnnLDvGGdEaN4VO2xYnNG-Q9-f4oAP-4Ke3OuaictlAU_fHwiNgdnO_lc1kyPHoccicirzR4lu9SX1TQ7anudGmJ8mTxjmQnsjoxEAns4v2kdp_lsdiWKfl61nxdmmNqmVQHXe7z4m7yCDWBZHLg3H5tA7UWdTe1V3yp4m3olGWdjuVGrLWjIEHFMYaepBDBsB6tzolkZrXmFWA0wjv6VucBAxdE6cm3-beY-SzLlCW3IK2hOHXi8alMYHqvgGS7HxE7TGi8emsSzlPplqcPJapRadkIxMWjTXtowB-CvIYpw6Z1gLKuKyWQ3knwZ63a1dH4ZGOwCAs0ghLIyqpiu2-cTVq-jLqCdgZMalOYMYdG98XGAYLZ3878cLgjQ16XhEEpKFQ-aC3t4dK_t9mp5jFZ1jdxtgb2h-mqTBbZHx9-5BkwZxxU-659-EH8ga0G9yg8ZmSdyF4yCOrOupuBk8XshHSXOtz8xxslRDyN8aQgZRMVpGw_mtfxWlSeHHiXCj4S2n06KP_JBh08aLAtiP3Jtx-o0dJQ8lyXi7BSMjaWxD3_TqHXyJzmVcA_YvcuLmC2od_4LHdWl9VcDqF02njsZ0Uxe_WpWwd5EwW_MaEkc2O3AJx1vgmbnWbF6biTpV9n0B5S0_Ead4sOzKrPzeZHk2X9822RlVyJLvH8mIj8pvQ_WLNNvFX0zK1-S6ZdZmPqVq3hB6wARZPriHQ63oLm8jrdjgvioIGtpmMxeOppPB93BZrS33Ddw0-IaQWHhJna4dtq1_h2_lof3TqSkHT7USfn4vRHmKLqiVLaIw7xJ0d4aI4q00o52EzoyRfz8l1DDcXMmGKu9W8F3-mfX3ijqDjaaW_URIm0ipfEaKfNfxRpWLUizOZjC1jDvypfRqCc90rC7cP5Pn5ZbhaXAM3glLtIZmihzlxT7Oz2HPuRLD-KC1kiZiVktFJckOdUXeln6SDjcL__tC4Le4iBS7D9bS2Enojk5d8u8Z2AvlehwRIe2EZrGI-pVmE802ZWtdFS270yFf0z0TFVIesMoBJb5Kt0_Dvm8ixnyxPLjVtfLJmKz7Ws2oZ-WnfdXOtgQa_w9Xh3-mUKsT0zuQ64qid0GEFpCA9xsuA9j9Clem3VRF5BJqrAcZ4LebSCDgeUA==",
+        "id" : "rs_0de03027ba844b22016b040eaaaa9887d08ca0808fb365a8c0",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "arguments" : "{\"count\":3}",
+        "call_id" : "call_1da32e2de023420c8998a71f6be0e34e",
+        "id" : "fc_0de03027ba844b22016b040eaacbcc87d09801e56dc589b921",
+        "name" : "recentBills",
+        "status" : "completed",
+        "type" : "function_call"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get one bill of the customer on the line with every charge line, by its bill id. Use this only when the adviser names a bill id.",
+        "name" : "bill",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "billId" : {
+              "description" : "The bill id, a five-digit number such as 90311",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "billId" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer on the line, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      }, {
+        "description" : "Record that a bill of the customer on the line has been paid in full.",
+        "name" : "recordPayment",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "billId" : {
+              "description" : "The id of the bill that was paid",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "billId" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 306,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 62,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 41
+        },
+        "total_tokens" : 368
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

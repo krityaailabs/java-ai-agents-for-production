@@ -1,0 +1,232 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Write a two-line note for the disputes team with what the customer told us.",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the billing assistant for Nimbus Mobile call-centre advisers. The adviser has one customer on the line, and the tools already know which one. You cannot look up any other customer. Answer only from tool results. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "tools" : [ {
+      "name" : "bill",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "billId" : {
+            "type" : "integer",
+            "description" : "The bill id, a five-digit number such as 90311"
+          }
+        },
+        "required" : [ "billId" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "Get one bill of the customer on the line with every charge line, by its bill id. Use this only when the adviser names a bill id."
+    }, {
+      "name" : "recentBills",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "List the most recent bills of the customer on the line, with every charge line. Bills come back oldest first. Amounts are in Indian rupees."
+    }, {
+      "name" : "recordPayment",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "billId" : {
+            "type" : "integer",
+            "description" : "The id of the bill that was paid"
+          }
+        },
+        "required" : [ "billId" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "Record that a bill of the customer on the line has been paid in full."
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1795,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795427572,
+      "created_at" : 1795427570,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0c7bc28843e8d138016b040cf2d07887d098a02ec5e79caefe",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the billing assistant for Nimbus Mobile call-centre advisers. The adviser has one customer on the line, and the tools already know which one. You cannot look up any other customer. Answer only from tool results. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBAzzDQLjuSi4GDxsGEoOjL82r9VLbdFQBEti3Hrfgs5clHhAifPpls-X-LYLxJGnl9RChhkA685ZvxMa68UiPR7g7alhZTXlU5fL2-8VtzeJsQDyXOqfyJJEpxikO7RaWGfitLBYyutkHQunno-6n_2GGv4m-vb15rctUfwqldIyeOhdXDjCKtGworZJltRUbZrDxgPKgG0CJxf1SFCzFQCuOgk0MjVUht8ErcBiqHJ_8nWHgtH0eMbDR9UXu6jjdtFfCA-KeRVsiFxDP_04r6uQe-yq8b5eSFw-2ZN89B4A0qmiWWPrmYmJojcia79zKjygIHEQcwqizBrztZVpFfDJtxapEBFjFA-w_D69T9HYugdMYwhg45GS0Rh60di9UqdKkYQD3xNaFDWAujq7x-ODP9OLR6njITjs-ygu3TLek3uFZYOFMQLgSURL5AgXoe7XaU60b1mabUH-luMDHUcEkT6OoDTEdUsBlKn-YH4wRwJa5jjMQU6wil7SAqPdB94OE5LRwg6jux85W0gPHWJr42Ke22GBVXp8whFGxj7CtRPGqxGt-DJvl9KiUU2HecSZYLUjwK_bsR-u-U25A2AR54NiOnmfVHGNkNRFm2bGaPxM_cU7jhOQLeZvPuXvwopKUYaccAals8FY6wJu3GZZPnCZaSjbfpJgr91zWCsQXPKkjeLn2btLNv2ytAG5mnmKUkFZVF-leQILj_isJr4CFdf-48HF0Rfvf4JeNpDkbqNAq8RSB1pCGZ7XY9fXFpA_kQ7CbgcbQC-bpKDqw7Jni8E_13eNkmZ6WT-_J_xI6cltxmormlVK8upXK3GA20Gcre1sh9cevXlEowDghPVj6DYHvYhs6g3k1vQoMnEqmka5jmcqSqMmHu08heUbVWXeES9BQF5UkgeL4MY8j9zbqliq0AqaZyFDmaUIEoe0BVxDOHmKXNpz1tBIAeLkVkrbT7VLktoRGOGKxF280C_mMH8lbmoddZZy9dX8Bv6NVWXA2l6d7dTARzgpt047xB9jvuUAcOMk2jQVN2IxMVa4w2rL47AVOCX4TIDge4YrvZeHhhQtZ1H29CuqRLpxpqq3f6VvqnuvOXDjNkJEz_WaVfsTcNIXCJMUuCL91ZmhvGAOHpchGPXdkt5hCkFx799RcR9vJB_PYqGH-hI_K25T_ztHzJzGunY2fLdk-rfl21wrXY0IGA-WVXfeHbWy5couPZIFZKERLv5eu7y5gpRc4KHVf69POCVkbVPBCPPhQkZcfqzppUsT5hIpdQmXzk1Pjt1fy3oUbERw6NZLCp1LIYX5AcvHSZDPHR2MGXGyApPMtGaE_4agQe-ofzXhFcgmQszWWWDIRD9vVa41Zx_Vu6BLQ-TeMqdLcmeBMypHWeCf240tSxJY8BgzFLb1_s7VNcwiQUf5ugIcCtW4tgmO7i951lExhVVswJ5UQV2UR798pBM_Diheo65j6iUppYH8xsYVRJxqLLuSMkUphvK1RV8Hpz2yyKUp5-Z9y_BO3ASJtWu1jvfMiLmV7x-ygDoC3a3g5PGO1xkJa9koiygrQyLQMmAky-sqQVz7sdC9ijgeJ2mdpOdAQ-kI1xeY0ShnMUjfVowozRfuApV76GFBRXTYAjldzsrG21yq9kGlJxBNzGffAq3LTc0Css5YbyGsu8aUlLC0GLDLq6lL1eSGpflcEN6wvz2bKu7r8P-lI5HDH3CH283QMINZCGfT4UxcIjx3ONUx92EX1ECl74kJcmRbaQHTKBy9j1229a-GroSqoR21XXyjCsxubku9j2E1FZJNG3oo5vos2B7O3DuFyW7z2QNFout8MlPTFJrHMHwX9AHO-Eo4VXYt4v3aFpOgIPlSv9kLepH_4O2BLiqH2wmug40LYEsKtXsh_YokNaJjHtGrHnAcAAUXNG4KDCxHwCHbvdDI5MeeiFFANZsUYgOdasPc9M426kj_Rub6CxKJrSR7rC59-aaVQ9pSJO1p4YHkn7-74nUzyq7zCTkeg_BLf4tYcDU1c9NKDbs58-L52rBS88TV4CUiOrvgor_Au3rssSLNU7pTiZBtur-NKxzFSxFBBf2UT84HLjnkgtnu8zQ-_be-lpxtLMyjY2ccEw_qsIxD8ZbimBsMxx8Lim0u-ZJXYvH-9wr1AeZWM9a-3mASIm7OW47j9micmTXQ9qHBtkL9QMpmlduSfSC_xkik25dqorKiGBAIjic-SHqF9Io_D-BKmjzy48JFKeqifrBNYiRutGGrNx-Ennf-Uff71Bv2GOk4Fu7Q17rRugFemd2wkTLb_lV3_sst0i7tmJMvCxtg00jb07NilY1c9J8eihO0Djirrb0CFrJTCCRLoAoHW69jDxMPIk6Ypg6gHvKz9D7hFgILzuJxQtnrNolKB2slcURtx8pIx6NVxMXNhY3O4QW2KDBHJ8V0fQOcmjvPx9J5YA6kbJ1QkTxFkI32lgLYvnp5tTET0hgntP6N1kDscmE-vlPRtutD1GYqRc2PEUmBpxRJoEt76epsHz-bsi2w9BXLPo159kht0BavQbUx7-14B6iOkkPonTV44NxCPh_tgjogaL8wSkIYp-D9ETdhNyQ9m55nAjbeq-o=",
+        "id" : "rs_0c7bc28843e8d138016b040cf3bac887d082c48432372cc0ea",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "I don’t have details of what the customer told us in this chat.  \nPlease share their account of the dispute, and I’ll format it as a two-line note.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0c7bc28843e8d138016b040cf3c85c87d0a394063b11c13e62",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get one bill of the customer on the line with every charge line, by its bill id. Use this only when the adviser names a bill id.",
+        "name" : "bill",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "billId" : {
+              "description" : "The bill id, a five-digit number such as 90311",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "billId" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer on the line, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      }, {
+        "description" : "Record that a bill of the customer on the line has been paid in full.",
+        "name" : "recordPayment",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "billId" : {
+              "description" : "The id of the bill that was paid",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "billId" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 270,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 121,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 80
+        },
+        "total_tokens" : 391
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
