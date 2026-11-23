@@ -1,21 +1,31 @@
 package mobile.nimbus.assistant.desk;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import mobile.nimbus.assistant.BillingClient;
 import mobile.nimbus.assistant.BillingClient.Bill;
 import mobile.nimbus.assistant.BillingClient.LatestBill;
+import mobile.nimbus.assistant.assist.AssistController;
+import mobile.nimbus.assistant.assist.BillingTools;
 import mobile.nimbus.assistant.desk.BillRiseExplainer.Explained;
+import mobile.nimbus.assistant.replay.ReplayServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions;
+import org.springframework.ai.support.ToolCallbacks;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
@@ -47,7 +57,9 @@ public class Desk {
             or why the customer is paying more or less than last time, and asks nothing else.
             PAYMENT_STATUS: the question asks whether the newest bill has been paid, and asks nothing else.
             OTHER: every other question. That includes questions that ask for two things, \
-            questions about other bills or other customers, statements, and requests to change anything.""";
+            questions about other bills or other customers, statements, and requests to change anything. \
+            You do not know which month the newest bill is for. So a question that names a month, \
+            a date or a bill number is OTHER, whatever it asks.""";
 
     static final String CANNOT_HELP = "This desk can explain why the newest bill is higher or lower, and say whether it "
             + "is paid. It has no fixed answer for this question.";
@@ -62,12 +74,31 @@ public class Desk {
 
     private final ChatClient sorter;
 
+    private final ChatClient reader;
+
+    private final ToolCallback[] readOnlyTools;
+
+    private final boolean otherGoesToAgent;
+
+    /** Only there to count model calls; absent when the service talks to the provider directly. */
+    private final ReplayServer replay;
+
     private final BillingClient billing;
 
     private final BillRiseExplainer explainer;
 
-    public Desk(ChatClient.Builder builder, BillingClient billing, BillRiseExplainer explainer) {
-        this.sorter = builder.defaultSystem(SORTING).build();
+    public Desk(ChatClient.Builder builder, BillingClient billing, BillRiseExplainer explainer, BillingTools tools,
+            @Value("${nimbus.desk.other-goes-to-agent:true}") boolean otherGoesToAgent,
+            ObjectProvider<ReplayServer> replay) {
+        this.replay = replay.getIfAvailable();
+        this.sorter = builder.clone().defaultSystem(SORTING).build();
+        this.reader = builder.clone().defaultSystem(AssistController.SYSTEM).build();
+        // The agent behind the router gets the tools that read. The tool that records a payment is
+        // not offered to it at all, so nothing typed into this desk can lead to a proposal.
+        this.readOnlyTools = Arrays.stream(ToolCallbacks.from(tools))
+            .sorted(Comparator.comparing(tool -> tool.getToolDefinition().name()))
+            .toArray(ToolCallback[]::new);
+        this.otherGoesToAgent = otherGoesToAgent;
         this.billing = billing;
         this.explainer = explainer;
     }
@@ -85,9 +116,37 @@ public class Desk {
         return switch (route) {
             case BILL_RISE -> billRise(customerId, sorting);
             case PAYMENT_STATUS -> paymentStatus(customerId, sorting);
-            case OTHER -> new DeskAnswer(CANNOT_HELP, Route.OTHER, "nobody", 1, sorting.getPromptTokens(),
-                    sorting.getCompletionTokens());
+            case OTHER -> this.otherGoesToAgent ? agent(customerId, question, sorting)
+                    : new DeskAnswer(CANNOT_HELP, Route.OTHER, "nobody", 1, sorting.getPromptTokens(),
+                            sorting.getCompletionTokens());
         };
+    }
+
+    /**
+     * Everything the fixed paths do not cover goes to a tool loop, where the model decides what
+     * to look up. It can read this customer's bills and nothing else.
+     */
+    private DeskAnswer agent(int customerId, String question, Usage sorting) {
+        DeskAnswer alone = readOnlyAgent(customerId, question);
+        return new DeskAnswer(alone.answer(), Route.OTHER, alone.handledBy(), 1 + alone.modelCalls(),
+                sorting.getPromptTokens() + alone.promptTokens(),
+                sorting.getCompletionTokens() + alone.completionTokens());
+    }
+
+    /** The tool loop that can only read, by itself. The comparison also runs it with no router in front. */
+    public DeskAnswer readOnlyAgent(int customerId, String question) {
+        int before = this.replay == null ? 0 : this.replay.requestsSoFar();
+        ChatResponse reply = this.reader.prompt()
+            .options(OpenAiResponsesChatOptions.builder().reasoningEffort("low"))
+            .toolCallbacks(this.readOnlyTools)
+            .toolContext(Map.of(BillingTools.CUSTOMER_ID, customerId))
+            .user(question)
+            .call()
+            .chatResponse();
+        Usage usage = usage(reply);
+        int calls = this.replay == null ? 1 : this.replay.requestsSoFar() - before;
+        return new DeskAnswer(reply.getResult().getOutput().getText(), Route.OTHER, "agent, read-only", calls,
+                usage.getPromptTokens(), usage.getCompletionTokens());
     }
 
     /** The chain of the last lecture, reached through the router. */

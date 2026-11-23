@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 public class BillingTools {
 
     /** The key under which the controller puts the customer on the line into the tool context. */
-    static final String CUSTOMER_ID = "customerId";
+    public static final String CUSTOMER_ID = "customerId";
 
     /** Billing keeps this many bills for a customer. */
     static final int MAX_BILLS = 3;

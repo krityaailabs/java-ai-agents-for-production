@@ -43,9 +43,16 @@ class ComparisonReplayTest {
     }
 
     @Test
-    void theRouterDeclinesMoreAndGivesOneConfidentWrongAnswerEveryTime() {
+    void withAReadOnlyAgentBehindItTheRouterGivesNoWrongAnswerAndProposesNothing() {
         String table = this.comparison.run("desk", 3, false, false);
 
-        assertThat(table).contains("27 answers. right 18, wrong 3, declined 6.");
+        assertThat(table).contains("27 answers. right 27, wrong 0, declined 0.");
+    }
+
+    @Test
+    void theReadOnlyAgentWithNoRouterInFrontIsJustAsRightForFewerCalls() {
+        String table = this.comparison.run("reader", 3, false, false);
+
+        assertThat(table).contains("27 answers. right 27, wrong 0, declined 0. 51 model calls");
     }
 }

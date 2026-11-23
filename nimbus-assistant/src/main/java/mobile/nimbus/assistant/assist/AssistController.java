@@ -68,7 +68,7 @@ public class AssistController {
     public record Decision(boolean allow) {
     }
 
-    static final String SYSTEM = """
+    public static final String SYSTEM = """
             You are the billing assistant for Nimbus Mobile call-centre advisers. \
             The adviser has one customer on the line, and the tools already know which one. \
             You cannot look up any other customer. Answer only from tool results. \

@@ -99,7 +99,8 @@ public class Comparison {
     }
 
     /**
-     * @param approach "desk" for the router, "agent" for the tool loop
+     * @param approach "desk" for the router, "agent" for the tool loop with all tools, "reader" for
+     *        the read-only tool loop with no router in front
      * @param takes how often each question is asked; every time is a different recorded answer
      * @param recordedSpeed wait as long as the provider took when the answers were recorded
      * @param showWrong print every answer that was counted as wrong, under its question
@@ -166,8 +167,9 @@ public class Comparison {
         boolean declined;
         String note = "";
         try {
-            if ("desk".equals(approach)) {
-                DeskAnswer reply = this.desk.answer(CUSTOMER, one.question());
+            if ("desk".equals(approach) || "reader".equals(approach)) {
+                DeskAnswer reply = "desk".equals(approach) ? this.desk.answer(CUSTOMER, one.question())
+                        : this.desk.readOnlyAgent(CUSTOMER, one.question());
                 answer = reply.answer();
                 promptTokens = reply.promptTokens();
                 completionTokens = reply.completionTokens();

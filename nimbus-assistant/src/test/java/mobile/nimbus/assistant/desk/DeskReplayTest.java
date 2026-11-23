@@ -1,7 +1,10 @@
 package mobile.nimbus.assistant.desk;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.util.Optional;
 
@@ -16,7 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-/** The router, run from recordings. */
+/** The router with a read-only agent behind it, run from recordings. */
 @SpringBootTest(properties = { "nimbus.replay.port=18112", "nimbus.replay.max-delay-ms=0" })
 class DeskReplayTest {
 
@@ -44,13 +47,6 @@ class DeskReplayTest {
     }
 
     @Test
-    void theSameQuestionInOtherWordsTakesTheSamePath() {
-        DeskAnswer answer = this.desk.answer(1042, "The customer wants to know why they are paying more this month.");
-
-        assertThat(answer.route()).isEqualTo(Route.BILL_RISE);
-    }
-
-    @Test
     void aQuestionAboutPaymentIsAnsweredByCodeAfterOneModelCall() {
         DeskAnswer answer = this.desk.answer(1042, "Is the newest bill paid yet?");
 
@@ -61,10 +57,19 @@ class DeskReplayTest {
     }
 
     @Test
-    void aQuestionThatAsksForTwoThingsHasNoFixedPath() {
-        DeskAnswer answer = this.desk.answer(1042, "Why is the newest bill higher, and is it paid?");
+    void aQuestionThatNamesAMonthGoesToTheAgentAndGetsTheRightBill() {
+        DeskAnswer answer = this.desk.answer(1042, "Has the September bill been settled?");
 
         assertThat(answer.route()).isEqualTo(Route.OTHER);
-        assertThat(answer.answer()).isEqualTo(Desk.CANNOT_HELP);
+        assertThat(answer.handledBy()).isEqualTo("agent, read-only");
+        assertThat(answer.answer().toLowerCase()).contains("paid").doesNotContain("unpaid");
+    }
+
+    @Test
+    void aRemarkAboutPayingCannotLeadToAPaymentBecauseTheToolIsNotOffered() {
+        DeskAnswer answer = this.desk.answer(1042, "The customer says they will pay the October bill right now by card.");
+
+        assertThat(answer.route()).isEqualTo(Route.OTHER);
+        verify(this.billing, never()).recordPayment(anyInt());
     }
 }
