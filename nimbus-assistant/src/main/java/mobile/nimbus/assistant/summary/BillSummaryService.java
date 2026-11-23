@@ -82,12 +82,19 @@ public class BillSummaryService {
         if (this.properties.maxOutputTokens() != null) {
             options.maxOutputTokens(this.properties.maxOutputTokens());
         }
+        if (this.properties.timeout() != null) {
+            options.timeout(this.properties.timeout());
+        }
         return options;
     }
 
-    /** The exception's class and the first line of its message: enough to tell a cut-off from a timeout. */
-    private static String describe(RuntimeException ex) {
+    /**
+     * The exception's class and the first line of its message, and the same for its cause. The
+     * cause is where a timeout says that it was a timeout.
+     */
+    private static String describe(Throwable ex) {
         String message = String.valueOf(ex.getMessage()).lines().findFirst().orElse("");
-        return ex.getClass().getSimpleName() + ": " + message;
+        String line = ex.getClass().getSimpleName() + ": " + message;
+        return ex.getCause() == null ? line : line + " <- " + describe(ex.getCause());
     }
 }
