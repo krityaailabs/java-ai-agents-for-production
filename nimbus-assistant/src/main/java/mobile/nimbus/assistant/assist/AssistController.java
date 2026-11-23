@@ -1,9 +1,14 @@
 package mobile.nimbus.assistant.assist;
 
+import java.util.Arrays;
+import java.util.Comparator;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions;
+import org.springframework.ai.support.ToolCallbacks;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,11 +31,15 @@ public class AssistController {
 
     private final ChatClient chatClient;
 
-    private final BillingTools tools;
+    private final ToolCallback[] tools;
 
     public AssistController(ChatClient.Builder builder, BillingTools tools) {
         this.chatClient = builder.defaultSystem(SYSTEM).build();
-        this.tools = tools;
+        // The JVM returns a class's methods in no promised order. We sort the tools by name, so that
+        // the same question is the same request, byte for byte, on every run and every machine.
+        this.tools = Arrays.stream(ToolCallbacks.from(tools))
+            .sorted(Comparator.comparing(tool -> tool.getToolDefinition().name()))
+            .toArray(ToolCallback[]::new);
     }
 
     @PostMapping("/assist")
@@ -38,7 +47,7 @@ public class AssistController {
         ChatResponse response = this.chatClient.prompt()
             .options(OpenAiResponsesChatOptions.builder().reasoningEffort("low"))
             .user("Customer id: " + question.customerId() + "\n" + question.question())
-            .tools(this.tools)
+            .tools((Object[]) this.tools)
             .call()
             .chatResponse();
         Usage usage = response.getMetadata().getUsage();

@@ -1,6 +1,7 @@
 package mobile.nimbus.assistant.assist;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 
 import mobile.nimbus.assistant.BillingClient;
 import mobile.nimbus.assistant.assist.AssistController.Answer;
@@ -29,12 +30,27 @@ class AssistReplayTest {
         BillingAsRecorded.teach(this.billing);
     }
 
+    private Answer ask(String question) {
+        return this.assist.assist(new Question(1042, question));
+    }
+
     @Test
     void theModelLooksUpTwoBillsToExplainARise() {
-        Answer answer = this.assist.assist(new Question(1042, "Why is the newest bill higher than the one before?"));
+        Answer answer = ask("Why is the newest bill higher than the one before?");
 
         assertThat(answer.answer()).contains("roaming").contains("1,249.62");
-        // Two model calls: one that asks for the tool, one that reads its result. 117 + 351 input tokens.
-        assertThat(answer.promptTokens()).isEqualTo(468);
+        verify(this.billing).lastBills(1042, 2);
+    }
+
+    @Test
+    void toldThatBillingKeepsThreeBillsTheModelAsksForThreeNotFive() {
+        ask("The customer wants to know about the October bill.");
+
+        verify(this.billing).lastBills(1042, 3);
+    }
+
+    @Test
+    void aBillThatDoesNotExistIsReportedByTheToolAndRepeatedByTheModel() {
+        assertThat(ask("What is on bill 99999?").answer()).isEqualTo("There is no bill with ID 99999.");
     }
 }
