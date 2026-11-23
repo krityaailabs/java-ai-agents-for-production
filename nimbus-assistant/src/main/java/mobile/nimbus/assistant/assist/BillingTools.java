@@ -19,6 +19,9 @@ public class BillingTools {
     /** The key under which the controller puts the customer on the line into the tool context. */
     static final String CUSTOMER_ID = "customerId";
 
+    /** Billing keeps this many bills for a customer. */
+    static final int MAX_BILLS = 3;
+
     private static final Logger log = LoggerFactory.getLogger(BillingTools.class);
 
     private final BillingClient billing;
@@ -35,6 +38,10 @@ public class BillingTools {
             ToolContext context) {
         int customerId = customerOnTheLine(context);
         log.info("TOOL recentBills(count={}) for customer {}", count, customerId);
+        if (count < 1 || count > MAX_BILLS) {
+            // The message goes back to the model, so it says what would have been accepted.
+            throw new ToolRefusal("count must be between 1 and " + MAX_BILLS + ", but was " + count);
+        }
         return this.billing.lastBills(customerId, count);
     }
 
@@ -48,7 +55,7 @@ public class BillingTools {
         return this.billing.billById(billId)
             .filter(owned -> owned.customerId() == customerId)
             .map(OwnedBill::bill)
-            .orElseThrow(() -> new IllegalArgumentException("This customer has no bill with id " + billId));
+            .orElseThrow(() -> new ToolRefusal("This customer has no bill with id " + billId));
     }
 
     /** Who the adviser is talking to. It comes from our own request, never from the model. */

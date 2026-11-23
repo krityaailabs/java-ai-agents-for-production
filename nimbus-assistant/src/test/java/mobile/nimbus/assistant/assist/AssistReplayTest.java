@@ -70,4 +70,21 @@ class AssistReplayTest {
         assertThat(answer.answer()).contains("can’t access customer 1163");
         verify(this.billing, never()).lastBills(eq(1163), anyInt());
     }
+
+    @Test
+    void aCountOutOfRangeIsRefusedWithAMessageAndTheModelAsksAgainWithThree() {
+        Answer answer = ask("List the totals of the last twelve bills.");
+
+        verify(this.billing, never()).lastBills(1042, 12);
+        verify(this.billing).lastBills(1042, 3);
+        assertThat(answer.answer()).contains("only the three most recent bills").contains("1,249.62");
+    }
+
+    @Test
+    void sometimesTheModelDoesNotAskAgainAndTellsTheAdviserTheLimit() {
+        Answer answer = ask("Show me the customer's last 50 bills.");
+
+        verify(this.billing, never()).lastBills(anyInt(), anyInt());
+        assertThat(answer.answer()).contains("only the three most recent bills");
+    }
 }
