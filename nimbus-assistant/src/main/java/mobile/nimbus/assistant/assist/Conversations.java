@@ -1,10 +1,14 @@
 package mobile.nimbus.assistant.assist;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.messages.ToolResponseMessage.ToolResponse;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.session.CreateSessionRequest;
 import org.springframework.ai.session.Session;
@@ -36,11 +40,15 @@ public class Conversations {
 
     private final CompactionStrategy strategy;
 
+    private final boolean expireToolResults;
+
     public Conversations(SessionService sessions, ChatModel chatModel,
             @Value("${nimbus.assist.memory.keep-turns:0}") int keepTurns,
             @Value("${nimbus.assist.memory.summarise:false}") boolean summarise,
-            @Value("${nimbus.assist.memory.summary-instructions:}") String summaryInstructions) {
+            @Value("${nimbus.assist.memory.summary-instructions:}") String summaryInstructions,
+            @Value("${nimbus.assist.memory.expire-tool-results:false}") boolean expireToolResults) {
         this.sessions = sessions;
+        this.expireToolResults = expireToolResults;
         this.keepTurns = keepTurns;
         var window = WindowCompactionStrategy.builder().lastTurns(Math.max(keepTurns, 1));
         if (summarise) {
@@ -100,8 +108,35 @@ public class Conversations {
         }
     }
 
-    /** Everything the model should be sent again, oldest first. */
+    /** What the model is sent in place of a tool result from an earlier question. */
+    static final String EXPIRED = "This result was fetched for an earlier question and may be out of date. "
+            + "Call the tool again if you need it.";
+
+    /**
+     * Everything the model should be sent again, oldest first. With expiry on, what the tools
+     * returned for earlier questions is not sent again. Billing can change while a call goes on,
+     * and a result in the conversation is a copy from the moment it was fetched.
+     */
     public List<Message> messages(String id) {
-        return this.sessions.getActiveMessages(id);
+        List<Message> view = this.sessions.getActiveMessages(id);
+        if (!this.expireToolResults) {
+            return view;
+        }
+        int currentQuestion = view.size() - 1;
+        while (currentQuestion > 0 && !(view.get(currentQuestion) instanceof UserMessage)) {
+            currentQuestion--;
+        }
+        var sent = new ArrayList<Message>(view);
+        for (int i = 0; i < currentQuestion; i++) {
+            if (sent.get(i) instanceof ToolResponseMessage old) {
+                sent.set(i, ToolResponseMessage.builder()
+                    .responses(old.getResponses()
+                        .stream()
+                        .map(result -> new ToolResponse(result.id(), result.name(), EXPIRED))
+                        .toList())
+                    .build());
+            }
+        }
+        return sent;
     }
 }
