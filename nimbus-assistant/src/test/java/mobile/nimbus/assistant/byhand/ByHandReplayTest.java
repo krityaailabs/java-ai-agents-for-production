@@ -37,12 +37,12 @@ class ByHandReplayTest {
 
     @Test
     void theBatchGivesTheSameRemindersHoweverItIsRun() {
-        String oneAtATime = this.byHand.reminders("sequential");
+        String oneAtATime = this.byHand.reminders("sequential", "jdk", 4, 60000);
 
         assertThat(oneAtATime).contains("14 bills, 12 ready, 0 for a person, 2 skipped")
             .contains("90217  SKIPPED  status D, no reminder");
-        for (String how : new String[] { "pool", "virtual" }) {
-            assertThat(this.byHand.reminders(how).lines().limit(14)).containsExactlyElementsOf(
+        for (String how : new String[] { "pool", "virtual", "bounded" }) {
+            assertThat(this.byHand.reminders(how, "jdk", 4, 60000).lines().limit(14)).containsExactlyElementsOf(
                     oneAtATime.lines().limit(14).toList());
         }
     }

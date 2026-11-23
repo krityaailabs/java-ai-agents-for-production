@@ -1,11 +1,17 @@
 package mobile.nimbus.assistant.byhand;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 /** Writes a payment reminder for each overdue bill: one model call per bill. */
 public class Reminders {
@@ -72,6 +78,41 @@ public class Reminders {
         try (executor) {
             List<Future<Outcome>> futures = bills.stream().map(bill -> executor.submit(() -> write(bill))).toList();
             return futures.stream().map(Reminders::get).toList();
+        }
+    }
+
+    /**
+     * One virtual thread per bill, with two bounds. At most limit calls are open at once,
+     * and nobody waits for the batch beyond the deadline: a call still running then is
+     * interrupted and its bill goes to a person.
+     */
+    public List<Outcome> bounded(List<OverdueBill> bills, int limit, Duration deadline) throws InterruptedException {
+        var permits = new Semaphore(limit);
+        List<Callable<Outcome>> tasks = bills.stream().<Callable<Outcome>>map(bill -> () -> {
+            if (!"U".equals(bill.status())) {
+                return write(bill); // no model call, so no permit and no waiting
+            }
+            permits.acquire();
+            try {
+                return write(bill);
+            }
+            finally {
+                permits.release();
+            }
+        }).toList();
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<Outcome>> futures = executor.invokeAll(tasks, deadline.toMillis(), TimeUnit.MILLISECONDS);
+            var outcomes = new ArrayList<Outcome>();
+            for (int i = 0; i < futures.size(); i++) {
+                Future<Outcome> future = futures.get(i);
+                outcomes.add(switch (future.state()) {
+                    case SUCCESS -> future.resultNow();
+                    case CANCELLED -> new Outcome.NeedsAPerson(bills.get(i), "not finished by the deadline");
+                    case FAILED -> new Outcome.NeedsAPerson(bills.get(i), "threw: " + future.exceptionNow());
+                    case RUNNING -> throw new IllegalStateException("invokeAll returned a running task");
+                });
+            }
+            return outcomes;
         }
     }
 

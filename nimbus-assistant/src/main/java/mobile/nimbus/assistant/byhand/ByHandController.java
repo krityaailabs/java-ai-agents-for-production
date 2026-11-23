@@ -58,9 +58,11 @@ public class ByHandController {
         return this.outcomes.report();
     }
 
-    /** A reminder for every overdue bill. how is sequential, pool or virtual. */
+    /** A reminder for every overdue bill. how is sequential, pool, virtual or bounded. */
     @GetMapping("/reminders")
-    public String reminders(@RequestParam(defaultValue = "sequential") String how) {
-        return this.reminders.run(how);
+    public String reminders(@RequestParam(defaultValue = "sequential") String how,
+            @RequestParam(defaultValue = "jdk") String client, @RequestParam(defaultValue = "4") int limit,
+            @RequestParam(defaultValue = "60000") long deadlineMs) {
+        return this.reminders.run(how, client, limit, deadlineMs);
     }
 }
