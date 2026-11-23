@@ -1,27 +1,123 @@
 package mobile.nimbus.assistant.policy;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
+import mobile.nimbus.assistant.policy.PolicyIndex.How;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/** Answers a customer's question about the company's plans, fees and rules. */
+/**
+ * Answers a question about the company's plans, fees and rules from the policy documents:
+ * first the pieces that fit the question are searched, then the model is given those pieces
+ * and nothing else to answer from.
+ */
 @Service
 public class PolicyAnswers {
 
-    public record Answer(String answer) {
+    private static final Logger log = LoggerFactory.getLogger(PolicyAnswers.class);
+
+    /** A piece the answer rests on, so that a person can open the document and check. */
+    public record Source(String document, String section, String version) {
     }
+
+    /**
+     * @param found false if the documents do not hold the answer; the answer then says so
+     * @param sources the pieces the model named for its answer, all of which it was given
+     */
+    public record Answer(String answer, boolean found, List<Source> sources) {
+    }
+
+    /** What the model has to return. The provider holds it to this shape. */
+    public record Reply(
+            @JsonPropertyDescription("true if the sources contain the answer to the question, false if they do not") boolean found,
+            @JsonPropertyDescription("the answer for the customer, or an empty text if found is false") String answer,
+            @JsonPropertyDescription("the numbers of the sources the answer was taken from") List<Integer> sources) {
+    }
+
+    static final String NOT_FOUND = "I cannot find that in our policy documents. An adviser can help you with it.";
 
     private static final String SYSTEM = """
             You are the assistant of Nimbus Mobile, a mobile network operator in India. \
             You answer customers' questions about our plans, fees and rules. \
+            Answer only from the numbered sources in the message, which are extracts from our policy documents. \
+            If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. \
+            Name the numbers of the sources that your answer was taken from. \
             Amounts are in Indian rupees. Reply in at most three sentences.""";
 
     private final ChatClient chatClient;
 
-    public PolicyAnswers(ChatClient.Builder builder) {
+    private final PolicyIndex index;
+
+    private final How how;
+
+    private final int pieces;
+
+    public PolicyAnswers(ChatClient.Builder builder, PolicyIndex index, @Value("${nimbus.policies.search}") String how,
+            @Value("${nimbus.policies.pieces}") int pieces) {
         this.chatClient = builder.defaultSystem(SYSTEM).build();
+        this.index = index;
+        this.how = How.valueOf(how.toUpperCase(Locale.ROOT));
+        this.pieces = pieces;
     }
 
     public Answer answer(String question) {
-        return new Answer(this.chatClient.prompt().user(question).call().content());
+        List<Hit> hits = this.index.search(question, this.pieces, this.how);
+        if (hits.isEmpty()) {
+            // Nothing in the documents is near the question. The model is not asked at all.
+            log.info("POLICY no piece found for the question; the model was not called");
+            return new Answer(NOT_FOUND, false, List.of());
+        }
+        Reply reply = this.chatClient.prompt()
+            .user(withSources(question, hits))
+            .call()
+            .entity(Reply.class, spec -> spec.useProviderStructuredOutput());
+        if (reply == null || !reply.found() || reply.answer() == null || reply.answer().isBlank()) {
+            // What the model wrote beside "not found" is for us, not for the customer.
+            log.info("POLICY the model was given {} pieces and said that they do not answer the question{}", hits.size(),
+                    reply == null || reply.answer() == null || reply.answer().isBlank() ? "" : ": " + reply.answer());
+            return new Answer(NOT_FOUND, false, List.of());
+        }
+        List<Source> sources = named(reply, hits);
+        if (sources.isEmpty()) {
+            // An answer that names no source we gave cannot be checked by anybody. It is not passed on.
+            log.info("POLICY the answer named no source that was given; it was not passed on");
+            return new Answer(NOT_FOUND, false, List.of());
+        }
+        return new Answer(reply.answer(), true, sources);
+    }
+
+    /** The message for the model: the pieces, numbered, and then the question. */
+    static String withSources(String question, List<Hit> hits) {
+        var text = new StringBuilder("Sources:\n");
+        for (int i = 0; i < hits.size(); i++) {
+            Hit hit = hits.get(i);
+            text.append("\n[").append(i + 1).append("] from the document \"").append(hit.title())
+                .append("\", version ").append(hit.version()).append("\n").append(hit.text()).append("\n");
+        }
+        return text.append("\nQuestion: ").append(question).toString();
+    }
+
+    /** The sources the model named, as far as they are numbers of pieces it was given. */
+    static List<Source> named(Reply reply, List<Hit> hits) {
+        var sources = new ArrayList<Source>();
+        if (reply.sources() != null) {
+            for (Integer number : reply.sources()) {
+                if (number != null && number >= 1 && number <= hits.size()) {
+                    Hit hit = hits.get(number - 1);
+                    Source source = new Source(hit.document(), hit.section(), hit.version());
+                    if (!sources.contains(source)) {
+                        sources.add(source);
+                    }
+                }
+            }
+        }
+        return sources;
     }
 }

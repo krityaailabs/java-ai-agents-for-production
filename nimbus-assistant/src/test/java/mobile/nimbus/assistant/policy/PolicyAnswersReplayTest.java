@@ -1,0 +1,66 @@
+package mobile.nimbus.assistant.policy;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import mobile.nimbus.assistant.policy.PolicyAnswers.Answer;
+import mobile.nimbus.assistant.policy.PolicyAnswers.Source;
+import mobile.nimbus.assistant.replay.ReplayServer;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+/**
+ * Whole answers, from recordings: the pieces are searched by meaning in memory, and the model's
+ * side is what the model returned when it was given those pieces.
+ */
+@SpringBootTest(properties = { "nimbus.replay.port=18119" })
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class PolicyAnswersReplayTest {
+
+    @Autowired
+    PolicyIndex index;
+
+    @Autowired
+    PolicyAnswers answers;
+
+    @Autowired
+    ReplayServer replay;
+
+    @BeforeAll
+    void storeTheDocuments() {
+        this.index.ingest();
+    }
+
+    private Answer ask(String question) {
+        return this.answers.answer(question);
+    }
+
+    @Test
+    void anAnswerComesFromOurDocumentAndNamesIt() {
+        Answer answer = ask("How much is the late payment fee, and when is it charged?");
+
+        assertThat(answer.found()).isTrue();
+        assertThat(answer.answer()).contains("₹100").contains("15 days");
+        assertThat(answer.sources()).contains(new Source("late-payment", "Late payment fee", "2026-01"));
+    }
+
+    @Test
+    void theTimeLimitIsNowOursAndNotTheModels() {
+        assertThat(ask("How long do I have to dispute a bill?").answer()).contains("60 days").doesNotContain("3 months");
+    }
+
+    @Test
+    void forAQuestionWithNoPieceNearItTheModelIsNotCalled() {
+        int before = this.replay.requestsSoFar();
+
+        Answer answer = ask("What is the weather in Mumbai today?");
+
+        assertThat(answer.found()).isFalse();
+        assertThat(answer.answer()).isEqualTo(PolicyAnswers.NOT_FOUND);
+        assertThat(answer.sources()).isEmpty();
+        // One request: the embedding of the question. No request to the chat model.
+        assertThat(this.replay.requestsSoFar() - before).isEqualTo(1);
+    }
+}
