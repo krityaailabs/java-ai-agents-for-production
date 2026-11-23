@@ -50,12 +50,33 @@ class AgentLoopBudgetTest {
         return new Budget(maxSteps, 1_000_000, Duration.ofMinutes(1));
     }
 
-    /** One reply in which the model asks for the tool, with arguments that are different every time. */
+    /** One reply in which the model asks for the tool, as the provider would send it. */
+    static Reply asksForTheTool(int n) {
+        JsonNode call = ModelWire.JSON.readTree("""
+                {"type": "function_call", "call_id": "call_%d", "name": "lookUp", "arguments": "{}"}""".formatted(n));
+        return new Reply(200, List.of(call), new Usage(100, 10), null);
+    }
+
+    /** A reply that asks for the tool with arguments that are different every time. */
     static Reply asksForSomethingNew(int n) {
         JsonNode call = ModelWire.JSON.readTree("""
                 {"type": "function_call", "call_id": "call_%d", "name": "lookUp", "arguments": "{\\"page\\": %d}"}"""
             .formatted(n, n));
         return new Reply(200, List.of(call), new Usage(100, 10), null);
+    }
+
+    @Test
+    void aModelThatAsksForTheSameThingAgainAndAgainIsStoppedBeforeTheBudgetIs() {
+        var tool = new CountingTool();
+        var modelCalls = new AtomicInteger();
+        Model stuck = (instructions, conversation, tools, timeout) -> asksForTheTool(modelCalls.incrementAndGet());
+
+        Run run = new AgentLoop(stuck, List.of(tool), steps(50)).run(1042, "Anything.");
+
+        assertThat(run.stop()).isEqualTo(StopReason.REPEATED_CALL);
+        // Asked three times. The tool ran once; the second time the model was told it had the result.
+        assertThat(run.modelCalls()).isEqualTo(3);
+        assertThat(tool.calls).hasValue(1);
     }
 
     @Test
@@ -88,9 +109,10 @@ class AgentLoopBudgetTest {
 
     @Test
     void theTimeBudgetStopsTheLoopWhenTheModelIsSlow() {
+        var modelCalls = new AtomicInteger();
         Model slow = (instructions, conversation, tools, timeout) -> {
             sleep(120);
-            return asksForSomethingNew(1);
+            return asksForSomethingNew(modelCalls.incrementAndGet());
         };
 
         Run run = new AgentLoop(slow, List.of(new CountingTool()), new Budget(50, 1_000_000, Duration.ofMillis(300)))

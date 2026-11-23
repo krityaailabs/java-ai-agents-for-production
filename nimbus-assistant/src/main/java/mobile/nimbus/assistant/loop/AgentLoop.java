@@ -2,6 +2,7 @@ package mobile.nimbus.assistant.loop;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import mobile.nimbus.assistant.assist.ToolRefusal;
@@ -27,6 +28,13 @@ public class AgentLoop {
             If the tools cannot answer the question, say that you will pass it on to an adviser. \
             Reply in at most three short sentences, with no markdown.""";
 
+    /** How often the model may ask for the same tool with the same arguments in one run. */
+    static final int MAX_SAME_CALL = 2;
+
+    /** What the model is told when it asks for something it has already been given. */
+    static final String ALREADY_ASKED = "You have already asked for exactly this, and the result is further up in this "
+            + "conversation. Nothing has changed since. Use that result.";
+
     /** What the customer is told when the loop stops without an answer from the model. */
     static final String HANDED_OVER = "I could not finish answering this, so I have passed your question on to an "
             + "adviser. You do not need to ask again.";
@@ -34,7 +42,7 @@ public class AgentLoop {
     /** Why a run ended. Only the first value means that the model answered. */
     public enum StopReason {
 
-        ANSWERED, ANSWERED_WITHOUT_DATA, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET, MODEL_FAILED
+        ANSWERED, ANSWERED_WITHOUT_DATA, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET, MODEL_FAILED, REPEATED_CALL
 
     }
 
@@ -71,6 +79,8 @@ public class AgentLoop {
         int lastInput = 0;
         // True once a tool could not fetch what it was asked for. The answer is then an apology, not an answer.
         boolean withoutData = false;
+        // Every tool call of this run, as name and arguments, with how often the model has asked for it.
+        var asked = new HashMap<String, Integer>();
         while (true) {
             Duration left = this.budget.maxDuration().minusNanos(System.nanoTime() - started);
             StopReason spent = null;
@@ -112,9 +122,18 @@ public class AgentLoop {
             // The model's own items go back into the conversation unchanged, then one result for each call.
             conversation.addAll(reply.items());
             for (JsonNode call : reply.toolCalls()) {
-                toolCalls++;
-                String result = result(call, customerId);
+                int times = asked.merge(call.path("name").asString() + " " + call.path("arguments").asString(), 1,
+                        Integer::sum);
+                if (times > MAX_SAME_CALL) {
+                    log.warn("LOOP stopped: {} asked for {} times, for customer {}", call.path("name").asString(), times,
+                            customerId);
+                    return new Run(HANDED_OVER, StopReason.REPEATED_CALL, modelCalls, toolCalls, inputTokens, outputTokens,
+                            millis(started));
+                }
+                // The second time, the tool does not run again. The model is told that it already has the result.
+                String result = times == 1 ? result(call, customerId) : ALREADY_ASKED;
                 withoutData |= result.equals(UNAVAILABLE);
+                toolCalls += times == 1 ? 1 : 0;
                 conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result));
             }
         }
