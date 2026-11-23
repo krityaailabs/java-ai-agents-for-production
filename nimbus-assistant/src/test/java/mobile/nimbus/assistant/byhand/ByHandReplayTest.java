@@ -34,4 +34,16 @@ class ByHandReplayTest {
             .contains("high effort, cap 16:  CUT OFF  max_output_tokens, after 16 output tokens")
             .contains("cap 8:                FAILED   HTTP 400: Invalid 'max_output_tokens'");
     }
+
+    @Test
+    void theBatchGivesTheSameRemindersHoweverItIsRun() {
+        String oneAtATime = this.byHand.reminders("sequential");
+
+        assertThat(oneAtATime).contains("14 bills, 12 ready, 0 for a person, 2 skipped")
+            .contains("90217  SKIPPED  status D, no reminder");
+        for (String how : new String[] { "pool", "virtual" }) {
+            assertThat(this.byHand.reminders(how).lines().limit(14)).containsExactlyElementsOf(
+                    oneAtATime.lines().limit(14).toList());
+        }
+    }
 }

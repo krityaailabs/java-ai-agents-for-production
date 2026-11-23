@@ -20,10 +20,13 @@ public class ByHandController {
 
     private final Outcomes outcomes;
 
-    public ByHandController(RawModelCall raw, JdkModelClient client, Outcomes outcomes) {
+    private final RemindersReport reminders;
+
+    public ByHandController(RawModelCall raw, JdkModelClient client, Outcomes outcomes, RemindersReport reminders) {
         this.raw = raw;
         this.client = client;
         this.outcomes = outcomes;
+        this.reminders = reminders;
     }
 
     /** The provider's answer exactly as it arrived. lines=2 sends the instructions as a two-line text block. */
@@ -53,5 +56,11 @@ public class ByHandController {
     @GetMapping("/outcomes")
     public String outcomes() {
         return this.outcomes.report();
+    }
+
+    /** A reminder for every overdue bill. how is sequential, pool or virtual. */
+    @GetMapping("/reminders")
+    public String reminders(@RequestParam(defaultValue = "sequential") String how) {
+        return this.reminders.run(how);
     }
 }
