@@ -2,6 +2,7 @@ package mobile.nimbus.assistant.assist;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -88,6 +89,17 @@ class PendingDecisionsTest {
 
         this.pending.done(id, "{}");
         assertThat(this.pending.openIn("a-conversation")).isEmpty();
+    }
+
+    @Test
+    void aDecisionThatHasBeenRunningTooLongIsGivenUpAsFailed() {
+        String id = this.pending.park("a-conversation", 100, 10);
+        this.pending.claim(id, true);
+
+        assertThat(this.pending.failStale(Instant.now().minusSeconds(300))).isZero();
+        assertThat(this.pending.failStale(Instant.now().plusSeconds(1))).isEqualTo(1);
+
+        assertThat(this.pending.find(id)).map(Waiting::status).contains(PendingDecisions.FAILED);
     }
 
     @Test

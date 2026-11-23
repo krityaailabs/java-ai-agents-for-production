@@ -1,5 +1,6 @@
 package mobile.nimbus.assistant.assist;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,17 +77,40 @@ public class Conversations {
     }
 
     /**
-     * True only if the conversation exists and is about this customer. A conversation about
-     * somebody else is treated exactly like one that does not exist.
+     * True only if the conversation exists, is about this customer, and its time is not up. A
+     * conversation about somebody else is treated exactly like one that does not exist. So is an
+     * expired one: the framework still returns it until somebody deletes it.
      */
     public boolean belongsTo(String id, int customerId) {
         Session session = this.sessions.findById(id);
-        return session != null && String.valueOf(customerId).equals(SessionAttributes.principalName(session));
+        return session != null && String.valueOf(customerId).equals(SessionAttributes.principalName(session))
+                && (session.expiresAt() == null || session.expiresAt().isAfter(Instant.now()));
     }
 
-    /** True if the conversation is still there. */
+    /**
+     * Deletes every conversation about one customer, with all its messages. This is what a
+     * request to erase a customer's data has to reach.
+     *
+     * @return how many conversations were deleted
+     */
+    public int forgetCustomer(int customerId) {
+        List<Session> theirs = this.sessions.findByMetadata(SessionAttributes.PRINCIPAL_NAME, String.valueOf(customerId));
+        theirs.forEach(session -> this.sessions.delete(session.id()));
+        return theirs.size();
+    }
+
+    /**
+     * Deletes the conversations whose time was up before the given moment. The framework gives
+     * every conversation an expiry time and then leaves it alone. Somebody has to call this.
+     */
+    public int forgetExpired(Instant before) {
+        return this.sessions.deleteExpiredSessions(before);
+    }
+
+    /** True if the conversation is still there and its time is not up. */
     public boolean isOpen(String id) {
-        return this.sessions.findById(id) != null;
+        Session session = this.sessions.findById(id);
+        return session != null && (session.expiresAt() == null || session.expiresAt().isAfter(Instant.now()));
     }
 
     /** The customer a conversation is about. */

@@ -84,6 +84,33 @@ public class PendingDecisions {
         this.jdbc.sql("UPDATE asst_decision SET status = 'DONE', outcome = ? WHERE id = ? AND status = 'RUNNING'").params(outcome, id).update();
     }
 
+    /**
+     * Tidies up after conversations have been deleted. A proposal that was still waiting goes
+     * with its conversation. A settled one stays as a record that a decision was made, and how
+     * it ended, but the answer text, which is about the customer, is removed from it.
+     *
+     * @return how many rows were deleted or emptied
+     */
+    public int forgetOrphans() {
+        int deleted = this.jdbc.sql("""
+                DELETE FROM asst_decision
+                WHERE status = 'WAITING' AND conversation NOT IN (SELECT id FROM AI_SESSION)""").update();
+        int emptied = this.jdbc.sql("""
+                UPDATE asst_decision SET outcome = NULL
+                WHERE outcome IS NOT NULL AND conversation NOT IN (SELECT id FROM AI_SESSION)""").update();
+        return deleted + emptied;
+    }
+
+    /**
+     * A row that has been RUNNING since before the given moment belongs to a request that died.
+     * Nobody will finish it, and nobody knows whether its tool ran. It becomes FAILED.
+     */
+    public int failStale(Instant claimedBefore) {
+        return this.jdbc.sql("UPDATE asst_decision SET status = 'FAILED' WHERE status = 'RUNNING' AND claimed_at < ?")
+            .param(Timestamp.from(claimedBefore))
+            .update();
+    }
+
     /** The work broke off. Whether the tool ran is not known, so this is never retried by itself. */
     public void failed(String id) {
         this.jdbc.sql("UPDATE asst_decision SET status = 'FAILED' WHERE id = ? AND status = 'RUNNING'")
