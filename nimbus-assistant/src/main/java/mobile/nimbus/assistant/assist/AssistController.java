@@ -10,6 +10,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,11 +36,12 @@ public class AssistController {
 
     private final ToolCallback[] tools;
 
-    public AssistController(ChatClient.Builder builder, BillingTools tools) {
+    public AssistController(ChatClient.Builder builder, BillingTools tools, LeanBillingTools leanTools,
+            @Value("${nimbus.assist.lean-tools:false}") boolean lean) {
         this.chatClient = builder.defaultSystem(SYSTEM).build();
         // The JVM returns a class's methods in no promised order. We sort the tools by name, so that
         // the same question is the same request, byte for byte, on every run and every machine.
-        this.tools = Arrays.stream(ToolCallbacks.from(tools))
+        this.tools = Arrays.stream(ToolCallbacks.from(lean ? leanTools : tools))
             .sorted(Comparator.comparing(tool -> tool.getToolDefinition().name()))
             .toArray(ToolCallback[]::new);
     }
