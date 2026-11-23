@@ -7,12 +7,13 @@ import mobile.nimbus.assistant.assist.ToolRefusal;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
  * The agent loop, written by hand: call the model; if it asks for tools, run them and tell
- * it the results; call it again; stop when it answers in words.
+ * it the results; call it again; stop when it answers in words, or when a budget is used up.
  */
 @Component
 public class AgentLoop {
@@ -26,18 +27,37 @@ public class AgentLoop {
             If the tools cannot answer the question, say that you will pass it on to an adviser. \
             Reply in at most three short sentences, with no markdown.""";
 
-    /** What one question came to. */
-    public record Run(String answer, int modelCalls, int toolCalls, int inputTokens, int outputTokens) {
+    /** What the customer is told when the loop stops without an answer from the model. */
+    static final String HANDED_OVER = "I could not finish answering this, so I have passed your question on to an "
+            + "adviser. You do not need to ask again.";
+
+    /** Why a run ended. Only the first value means that the model answered. */
+    public enum StopReason {
+
+        ANSWERED, STEP_BUDGET
+
     }
 
-    private final ModelWire wire;
+    /**
+     * What one question came to.
+     *
+     * @param stop why the loop ended
+     */
+    public record Run(String answer, StopReason stop, int modelCalls, int toolCalls, int inputTokens,
+            int outputTokens) {
+    }
+
+    private final Model model;
 
     private final List<Tool> tools;
 
-    public AgentLoop(ModelWire wire, List<Tool> tools) {
-        this.wire = wire;
+    private final int maxSteps;
+
+    public AgentLoop(Model model, List<Tool> tools, @Value("${nimbus.loop.max-steps:6}") int maxSteps) {
+        this.model = model;
         // In a fixed order, so that the same question is the same request on every run.
         this.tools = tools.stream().sorted((one, two) -> one.name().compareTo(two.name())).toList();
+        this.maxSteps = maxSteps;
     }
 
     public Run run(int customerId, String question) {
@@ -47,13 +67,14 @@ public class AgentLoop {
         int toolCalls = 0;
         int inputTokens = 0;
         int outputTokens = 0;
-        while (true) {
-            Reply reply = this.wire.call(SYSTEM, conversation, this.tools);
+        // One step is one model call. The loop cannot make more of them than the budget allows.
+        while (modelCalls < this.maxSteps) {
+            Reply reply = this.model.call(SYSTEM, conversation, this.tools);
             modelCalls++;
             inputTokens += reply.usage().inputTokens();
             outputTokens += reply.usage().outputTokens();
             if (reply.toolCalls().isEmpty()) {
-                return new Run(reply.text(), modelCalls, toolCalls, inputTokens, outputTokens);
+                return new Run(reply.text(), StopReason.ANSWERED, modelCalls, toolCalls, inputTokens, outputTokens);
             }
             // The model's own items go back into the conversation unchanged, then one result for each call.
             conversation.addAll(reply.items());
@@ -62,6 +83,8 @@ public class AgentLoop {
                 conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result(call, customerId)));
             }
         }
+        log.warn("LOOP stopped after {} steps without an answer, for customer {}", modelCalls, customerId);
+        return new Run(HANDED_OVER, StopReason.STEP_BUDGET, modelCalls, toolCalls, inputTokens, outputTokens);
     }
 
     private String result(JsonNode call, int customerId) {

@@ -22,7 +22,7 @@ import tools.jackson.databind.node.ObjectNode;
  * the wire, so everything the model is sent can be read here.
  */
 @Component
-public class ModelWire {
+public class ModelWire implements Model {
 
     static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -97,6 +97,7 @@ public class ModelWire {
      *        items, tool results
      * @param tools the tools the model may ask for; may be empty
      */
+    @Override
     public Reply call(String instructions, List<JsonNode> conversation, List<Tool> tools) {
         ObjectNode body = JSON.createObjectNode();
         body.put("model", this.model);
