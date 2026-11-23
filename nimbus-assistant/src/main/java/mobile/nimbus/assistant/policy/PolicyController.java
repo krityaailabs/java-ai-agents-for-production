@@ -1,19 +1,34 @@
 package mobile.nimbus.assistant.policy;
 
+import java.nio.file.Path;
+import java.util.List;
 
+import mobile.nimbus.assistant.policy.Chunker.Chunk;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Questions about the company's policies. */
+/**
+ * Questions about the company's policies. The paths under /internal are our own tools for
+ * looking at how the documents are prepared and searched. They must not be reachable from outside.
+ */
 @RestController
 public class PolicyController {
 
+    private static final String TEXT = MediaType.TEXT_PLAIN_VALUE + ";charset=UTF-8";
+
+    private final Path folder;
+
     private final PolicyAnswers answers;
 
-    public PolicyController(PolicyAnswers answers) {
+    public PolicyController(@Value("${nimbus.policies.dir}") String folder, PolicyAnswers answers) {
+        this.folder = Path.of(folder);
         this.answers = answers;
     }
 
@@ -38,5 +53,27 @@ public class PolicyController {
     @PostMapping("/policy/ask")
     public PolicyAnswers.Answer ask(@RequestBody Question question) {
         return this.answers.answer(checked(question));
+    }
+
+    /**
+     * Shows how one document is cut into pieces. No model is involved.
+     *
+     * @param how "size" for the framework's splitter, "section" for one piece for each section
+     */
+    @GetMapping(path = "/internal/policy/chunks", produces = TEXT)
+    public String chunks(@RequestParam String document, @RequestParam(defaultValue = "section") String how,
+            @RequestParam(defaultValue = "60") int tokens) {
+        PolicyDocument found = PolicyDocument.readAll(this.folder)
+            .stream()
+            .filter(one -> one.id().equals(document))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("no document called " + document));
+        List<Chunk> chunks = "size".equals(how) ? Chunker.bySize(found, tokens) : Chunker.bySection(found);
+        var text = new StringBuilder();
+        for (int i = 0; i < chunks.size(); i++) {
+            text.append("----- piece ").append(i + 1).append(" of ").append(chunks.size()).append(" -----\n");
+            text.append(chunks.get(i).text()).append("\n\n");
+        }
+        return text.toString();
     }
 }
