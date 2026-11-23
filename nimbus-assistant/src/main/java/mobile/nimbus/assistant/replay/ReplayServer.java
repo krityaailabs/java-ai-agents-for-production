@@ -46,6 +46,9 @@ import tools.jackson.databind.node.ObjectNode;
  *
  * A request body that is not valid JSON is still a request. It is recorded and matched as
  * text, so that a provider's answer to a malformed request can be replayed too.
+ *
+ * A streamed answer (server-sent events) is recorded line by line with the time each line
+ * arrived, and replayed at that pace, so that a stream still looks like a stream.
  */
 @Component
 @ConditionalOnExpression("'${nimbus.replay.mode:off}' != 'off'")
@@ -56,7 +59,12 @@ public class ReplayServer implements DisposableBean {
     /** Provider answers that say something about the caller's account, not about the request. */
     private static final Set<Integer> NEVER_RECORDED = Set.of(401, 403, 429);
 
-    record Recording(String file, JsonNode request, int status, JsonNode body, long elapsedMs) {
+    /** One line of a streamed answer and how long after the request it arrived. */
+    record StreamLine(long atMs, String line) {
+    }
+
+    /** events is null for an ordinary answer and holds the lines of a streamed one. */
+    record Recording(String file, JsonNode request, int status, JsonNode body, long elapsedMs, List<StreamLine> events) {
     }
 
     private final ReplayProperties properties;
@@ -74,6 +82,9 @@ public class ReplayServer implements DisposableBean {
     private volatile boolean recordedSpeed = false;
 
     private final AtomicInteger recordedSpeedScopes = new AtomicInteger();
+
+    /** How often each request has arrived, for injected faults. */
+    private final Map<String, AtomicInteger> arrivals = new ConcurrentHashMap<>();
 
     public ReplayServer(ReplayProperties properties) throws IOException {
         this.properties = properties;
@@ -135,8 +146,17 @@ public class ReplayServer implements DisposableBean {
                     : RequestKey.ofText(path, file.get("requestText").asString());
             this.recordings.computeIfAbsent(key, k -> new ArrayList<>())
                 .add(new Recording(resource.getFilename(), request, response.get("status").asInt(),
-                        response.get("body"), elapsedMs));
+                        response.get("body"), elapsedMs, streamLines(response.get("events"))));
         }
+    }
+
+    private static List<StreamLine> streamLines(JsonNode events) {
+        if (events == null) {
+            return null;
+        }
+        var lines = new ArrayList<StreamLine>();
+        events.forEach(event -> lines.add(new StreamLine(event.get("atMs").asLong(), event.get("line").asString())));
+        return lines;
     }
 
     private void handle(HttpExchange exchange) throws IOException {
@@ -145,7 +165,10 @@ public class ReplayServer implements DisposableBean {
             String text = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             JsonNode request = parse(text);
             String key = request != null ? RequestKey.of(path, request) : RequestKey.ofText(path, text);
-            if ("record".equals(this.properties.mode())) {
+            if ("record".equals(this.properties.mode()) && request != null && request.path("stream").asBoolean(false)) {
+                recordStream(exchange, path, text, request, key);
+            }
+            else if ("record".equals(this.properties.mode())) {
                 record(exchange, path, text, request, key);
             }
             else {
@@ -169,11 +192,26 @@ public class ReplayServer implements DisposableBean {
     }
 
     private void replay(HttpExchange exchange, JsonNode request, String key) throws IOException, InterruptedException {
+        int arrival = this.arrivals.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet();
+        if (arrival <= this.properties.failFirst()) {
+            int status = this.properties.failStatus() == 0 ? 503 : this.properties.failStatus();
+            log.warn("INJECTED {}  {} (arrival {} of this request; not from the provider)", status, key, arrival);
+            respond(exchange, status, error("injected_fault", "Injected by the replay server to practise retries."));
+            return;
+        }
         List<Recording> takes = this.recordings.get(key);
         if (takes != null) {
             Recording recording = takes.get((this.take - 1) % takes.size());
-            log.info("REPLAY HIT  {} <- {}", key, recording.file());
-            if (this.recordedSpeed || this.recordedSpeedScopes.get() > 0) {
+            boolean lineEndingsDiffer = request != null && recording.request() != null
+                    && !RequestKey.exact("", request).equals(RequestKey.exact("", recording.request()))
+                    && !request.equals(recording.request());
+            log.info("REPLAY HIT  {} <- {}{}", key, recording.file(),
+                    lineEndingsDiffer ? " (same text, different line endings)" : "");
+            if (recording.events() != null) {
+                replayStream(exchange, recording);
+                return;
+            }
+            if (this.recordedSpeed || this.recordedSpeedScopes.get() > 0 || this.properties.recordedSpeed()) {
                 Thread.sleep(Math.min(recording.elapsedMs(), this.properties.maxDelayMs()));
             }
             respond(exchange, recording.status(), recording.body());
@@ -219,14 +257,14 @@ public class ReplayServer implements DisposableBean {
             log.warn("NOT RECORDED {} because the provider answered {}: {}", key, answer.statusCode(), answer.body());
         }
         else {
-            String file = save(path, text, request, key, answer.statusCode(), body, elapsedMs);
+            String file = save(path, text, request, key, answer.statusCode(), body, elapsedMs, null);
             log.info("RECORDED    {} -> {} (status {}, {} ms)", key, file, answer.statusCode(), elapsedMs);
         }
         respond(exchange, answer.statusCode(), body);
     }
 
     private String save(String path, String text, JsonNode request, String key, int status, JsonNode body,
-            long elapsedMs)
+            long elapsedMs, List<StreamLine> events)
             throws IOException {
         Path dir = Path.of(this.properties.dir());
         Files.createDirectories(dir);
@@ -255,10 +293,16 @@ public class ReplayServer implements DisposableBean {
         ObjectNode response = recording.putObject("response");
         response.put("status", status);
         response.put("elapsedMs", elapsedMs);
-        response.set("body", body);
+        if (events == null) {
+            response.set("body", body);
+        }
+        else {
+            var array = response.putArray("events");
+            events.forEach(event -> array.addObject().put("atMs", event.atMs()).put("line", event.line()));
+        }
         Files.writeString(dir.resolve(file), this.json.writerWithDefaultPrettyPrinter().writeValueAsString(recording)
                 + "\n");
-        Recording saved = new Recording(file, request, status, body, elapsedMs);
+        Recording saved = new Recording(file, request, status, body, elapsedMs, events);
         if (slot < takes.size()) {
             takes.set(slot, saved);
         }
@@ -266,6 +310,55 @@ public class ReplayServer implements DisposableBean {
             takes.add(saved);
         }
         return file;
+    }
+
+    /** Passes a streamed answer through to the caller line by line, noting when each line arrived. */
+    private void recordStream(HttpExchange exchange, String path, String text, JsonNode request, String key)
+            throws IOException, InterruptedException {
+        var forward = HttpRequest.newBuilder(URI.create(this.properties.upstream() + path))
+            .header("Content-Type", "application/json")
+            .header("Authorization", exchange.getRequestHeaders().getFirst("Authorization"))
+            .POST(HttpRequest.BodyPublishers.ofString(text))
+            .build();
+        long started = System.nanoTime();
+        HttpResponse<java.util.stream.Stream<String>> answer = this.upstream.send(forward, HttpResponse.BodyHandlers.ofLines());
+        String contentType = answer.headers().firstValue("Content-Type").orElse("");
+        if (!contentType.startsWith("text/event-stream")) {
+            String body = answer.body().collect(java.util.stream.Collectors.joining("\n"));
+            log.warn("NOT RECORDED {} because the provider did not stream ({}): {}", key, answer.statusCode(), body);
+            respond(exchange, answer.statusCode(), this.json.readTree(body));
+            return;
+        }
+        var events = new ArrayList<StreamLine>();
+        exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+        exchange.sendResponseHeaders(answer.statusCode(), 0);
+        var out = exchange.getResponseBody();
+        try (var lines = answer.body()) {
+            for (String line : (Iterable<String>) lines::iterator) {
+                events.add(new StreamLine((System.nanoTime() - started) / 1_000_000, line));
+                out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+                out.flush();
+            }
+        }
+        long elapsedMs = (System.nanoTime() - started) / 1_000_000;
+        String file = save(path, text, request, key, answer.statusCode(), null, elapsedMs, events);
+        log.info("RECORDED    {} -> {} (stream, {} lines, {} ms)", key, file, events.size(), elapsedMs);
+    }
+
+    /** Sends the recorded lines back at the pace they arrived, never waiting longer than maxDelayMs in total. */
+    private void replayStream(HttpExchange exchange, Recording recording) throws IOException, InterruptedException {
+        exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+        exchange.sendResponseHeaders(recording.status(), 0);
+        var out = exchange.getResponseBody();
+        long started = System.nanoTime();
+        for (StreamLine event : recording.events()) {
+            long wait = Math.min(event.atMs(), this.properties.maxDelayMs()) - (System.nanoTime() - started) / 1_000_000;
+            if (wait > 0) {
+                Thread.sleep(wait);
+            }
+            out.write((event.line() + "\n").getBytes(StandardCharsets.UTF_8));
+            out.flush();
+        }
     }
 
     private ObjectNode error(String type, String message) {

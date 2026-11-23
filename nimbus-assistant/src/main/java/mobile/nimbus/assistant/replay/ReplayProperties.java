@@ -9,7 +9,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param dir where record mode writes recordings, relative to the working directory
  * @param label file-name prefix for new recordings, for example s00
  * @param maxDelayMs the longest replay will wait when asked to replay at recorded speed
+ * @param recordedSpeed replay every answer as slowly as the real one arrived
+ * @param failFirst for practising retries: answer the first N arrivals of each request with an error
+ * @param failStatus the HTTP status of those injected errors; 503 when not set
  */
 @ConfigurationProperties("nimbus.replay")
-public record ReplayProperties(String mode, int port, String upstream, String dir, String label, long maxDelayMs) {
+public record ReplayProperties(String mode, int port, String upstream, String dir, String label, long maxDelayMs,
+        boolean recordedSpeed, int failFirst, int failStatus) {
 }

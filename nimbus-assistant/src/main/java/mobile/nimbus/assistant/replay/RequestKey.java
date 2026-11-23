@@ -9,10 +9,15 @@ import java.util.List;
 import java.util.TreeSet;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /**
  * Turns a model request into a key. Two requests get the same key only when their JSON is the
  * same after sorting object fields. One changed character anywhere gives a different key.
+ *
+ * One exception: inside a string, a Windows line ending (CR LF) counts the same as a plain line
+ * feed. Some libraries write line breaks in the style of the machine they run on, and a
+ * recording made on Windows must still replay on Linux and macOS.
  */
 final class RequestKey {
 
@@ -67,9 +72,17 @@ final class RequestKey {
             }
             out.append(']');
         }
+        else if (node.isString()) {
+            out.append(JsonNodeFactory.instance.stringNode(node.asString().replace("\r\n", "\n")));
+        }
         else {
             out.append(node.toString());
         }
+    }
+
+    /** The key this request would have if line endings were compared exactly. */
+    static String exact(String path, JsonNode body) {
+        return ofText(path, body.toString());
     }
 
     /** How many leading characters two canonical requests share. Used to break ties. */
@@ -103,6 +116,10 @@ final class RequestKey {
             for (int i = 0; i < Math.max(recorded.size(), actual.size()); i++) {
                 compare(path + "[" + i + "]", recorded.get(i), actual.get(i), found);
             }
+        }
+        else if (recorded.isString() && actual.isString()
+                && recorded.asString().replace("\r\n", "\n").equals(actual.asString().replace("\r\n", "\n"))) {
+            // the same text with different line endings is not a difference
         }
         else if (!recorded.equals(actual)) {
             found.add(path + "\n    recorded: " + recorded + "\n    received: " + actual);
