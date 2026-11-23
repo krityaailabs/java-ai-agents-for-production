@@ -45,7 +45,7 @@ class BillSummaryReplayTest {
 
     @Test
     void theSameRequestCanComeBackAsARecord() {
-        BillSummary summary = this.summaries.summary(1042).orElseThrow();
+        BillSummary summary = this.summaries.summary(1042).orElseThrow().summary();
 
         assertThat(summary.trend()).isEqualTo(BillSummary.Trend.RISING);
         assertThat(summary.unusualCharges()).extracting(BillSummary.UnusualCharge::description)
@@ -56,5 +56,22 @@ class BillSummaryReplayTest {
     @Test
     void noBillsMeansNoSummaryAndNoModelCall() {
         assertThat(this.summaries.summary(9999)).isEmpty();
+    }
+
+    @Test
+    void everyChargeTheModelReportsIsOnTheBillsForAllThreeCustomers() {
+        for (int customerId : new int[] { 1042, 1105, 1163 }) {
+            assertThat(this.summaries.summary(customerId).orElseThrow().doubts()).as("customer " + customerId).isEmpty();
+        }
+    }
+
+    @Test
+    void whatIsOutstandingIsAddedUpInJavaAndADisputedBillIsLeftOut() {
+        BillSummaryView view = this.summaries.summary(1163).orElseThrow();
+
+        assertThat(view.outstanding()).isEqualByComparingTo("1414.82");
+        assertThat(view.bills()).extracting(BillSummaryView.Row::status).containsExactly("PAID", "DISPUTED", "UNPAID");
+        assertThat(view.summary().unusualCharges()).extracting(BillSummary.UnusualCharge::description)
+            .containsExactly("Premium rate calls, 14 calls");
     }
 }

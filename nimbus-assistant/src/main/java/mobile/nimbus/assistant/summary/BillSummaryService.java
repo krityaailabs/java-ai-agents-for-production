@@ -43,13 +43,14 @@ public class BillSummaryService {
         return about(bills).call().content();
     }
 
-    /** The same request, with the answer as a record. Empty when the customer has no bills. */
-    public Optional<BillSummary> summary(int customerId) {
+    /** The bills, what is outstanding, and the model's summary. Empty when the customer has no bills. */
+    public Optional<BillSummaryView> summary(int customerId) {
         List<Bill> bills = this.billing.lastBills(customerId, 3);
         if (bills.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(about(bills).call().entity(BillSummary.class));
+        BillSummary summary = about(bills).call().entity(BillSummary.class);
+        return Optional.of(BillSummaryView.of(customerId, bills, summary));
     }
 
     private ChatClient.ChatClientRequestSpec about(List<Bill> bills) {

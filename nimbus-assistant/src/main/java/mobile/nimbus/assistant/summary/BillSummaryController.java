@@ -22,7 +22,7 @@ public class BillSummaryController {
     }
 
     @GetMapping("/customers/{customerId}/bill-summary")
-    public ResponseEntity<BillSummary> summary(@PathVariable int customerId) {
+    public ResponseEntity<BillSummaryView> summary(@PathVariable int customerId) {
         return ResponseEntity.of(this.summaries.summary(customerId));
     }
 }
