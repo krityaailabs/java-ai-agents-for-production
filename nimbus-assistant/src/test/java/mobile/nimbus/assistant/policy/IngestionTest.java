@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.beans.factory.ObjectProvider;
 
 /** What the ingestion promises, checked with a store that we script: no model, no database. */
 class IngestionTest {
@@ -32,7 +33,8 @@ class IngestionTest {
 
     private final VectorStore store = mock(VectorStore.class);
 
-    private final PolicyIndex index = new PolicyIndex(this.store, "../docs/policies", 0.25);
+    @SuppressWarnings("unchecked")
+    private final PolicyIndex index = new PolicyIndex(this.store, mock(ObjectProvider.class), "../docs/policies", 0.25, 8, 60);
 
     @Test
     void theNewPiecesAreStoredBeforeTheOldOnesAreDeleted() {
@@ -58,7 +60,8 @@ class IngestionTest {
 
     @Test
     void aFolderWithNoDocumentsDoesNotEmptyTheStore(@org.junit.jupiter.api.io.TempDir java.nio.file.Path empty) {
-        var lost = new PolicyIndex(this.store, empty.toString(), 0.25);
+        @SuppressWarnings("unchecked")
+        var lost = new PolicyIndex(this.store, mock(ObjectProvider.class), empty.toString(), 0.25, 8, 60);
 
         assertThatThrownBy(lost::ingest).hasMessageContaining("no policy documents found");
 

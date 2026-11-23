@@ -13,26 +13,32 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
-/** Puts the policy documents into the store, and finds the pieces that are closest to a question. */
+/** Puts the policy documents into the store, and finds the pieces that fit a question. */
 @Service
 public class PolicyIndex {
 
     private static final Logger log = LoggerFactory.getLogger(PolicyIndex.class);
 
     /**
-     * One piece that a search found, with what its metadata says about it.
+     * One piece that a search found.
      *
      * @param id the piece's key in the store
-     * @param score how close the piece is to the question: the cosine similarity of the two
-     * embeddings. 1 is the same direction; unrelated texts are near 0
+     * @param score how well the piece fits the question; higher is better. What the number means
+     * depends on the kind of search, so scores of different kinds must not be compared
      */
     public record Hit(String id, double score, String document, String section, String title, String version,
             String audience, String text) {
+
+        Hit withScore(double newScore) {
+            return new Hit(this.id, newScore, this.document, this.section, this.title, this.version, this.audience,
+                    this.text);
+        }
     }
 
     /** What one run of the ingestion did. */
@@ -48,20 +54,43 @@ public class PolicyIndex {
         }
     }
 
+    /** The kinds of search. */
+    public enum How {
+
+        /** By meaning: the pieces whose embedding is closest to the embedding of the question. */
+        VECTOR,
+        /** By words: the pieces that contain words of the question. */
+        KEYWORD,
+        /** Both, with the two lists merged by rank. */
+        HYBRID
+
+    }
+
     private final VectorStore store;
 
     /** True while a run is at work. */
     private final AtomicBoolean running = new AtomicBoolean();
 
+    private final ObjectProvider<KeywordSearch> keywords;
+
     private final Path folder;
 
     private final double minScore;
 
-    public PolicyIndex(VectorStore store, @Value("${nimbus.policies.dir}") String folder,
-            @Value("${nimbus.policies.min-score}") double minScore) {
+    private final int candidates;
+
+    private final int rankConstant;
+
+    public PolicyIndex(VectorStore store, ObjectProvider<KeywordSearch> keywords,
+            @Value("${nimbus.policies.dir}") String folder, @Value("${nimbus.policies.min-score}") double minScore,
+            @Value("${nimbus.policies.candidates}") int candidates,
+            @Value("${nimbus.policies.rank-constant}") int rankConstant) {
+        this.rankConstant = rankConstant;
         this.store = store;
+        this.keywords = keywords;
         this.folder = Path.of(folder);
         this.minScore = minScore;
+        this.candidates = candidates;
     }
 
     /**
@@ -117,18 +146,37 @@ public class PolicyIndex {
         return new Ingested(run, documents.size(), pieces.size());
     }
 
-    /** The pieces whose meaning is closest to the question, closest first, as far as they reach the configured score. */
-    public List<Hit> search(String question, int howMany) {
-        return search(question, howMany, this.minScore);
+    /** The pieces that fit the question best, best first. A piece found by meaning must reach the configured score. */
+    public List<Hit> search(String question, int howMany, How how) {
+        return search(question, howMany, how, this.minScore);
     }
 
     /**
-     * @param lowest a piece must have at least this score. A search by meaning always finds
-     * something, however far away, so without a limit every question gets its full list
+     * @param lowest a piece found by meaning must have at least this score. A search by meaning
+     * always finds something, however far away. A search by words finds nothing if no word fits,
+     * so it needs no such limit
      */
-    public List<Hit> search(String question, int howMany, double lowest) {
+    public List<Hit> search(String question, int howMany, How how, double lowest) {
+        return switch (how) {
+            case VECTOR -> byMeaning(question, howMany, lowest);
+            case KEYWORD -> byWords(question, howMany);
+            // Each list is longer than what is asked for, so that a piece that is fifth in both can still win.
+            case HYBRID -> Fusion.reciprocalRank(List.of(byMeaning(question, Math.max(howMany, this.candidates), lowest),
+                    byWords(question, Math.max(howMany, this.candidates))), howMany, this.rankConstant);
+        };
+    }
+
+    private List<Hit> byMeaning(String question, int howMany, double lowest) {
         var request = SearchRequest.builder().query(question).topK(howMany).similarityThreshold(lowest).build();
         return this.store.similaritySearch(request).stream().map(PolicyIndex::hit).toList();
+    }
+
+    private List<Hit> byWords(String question, int howMany) {
+        KeywordSearch search = this.keywords.getIfAvailable();
+        if (search == null) {
+            throw new IllegalStateException("the search by words needs the PostgreSQL store (nimbus.policies.store=pgvector)");
+        }
+        return search.search(question, howMany);
     }
 
     private static Hit hit(Document piece) {

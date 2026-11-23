@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
+import mobile.nimbus.assistant.policy.PolicyIndex.How;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -29,7 +30,7 @@ class PolicySearchReplayTest {
     }
 
     private List<Hit> search(String question) {
-        return this.index.search(question, 4);
+        return this.index.search(question, 4, How.VECTOR);
     }
 
     @Test
@@ -59,6 +60,6 @@ class PolicySearchReplayTest {
 
     @Test
     void withoutALowestScoreEveryQuestionGetsAFullList() {
-        assertThat(this.index.search("What is the weather in Mumbai today?", 4, 0.0)).hasSize(4);
+        assertThat(this.index.search("What is the weather in Mumbai today?", 4, How.VECTOR, 0.0)).hasSize(4);
     }
 }

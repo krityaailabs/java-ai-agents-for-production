@@ -2,9 +2,11 @@ package mobile.nimbus.assistant.policy;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 
 import mobile.nimbus.assistant.policy.Chunker.Chunk;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
+import mobile.nimbus.assistant.policy.PolicyIndex.How;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,14 +69,16 @@ public class PolicyController {
     }
 
     /**
-     * The pieces closest to a question, with their scores. No answer is written: this is the search alone.
+     * The pieces that fit a question, with their scores. No answer is written: this is the search alone.
      *
-     * @param min the lowest score a piece may have; left out, the configured one is used
+     * @param how "vector" for the search by meaning, "keyword" for the search by words, "hybrid" for both
+     * @param min the lowest score a piece found by meaning may have; left out, the configured one is used
      */
     @GetMapping(path = "/internal/policy/search", produces = TEXT)
     public String search(@RequestParam String q, @RequestParam(defaultValue = "4") int k,
-            @RequestParam(required = false) Double min) {
-        List<Hit> hits = min == null ? this.index.search(q, k) : this.index.search(q, k, min);
+            @RequestParam(defaultValue = "vector") String how, @RequestParam(required = false) Double min) {
+        How kind = How.valueOf(how.toUpperCase(Locale.ROOT));
+        List<Hit> hits = min == null ? this.index.search(q, k, kind) : this.index.search(q, k, kind, min);
         var text = new StringBuilder();
         for (Hit hit : hits) {
             text.append("%.4f  %-22s %s%n".formatted(hit.score(), hit.document(), hit.section()));
