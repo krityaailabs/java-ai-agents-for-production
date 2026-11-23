@@ -1,0 +1,170 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You answer questions from a Nimbus Mobile customer about their own bills, in the self-service app. Nobody checks your answer before the customer reads it. Answer only from what the tools return. Amounts are in Indian rupees; write them with the rupee sign. If the tools cannot answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "What do my last three bills add up to?"
+    }, {
+      "arguments" : "{\"count\":3}",
+      "call_id" : "call_59dcf83e0f464038884d435676247e35",
+      "id" : "fc_0ebf671141f82848016b0432686f1087d08d28098d34ae95db",
+      "name" : "recentBills",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_59dcf83e0f464038884d435676247e35",
+      "output" : "[{\"billId\":90101,\"period\":\"2026-08\",\"amountDue\":588.82,\"dueDate\":\"2026-09-05\",\"status\":\"PAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.00},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":89.82}]},{\"billId\":90214,\"period\":\"2026-09\",\"amountDue\":588.82,\"dueDate\":\"2026-10-05\",\"status\":\"PAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.00},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":89.82}]},{\"billId\":90311,\"period\":\"2026-10\",\"amountDue\":1249.62,\"dueDate\":\"2026-11-05\",\"status\":\"UNPAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.00},{\"code\":\"ROAM\",\"description\":\"International roaming pack, 7 days\",\"amount\":399.00},{\"code\":\"DATA\",\"description\":\"Data add-on 20 GB\",\"amount\":161.00},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":190.62}]}]"
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "recentBills",
+      "description" : "List the most recent bills of the customer who is asking, with every charge line, oldest first. Billing keeps three bills. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "description" : "How many bills, counting back from the newest: 1, 2 or 3"
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1581,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795437162,
+      "created_at" : 1795437160,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0ebf671141f82848016b043268ce8c87d09aa84383c173a212",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You answer questions from a Nimbus Mobile customer about their own bills, in the self-service app. Nobody checks your answer before the customer reads it. Answer only from what the tools return. Amounts are in Indian rupees; write them with the rupee sign. If the tools cannot answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBDJpkeSZgIOzWwyuszywUL3BE2ZiJ1lW-gFY_7fKiSHtKKBa4Jk7g4yC_tc8Q-ss4KnTBJKKJVPrkZX_iyDfQ2Trf9IPP0OKHPePf7jty9wxINHDH2a4SzL7OSVuwKuX2YCGeljtGDiRQt3SxScq_vJmpPjjZxdpu4JOUx71mfhLMQ0akcUP78yDf28N3huE6NXkFLSsvlk7ew906GtQTYI7yEcX4mNwb3-OQZahFQNAb9KdGPJEdx_dyhUgVLe4cuwJdN8enm3AgHy-oQ6-vkJ291jTtIeUfctNOpsaCl1l_tgCq-CCaxdJxhwUOSlSHdMtzuyNfj0fwNaaNd6sabRIman0ghamM-uAwsGkesKo-DyD-SoKvxaHIZ4EhQ_CMptV5X2M7KvjC-TnVcgmm364UHKogZDeInNI3McitB8K7CI9Db5UZ3JMRPsdGfZpVVERZ-glKxI5N5CeLWp5RH47RRZQzjS3W66LGqj__y8K7WrXCEck69UDEXKKA9sxDdhVUCptrTxQ7y2E_6OE2FKs_v1gV5yoLRXv5HA6NyXV9szoK0_6tw9TCMBw7XRhIgfwzHHxu4N4gxQUp2kuOq-yjOuSbenBBqmjmlZtKFzYpS_4G4dkNM7mBZ5j7YjF1Ns8lzqFBn6RBqENjjeyoFUOF7StS2zuXSPeu2iHogW_mHdOqFk-jOeknRQi_plC-DNdMgi4zSNlGKQZqb6ktaepGQzBWdyWAluV0FfIPRuBoe5LLxGBw3kb_Gpl1PgVVZv3JKMocsrken_cINF53qP6cRzj2KtnoWuvOZKoMi6QNKFUvWuNI_G41KqdoIc5cqbWoY1_fOrIyEj7BIYts6pCrJuUe1vtVpPV2FDC-0StWB-7qXHjv_4gI5xh3bOO0UbglC_gHoWleXz4rf9Lzu1MIkMaAxD9arZ-P-rypPK03Taz-XoH2k4SHDnIP13d8KrBWskk6XXW09hSEH8hoU9NvIbCNFZpSLWWZgsXvDdNLjtQN-oL0CxYleThKcBI7RlabR_4KCOwo-K9_xZ6BF4ffgtVJnM2ofn4aulz9ohCrlMr0ZD2uzbTjdIpwSyd4IEB6MSjwp2yr_S8tjacq0GEIxcglfsAdHEUfSth4B_HJuMT1BGoL-PC_ZjWusJZg-LxOQcVHXRNza6EV9VxNkB9Aqz2TzHJaPQL49006764xfDo9fG8uOGsAe8uAAznUsO2xhkyiaPwwowxv2PV_HnGG6D3SZk35XN2TSpFcS9VDy2wFxke2A_L77Bcbz_gHz7Tn4mqw5lfqnof0gOPvA01MI9SfOKEI8OFwiI4eEzK5Afbj8IUgMdGXC4IvMc6EeQMeiZ-6OtKUsn1d1U8_AyVkJxuhZe-b1BYprW5Gpc63qNoZVrzOLvzApV9_xq5Xyt8YNh3n-YLvUMvb88aQefdFPD1nVv9nmVXUTilMrUehofl61lPfAO6M9yMcmP_gobQBEyqqJFb2qrs-Z1TfRI0nAHxM28tA8o4vt0EEqAJMD2mULWRXDMbTYVlMtm8Sv9HYnCvIhAxuny_axFp8is6Nr6NbEfXouAE9lTOhYF8KxYxgruBbrVl5uLPEzQCHmGbDVtGdlAnFnKid_nn_zX0nqtphJ0yiTvntJcI0G1dO9Bxa6PR797vuJwNq316kSC4rJonksaAxyb_FCv6qJnpJMRUNn0GYSPjivy6y0GzroFAye4GnfcxtJkzdN6zmsVMF7GBMvRAK2sN6EAM02YBLgWiLxcb9EMJc3CFanXpShu7YeptpItMoAwRpVAByfblJwIpfnkwa795wjzVOHemePulgcudiV20cdz-Im-qEwU0iREmtmTPk-uowprCnBss",
+        "id" : "rs_0ebf671141f82848016b043269a89087d0b357728ff9dd0531",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "Your last three bills add up to ₹2,427.26.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0ebf671141f82848016b043269b7d887d0bbb4e7535a92c1b8",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "List the most recent bills of the customer who is asking, with every charge line, oldest first. Billing keeps three bills. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest: 1, 2 or 3",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 491,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 49,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 29
+        },
+        "total_tokens" : 540
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
