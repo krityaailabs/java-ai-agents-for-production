@@ -3,6 +3,7 @@ package mobile.nimbus.assistant.assist;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.client.ResourceAccessException;
 
 /**
  * Questions to the assistant, run from recordings. Billing is a stand-in that answers as the
@@ -86,5 +88,17 @@ class AssistReplayTest {
 
         verify(this.billing, never()).lastBills(anyInt(), anyInt());
         assertThat(answer.answer()).contains("only the three most recent bills");
+    }
+
+    @Test
+    void whenBillingIsDownTheModelIsToldOneSafeSentenceAndSaysSoToTheAdviser() {
+        given(this.billing.lastBills(anyInt(), anyInt())).willThrow(new ResourceAccessException(
+                "I/O error on GET request for \"http://localhost:8082/customers/1042/bills\": Connection refused"));
+
+        Answer answer = ask("Is the newest bill paid yet?");
+
+        // The recording of the second model call holds what the model was told. Had the address of
+        // billing been in it, this request would not have matched that recording.
+        assertThat(answer.answer()).contains("can’t reach the billing system").doesNotContain("8082");
     }
 }
