@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.TreeSet;
@@ -18,6 +19,10 @@ import tools.jackson.databind.node.JsonNodeFactory;
  * One exception: inside a string, a Windows line ending (CR LF) counts the same as a plain line
  * feed. Some libraries write line breaks in the style of the machine they run on, and a
  * recording made on Windows must still replay on Linux and macOS.
+ *
+ * A second exception: the list of tools counts the same in any order. A framework may build
+ * that list by reflection, and the JVM does not promise the order in which it returns a
+ * class's methods.
  */
 final class RequestKey {
 
@@ -49,26 +54,38 @@ final class RequestKey {
 
     static String canonical(JsonNode node) {
         var out = new StringBuilder();
-        write(node, out);
+        write(node, out, false);
         return out.toString();
     }
 
-    private static void write(JsonNode node, StringBuilder out) {
+    /** The tools of a request, sorted by name. Other arrays keep their order, because it carries meaning. */
+    static List<JsonNode> inOrder(JsonNode array, boolean tools) {
+        var items = new ArrayList<JsonNode>();
+        array.forEach(items::add);
+        if (tools) {
+            items.sort(Comparator.comparing(item -> item.path("name").asString("")));
+        }
+        return items;
+    }
+
+    private static void write(JsonNode node, StringBuilder out, boolean tools) {
         if (node.isObject()) {
             out.append('{');
             String separator = "";
             for (String name : new TreeSet<>(node.propertyNames())) {
                 out.append(separator).append('"').append(name).append("\":");
-                write(node.get(name), out);
+                write(node.get(name), out, "tools".equals(name));
                 separator = ",";
             }
             out.append('}');
         }
         else if (node.isArray()) {
             out.append('[');
-            for (int i = 0; i < node.size(); i++) {
-                out.append(i == 0 ? "" : ",");
-                write(node.get(i), out);
+            String separator = "";
+            for (JsonNode item : inOrder(node, tools)) {
+                out.append(separator);
+                write(item, out, false);
+                separator = ",";
             }
             out.append(']');
         }
@@ -113,8 +130,11 @@ final class RequestKey {
             }
         }
         else if (recorded.isArray() && actual.isArray()) {
-            for (int i = 0; i < Math.max(recorded.size(), actual.size()); i++) {
-                compare(path + "[" + i + "]", recorded.get(i), actual.get(i), found);
+            boolean tools = path.endsWith(".tools");
+            List<JsonNode> was = inOrder(recorded, tools);
+            List<JsonNode> is = inOrder(actual, tools);
+            for (int i = 0; i < Math.max(was.size(), is.size()); i++) {
+                compare(path + "[" + i + "]", i < was.size() ? was.get(i) : null, i < is.size() ? is.get(i) : null, found);
             }
         }
         else if (recorded.isString() && actual.isString()
