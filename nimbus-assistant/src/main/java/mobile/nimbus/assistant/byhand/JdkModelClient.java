@@ -15,7 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** The model call again, with records on both sides and a JSON library in between. */
 @Component
-public class JdkModelClient {
+public class JdkModelClient implements ModelClient {
 
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
@@ -45,13 +45,54 @@ public class JdkModelClient {
     }
 
     public ModelResponse send(ModelRequest request) throws IOException, InterruptedException {
+        return JSON.readValue(post(request).body(), ModelResponse.class);
+    }
+
+    @Override
+    public Reply ask(String instructions, String input) {
+        return ask(request(instructions, input));
+    }
+
+    public Reply ask(ModelRequest request) {
+        try {
+            HttpResponse<String> response = post(request);
+            try {
+                return toReply(response.statusCode(), JSON.readValue(response.body(), ModelResponse.class));
+            }
+            catch (RuntimeException ex) {
+                // Something answered, but not in the shape we expect: a gateway's HTML page, for example.
+                return new Reply.Failed(response.statusCode(), "unreadable answer: " + ex.getClass().getSimpleName());
+            }
+        }
+        catch (IOException ex) {
+            return new Reply.Failed(0, ex.getClass().getSimpleName() + ": " + ex.getMessage());
+        }
+        catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return new Reply.Failed(0, "interrupted while waiting for the model");
+        }
+    }
+
+    static Reply toReply(int status, ModelResponse body) {
+        if (body.error() != null) {
+            return new Reply.Failed(status, body.error().message());
+        }
+        if ("incomplete".equals(body.status())) {
+            return new Reply.CutOff(body.incompleteDetails().reason(), body.usage().outputTokens());
+        }
+        if (body.refusal().isPresent()) {
+            return new Reply.Refused(body.refusal().get());
+        }
+        return new Reply.Answer(body.text(), body.usage().inputTokens(), body.usage().outputTokens());
+    }
+
+    private HttpResponse<String> post(ModelRequest request) throws IOException, InterruptedException {
         HttpRequest http = HttpRequest.newBuilder(URI.create(this.baseUrl + "/responses"))
             .timeout(Duration.ofSeconds(30))
             .header("Content-Type", "application/json")
             .header("Authorization", "Bearer " + this.apiKey)
             .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(request)))
             .build();
-        HttpResponse<String> response = this.http.send(http, HttpResponse.BodyHandlers.ofString());
-        return JSON.readValue(response.body(), ModelResponse.class);
+        return this.http.send(http, HttpResponse.BodyHandlers.ofString());
     }
 }

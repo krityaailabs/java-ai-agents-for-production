@@ -27,4 +27,11 @@ class ByHandReplayTest {
     void withRecordsTheSameTwoLineInstructionsGoThrough() throws Exception {
         assertThat(this.byHand.typed(2, "low")).contains("status:        completed").contains("470.82");
     }
+
+    @Test
+    void threeCallsEndThreeWaysAndNoneOfThemThrows() {
+        assertThat(this.byHand.outcomes()).contains("no cap:               ANSWER")
+            .contains("high effort, cap 16:  CUT OFF  max_output_tokens, after 16 output tokens")
+            .contains("cap 8:                FAILED   HTTP 400: Invalid 'max_output_tokens'");
+    }
 }

@@ -1,6 +1,7 @@
 package mobile.nimbus.assistant.byhand;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -49,5 +50,14 @@ public record ModelResponse(String id, String status, IncompleteDetails incomple
             .filter(part -> "output_text".equals(part.type()))
             .map(Content::text)
             .collect(Collectors.joining());
+    }
+
+    /** The model's own words for declining, when it declined. */
+    public Optional<String> refusal() {
+        return this.output.stream()
+            .flatMap(item -> item.content().stream())
+            .filter(part -> "refusal".equals(part.type()))
+            .map(Content::refusal)
+            .findFirst();
     }
 }

@@ -18,9 +18,12 @@ public class ByHandController {
 
     private final JdkModelClient client;
 
-    public ByHandController(RawModelCall raw, JdkModelClient client) {
+    private final Outcomes outcomes;
+
+    public ByHandController(RawModelCall raw, JdkModelClient client, Outcomes outcomes) {
         this.raw = raw;
         this.client = client;
+        this.outcomes = outcomes;
     }
 
     /** The provider's answer exactly as it arrived. lines=2 sends the instructions as a two-line text block. */
@@ -44,5 +47,11 @@ public class ByHandController {
         out.append("usage:         %s\n".formatted(response.usage()));
         out.append("error:         %s\n".formatted(response.error()));
         return out.toString();
+    }
+
+    /** Three calls that end three different ways. */
+    @GetMapping("/outcomes")
+    public String outcomes() {
+        return this.outcomes.report();
     }
 }
