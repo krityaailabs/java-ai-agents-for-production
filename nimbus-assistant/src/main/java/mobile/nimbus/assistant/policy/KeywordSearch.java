@@ -42,6 +42,7 @@ public interface KeywordSearch {
                        to_tsquery('simple', replace(plainto_tsquery('english', ?)::text, '&', '|')) as words
                  where to_tsvector('english', content) @@ words
                    and metadata ->> 'audience' = any (string_to_array(?, ','))
+                   and metadata ->> 'status' = 'CURRENT'
                  order by score desc, document, section
                  limit ?
                 """.formatted(PolicyStoreConfig.TABLE);

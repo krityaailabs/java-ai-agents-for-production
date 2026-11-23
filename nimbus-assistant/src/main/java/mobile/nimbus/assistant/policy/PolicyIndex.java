@@ -175,11 +175,14 @@ public class PolicyIndex {
      * an allowed one, and one forgotten filter in one new method would show everything.
      */
     private List<Hit> byMeaning(String question, int howMany, Reader reader, double lowest) {
+        var filter = new FilterExpressionBuilder();
         var request = SearchRequest.builder()
             .query(question)
             .topK(howMany)
             .similarityThreshold(lowest)
-            .filterExpression(new FilterExpressionBuilder().in("audience", reader.mayRead().toArray()).build())
+            // A withdrawn document stays in the store, so that we can see what it said. No search returns it.
+            .filterExpression(
+                    filter.and(filter.in("audience", reader.mayRead().toArray()), filter.eq("status", "CURRENT")).build())
             .build();
         return this.store.similaritySearch(request).stream().map(PolicyIndex::hit).toList();
     }

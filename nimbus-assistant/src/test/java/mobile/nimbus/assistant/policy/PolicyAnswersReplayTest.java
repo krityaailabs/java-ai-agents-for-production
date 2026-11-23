@@ -81,4 +81,12 @@ class PolicyAnswersReplayTest {
         assertThat(answer.answer()).contains("20%").contains("From a document for advisers only.");
         assertThat(answer.sources()).anyMatch(source -> source.document().equals("retention-offers"));
     }
+
+    @Test
+    void thePriceOfAPackIsTheOneInForce() {
+        Answer answer = ask("I bought ROAM-7 last week. What did I pay for it?");
+
+        assertThat(answer.answer()).contains("₹399").doesNotContain("₹299");
+        assertThat(answer.sources()).noneMatch(source -> source.document().equals("roaming-packs-2025"));
+    }
 }

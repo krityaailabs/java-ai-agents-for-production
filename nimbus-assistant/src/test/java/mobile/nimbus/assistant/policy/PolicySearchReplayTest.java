@@ -83,4 +83,10 @@ class PolicySearchReplayTest {
         assertThat(hits.get(0).document()).isEqualTo("retention-offers");
         assertThat(hits.get(0).audience()).isEqualTo("INTERNAL");
     }
+
+    @Test
+    void aWithdrawnDocumentIsNeverFound() {
+        assertThat(search("How much is ROAM-7?", 20, Reader.ADVISER, 0.0)).isNotEmpty()
+            .noneMatch(hit -> hit.document().equals("roaming-packs-2025"));
+    }
 }
