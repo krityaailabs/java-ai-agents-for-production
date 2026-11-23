@@ -96,13 +96,17 @@ public class AssistController {
         return carryOn(prompt, 0, 0);
     }
 
-    /** The adviser's yes or no to what the model proposed. Each id can be decided once. */
+    /**
+     * The adviser's yes or no to what the model proposed. The id in the address is the key of this
+     * one operation: however often the request arrives, the decision is carried out once, and
+     * every caller gets the answer of that one time.
+     */
     @PostMapping("/assist/decisions/{id}")
     public ResponseEntity<Answer> decide(@PathVariable String id, @RequestBody Decision decision) {
-        Parked parked = this.pending.take(id).orElse(null);
-        if (parked == null) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.of(this.pending.decideOnce(id, parked -> carryOut(parked, decision)));
+    }
+
+    private Answer carryOut(Parked parked, Decision decision) {
         // One decision for every tool call in the paused reply, each named by the call's id.
         ToolCallDecision[] decisions = ToolCallDecisions.toolCallKeys(parked.reply().getResult().getOutput())
             .stream()
@@ -112,7 +116,7 @@ public class AssistController {
         ToolExecutionResult result = this.toolCalls.executeToolCalls(parked.prompt(), parked.reply(),
                 ToolCallDecisions.of(decisions));
         var prompt = new Prompt(result.conversationHistory(), parked.prompt().getOptions());
-        return ResponseEntity.ok(carryOn(prompt, parked.promptTokens(), parked.completionTokens()));
+        return carryOn(prompt, parked.promptTokens(), parked.completionTokens());
     }
 
     /**

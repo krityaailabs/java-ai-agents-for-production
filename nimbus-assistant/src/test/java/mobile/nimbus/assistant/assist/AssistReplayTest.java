@@ -5,7 +5,10 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+
+import java.util.concurrent.Executors;
 
 import mobile.nimbus.assistant.BillingClient;
 import mobile.nimbus.assistant.assist.AssistController.Answer;
@@ -137,11 +140,40 @@ class AssistReplayTest {
     }
 
     @Test
-    void aDecisionCanBeSentOnceAndTheSecondOneFindsNothing() {
+    void theSameDecisionSentTwiceIsCarriedOutOnceAndAnsweredTheSameWay() {
         String id = ask(REMARK).awaitingDecision();
-        this.assist.decide(id, new Decision(false));
 
-        assertThat(this.assist.decide(id, new Decision(true)).getStatusCode().value()).isEqualTo(404);
+        Answer first = this.assist.decide(id, new Decision(true)).getBody();
+        Answer second = this.assist.decide(id, new Decision(true)).getBody();
+
+        verify(this.billing, times(1)).recordPayment(90311);
+        assertThat(second).isEqualTo(first);
+    }
+
+    @Test
+    void twoRequestsAtTheSameMomentStillRecordOnePayment() throws Exception {
+        String id = ask(REMARK).awaitingDecision();
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var one = executor.submit(() -> this.assist.decide(id, new Decision(true)).getBody());
+            var two = executor.submit(() -> this.assist.decide(id, new Decision(true)).getBody());
+            assertThat(one.get()).isEqualTo(two.get());
+        }
+        verify(this.billing, times(1)).recordPayment(90311);
+    }
+
+    @Test
+    void aSecondDecisionThatDisagreesWithTheFirstChangesNothing() {
+        String id = ask(REMARK).awaitingDecision();
+        Answer refused = this.assist.decide(id, new Decision(false)).getBody();
+
+        // The first decision stands. A later yes for the same id does not reopen it.
+        assertThat(this.assist.decide(id, new Decision(true)).getBody()).isEqualTo(refused);
         verify(this.billing, never()).recordPayment(anyInt());
+    }
+
+    @Test
+    void anIdThatWasNeverIssuedIsNotFound() {
+        assertThat(this.assist.decide("no-such-id", new Decision(true)).getStatusCode().value()).isEqualTo(404);
     }
 }
