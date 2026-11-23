@@ -33,7 +33,7 @@ class AssistLeanReplayTest {
 
     @Test
     void aSimpleQuestionCostsFewerTokensBecauseNoChargeLinesComeBack() {
-        Answer answer = this.assist.assist(new Question(1042, "What is the latest bill?"));
+        Answer answer = this.assist.assist(new Question(1042, "What is the latest bill?")).getBody();
 
         // With the full tools the same question costs 672 input tokens.
         assertThat(answer.promptTokens()).isEqualTo(589);
@@ -41,7 +41,7 @@ class AssistLeanReplayTest {
 
     @Test
     void aComparisonCostsMoreBecauseTheLinesNeedTwoMoreToolCallsAndAThirdModelCall() {
-        Answer answer = this.assist.assist(new Question(1042, "Why is the newest bill higher than the one before?"));
+        Answer answer = this.assist.assist(new Question(1042, "Why is the newest bill higher than the one before?")).getBody();
 
         verify(this.billing).billById(90214);
         verify(this.billing).billById(90311);

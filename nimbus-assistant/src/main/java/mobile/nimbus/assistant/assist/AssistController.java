@@ -1,11 +1,14 @@
 package mobile.nimbus.assistant.assist;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
 import mobile.nimbus.assistant.assist.PendingDecisions.Parked;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.metadata.Usage;
@@ -33,7 +36,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class AssistController {
 
-    public record Question(int customerId, String question) {
+    /**
+     * @param conversation null for the first question of a call; afterwards the id the first answer returned
+     */
+    public record Question(int customerId, String question, String conversation) {
+
+        public Question(int customerId, String question) {
+            this(customerId, question, null);
+        }
     }
 
     /** Something the model wants to do and may not do without a person's yes. */
@@ -45,9 +55,10 @@ public class AssistController {
      *
      * @param awaitingDecision null for an ordinary answer; otherwise the id to send the adviser's decision to
      * @param proposals what the model wants to do, for the adviser to read before deciding
+     * @param conversation the id to send with the next question of the same call
      */
     public record Answer(String answer, int promptTokens, int completionTokens, String awaitingDecision,
-            List<Proposal> proposals) {
+            List<Proposal> proposals, String conversation) {
     }
 
     public record Decision(boolean allow) {
@@ -65,18 +76,21 @@ public class AssistController {
 
     private final PendingDecisions pending;
 
+    private final Conversations conversations;
+
     private final ToolCallback[] tools;
 
     private final String model;
 
     public AssistController(ChatModel chatModel, ToolCallingManager toolCalls, PendingDecisions pending,
-            BillingTools tools, LeanBillingTools leanTools, PaymentTools payments,
+            Conversations conversations, BillingTools tools, LeanBillingTools leanTools, PaymentTools payments,
             @Value("${nimbus.assist.lean-tools:false}") boolean lean,
             @Value("${spring.ai.openai.responses.model}") String model) {
         this.chatModel = chatModel;
         this.model = model;
         this.toolCalls = toolCalls;
         this.pending = pending;
+        this.conversations = conversations;
         // The JVM returns a class's methods in no promised order. We sort the tools by name, so that
         // the same question is the same request, byte for byte, on every run and every machine.
         this.tools = Arrays.stream(ToolCallbacks.from(lean ? leanTools : tools, payments))
@@ -85,7 +99,15 @@ public class AssistController {
     }
 
     @PostMapping("/assist")
-    public Answer assist(@RequestBody Question question) {
+    public ResponseEntity<Answer> assist(@RequestBody Question question) {
+        String conversation = question.conversation();
+        if (conversation == null) {
+            conversation = this.conversations.open();
+        }
+        else if (!this.conversations.exists(conversation)) {
+            return ResponseEntity.notFound().build();
+        }
+        this.conversations.add(conversation, new UserMessage(question.question()));
         ChatOptions options = OpenAiResponsesChatOptions.builder()
             .model(this.model)
             .reasoningEffort("low")
@@ -93,8 +115,11 @@ public class AssistController {
             // The customer comes from our own request. The model never sees this map and cannot change it.
             .toolContext(Map.of(BillingTools.CUSTOMER_ID, question.customerId()))
             .build();
-        var prompt = new Prompt(List.of(new SystemMessage(SYSTEM), new UserMessage(question.question())), options);
-        return carryOn(prompt, 0, 0);
+        // The model remembers nothing. Everything said in this conversation so far is sent again.
+        var messages = new ArrayList<Message>();
+        messages.add(new SystemMessage(SYSTEM));
+        messages.addAll(this.conversations.messages(conversation));
+        return ResponseEntity.ok(carryOn(conversation, new Prompt(messages, options), 0, 0));
     }
 
     /**
@@ -116,8 +141,9 @@ public class AssistController {
             .toArray(ToolCallDecision[]::new);
         ToolExecutionResult result = this.toolCalls.executeToolCalls(parked.prompt(), parked.reply(),
                 ToolCallDecisions.of(decisions));
+        remember(parked.conversation(), parked.reply(), result);
         var prompt = new Prompt(result.conversationHistory(), parked.prompt().getOptions());
-        return carryOn(prompt, parked.promptTokens(), parked.completionTokens());
+        return carryOn(parked.conversation(), prompt, parked.promptTokens(), parked.completionTokens());
     }
 
     /**
@@ -125,28 +151,31 @@ public class AssistController {
      * their results, until it answers in words. If a tool needs a person's yes, the loop stops
      * and the conversation is put aside.
      */
-    private Answer carryOn(Prompt prompt, int promptTokens, int completionTokens) {
+    private Answer carryOn(String conversation, Prompt prompt, int promptTokens, int completionTokens) {
         while (true) {
             ChatResponse reply = this.chatModel.call(prompt);
             Usage usage = reply.getMetadata().getUsage();
             promptTokens += usage.getPromptTokens();
             completionTokens += usage.getCompletionTokens();
             if (!reply.hasToolCalls()) {
+                this.conversations.add(conversation, reply.getResult().getOutput());
                 return new Answer(reply.getResult().getOutput().getText(), promptTokens, completionTokens, null,
-                        List.of());
+                        List.of(), conversation);
             }
             try {
                 ToolExecutionResult result = this.toolCalls.executeToolCalls(prompt, reply);
+                remember(conversation, reply, result);
                 prompt = new Prompt(result.conversationHistory(), prompt.getOptions());
             }
             catch (ToolCallLimitExceededException tooMany) {
                 // The model kept asking for tools. We stop here, with what it has cost so far.
-                return new Answer("I stopped before finishing, because this question needed more look-ups "
-                        + "than one question is allowed. Please ask for less at a time.", promptTokens,
-                        completionTokens, null, List.of());
+                String stopped = "I stopped before finishing, because this question needed more look-ups "
+                        + "than one question is allowed. Please ask for less at a time.";
+                this.conversations.add(conversation, new AssistantMessage(stopped));
+                return new Answer(stopped, promptTokens, completionTokens, null, List.of(), conversation);
             }
             catch (ToolCallConfirmationRequiredException needsAPerson) {
-                String id = this.pending.park(new Parked(prompt, reply, promptTokens, completionTokens));
+                String id = this.pending.park(new Parked(conversation, prompt, reply, promptTokens, completionTokens));
                 List<Proposal> proposals = reply.getResult()
                     .getOutput()
                     .getToolCalls()
@@ -154,8 +183,14 @@ public class AssistController {
                     .map(call -> new Proposal(call.name(), call.arguments()))
                     .toList();
                 return new Answer("Nothing has been changed yet. The adviser must allow or refuse what is proposed.",
-                        promptTokens, completionTokens, id, proposals);
+                        promptTokens, completionTokens, id, proposals, conversation);
             }
         }
+    }
+
+    /** A round of tool calls is two messages: what the model asked for, and what our tools answered. */
+    private void remember(String conversation, ChatResponse reply, ToolExecutionResult result) {
+        this.conversations.add(conversation, reply.getResult().getOutput());
+        this.conversations.add(conversation, result.conversationHistory().getLast());
     }
 }

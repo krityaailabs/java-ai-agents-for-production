@@ -29,7 +29,7 @@ class AssistLimitReplayTest {
 
     @Test
     void aQuestionThatNeedsMoreToolCallsThanAllowedIsStoppedAndStillReportsItsTokens() {
-        Answer answer = this.assist.assist(new Question(1042, "List the totals of the last twelve bills."));
+        Answer answer = this.assist.assist(new Question(1042, "List the totals of the last twelve bills.")).getBody();
 
         assertThat(answer.answer()).startsWith("I stopped before finishing");
         // Two model calls were made and paid for before the limit was reached.
@@ -38,7 +38,7 @@ class AssistLimitReplayTest {
 
     @Test
     void aQuestionThatNeedsOneToolCallIsNotAffected() {
-        Answer answer = this.assist.assist(new Question(1042, "What is the latest bill?"));
+        Answer answer = this.assist.assist(new Question(1042, "What is the latest bill?")).getBody();
 
         assertThat(answer.answer()).contains("1,249.62");
     }

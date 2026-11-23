@@ -23,10 +23,12 @@ import org.springframework.stereotype.Component;
 public class PendingDecisions {
 
     /**
-     * @param prompt the conversation the model had seen when it asked
+     * @param conversation the id of the conversation this belongs to
+     * @param prompt everything the model had seen when it asked
      * @param reply the model's reply that holds the tool calls waiting for a decision
      */
-    public record Parked(Prompt prompt, ChatResponse reply, int promptTokens, int completionTokens) {
+    public record Parked(String conversation, Prompt prompt, ChatResponse reply, int promptTokens,
+            int completionTokens) {
     }
 
     private final Map<String, Parked> parked = new ConcurrentHashMap<>();

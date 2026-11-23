@@ -20,7 +20,7 @@ class PendingDecisionsTest {
     @Test
     void aSecondCallerThatArrivesWhileTheFirstIsStillWorkingGetsTheSameOutcome() throws Exception {
         var pending = new PendingDecisions();
-        String id = pending.park(new Parked(null, null, 0, 0));
+        String id = pending.park(new Parked(null, null, null, 0, 0));
         var firstIsWorking = new CountDownLatch(1);
         var letTheFirstFinish = new CountDownLatch(1);
         var timesRun = new AtomicInteger();
@@ -48,7 +48,7 @@ class PendingDecisionsTest {
     @Test
     void whenTheWorkThrowsNothingIsKeptAndTheSameIdCanBeTriedAgain() {
         var pending = new PendingDecisions();
-        String id = pending.park(new Parked(null, null, 0, 0));
+        String id = pending.park(new Parked(null, null, null, 0, 0));
 
         assertThatThrownBy(() -> pending.decideOnce(id, parked -> {
             throw new IllegalStateException("the model call after the tool timed out");
@@ -61,7 +61,7 @@ class PendingDecisionsTest {
     @Test
     void aSecondCallerIsNotLeftWaitingWhenTheFirstOneFails() throws Exception {
         var pending = new PendingDecisions();
-        String id = pending.park(new Parked(null, null, 0, 0));
+        String id = pending.park(new Parked(null, null, null, 0, 0));
         var firstIsWorking = new CountDownLatch(1);
         var letTheFirstFail = new CountDownLatch(1);
 

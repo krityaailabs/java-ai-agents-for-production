@@ -38,6 +38,7 @@ class AssistDryRunReplayTest {
     void anAllowedPaymentIsNotSentToBillingAndTheAnswerSaysItWasADryRun() {
         String id = this.assist
             .assist(new Question(1042, "The customer says they will pay the October bill right now by card."))
+            .getBody()
             .awaitingDecision();
 
         Answer answer = this.assist.decide(id, new Decision(true)).getBody();

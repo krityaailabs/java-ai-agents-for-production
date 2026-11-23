@@ -41,7 +41,7 @@ class AssistReplayTest {
     }
 
     private Answer ask(String question) {
-        return this.assist.assist(new Question(1042, question));
+        return this.assist.assist(new Question(1042, question)).getBody();
     }
 
     @Test
