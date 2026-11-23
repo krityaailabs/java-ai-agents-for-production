@@ -48,7 +48,8 @@ public class ExperimentsController {
     }
 
     @GetMapping("/latency")
-    public String latency(@RequestParam(defaultValue = "5") int times) {
-        return this.experiments.latency(times);
+    public String latency(@RequestParam(defaultValue = "5") int times,
+            @RequestParam(defaultValue = "0") long timeoutMs) {
+        return this.experiments.latency(times, timeoutMs);
     }
 }

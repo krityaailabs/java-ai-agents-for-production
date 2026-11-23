@@ -29,7 +29,7 @@ class ExperimentsReplayTest {
         String report = this.experiments.shape(5);
 
         assertThat(report).contains("distinct answers: 1 of 5")
-            .contains("AMOUNT=1249.62 CURRENCY=INR DUE=2026-11-05 STATUS=UNPAID");
+            .contains("replies that parse and equal the bill we sent: 5 of 5");
     }
 
     @Test
@@ -65,8 +65,9 @@ class ExperimentsReplayTest {
 
     @Test
     void latencyReportsOneLinePerCall() {
-        String report = this.experiments.latency(5);
+        String report = this.experiments.latency(5, 0);
 
         assertThat(report.lines().filter(line -> line.contains(" ms  out=")).count()).isEqualTo(5);
+        assertThat(report).contains("completed: 5 of 5");
     }
 }

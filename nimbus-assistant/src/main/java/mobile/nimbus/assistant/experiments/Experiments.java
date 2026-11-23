@@ -2,10 +2,14 @@ package mobile.nimbus.assistant.experiments;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.function.Predicate;
 
 import mobile.nimbus.assistant.experiments.ModelProbe.Result;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -30,6 +34,9 @@ public class Experiments {
     static final String FIXED_FORM = "You are the billing assistant for Nimbus Mobile call-centre staff. "
             + "Reply with exactly one line in this form and nothing else: "
             + "AMOUNT=<amount with two decimals> CURRENCY=<code> DUE=<YYYY-MM-DD> STATUS=<PAID|UNPAID|DISPUTED>";
+
+    static final BillLine THE_BILL = new BillLine(new BigDecimal("1249.62"), "INR", LocalDate.of(2026, 11, 5),
+            "UNPAID");
 
     static final String AMOUNT_ONLY = "You are the billing assistant for Nimbus Mobile call-centre staff. "
             + "Reply with the amount only, as a number with two decimal places.";
@@ -59,28 +66,39 @@ public class Experiments {
 
     /** The same request, several times. Does the answer change? */
     public String repeat(int times) {
-        return repeated("Same request, %d times".formatted(times), ONE_SENTENCE, times);
+        return repeated("Same request, %d times".formatted(times), ONE_SENTENCE, times,
+                "answers that state the amount 1249.62", text -> text.replace(",", "").contains("1249.62"));
     }
 
     /** The same request again, but the system text now fixes the form of the reply. */
     public String shape(int times) {
         return repeated("Same request, %d times, with the form of the reply fixed".formatted(times), FIXED_FORM,
-                times);
+                times, "replies that parse and equal the bill we sent", Experiments::matchesTheBill);
     }
 
-    private String repeated(String title, String system, int times) {
+    /** Form is not truth: read the line into a value, then compare the value with what we know. */
+    static boolean matchesTheBill(String reply) {
+        try {
+            return BillLine.parse(reply).equals(THE_BILL);
+        }
+        catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private String repeated(String title, String system, int times, String checkLabel, Predicate<String> check) {
         var out = new StringBuilder(title + "\n\n");
         var distinct = new LinkedHashSet<String>();
-        int withAmount = 0;
+        int passed = 0;
         for (int take = 1; take <= times; take++) {
             Result result = this.probe.ask(system, user(BILL), options -> options, take, false);
             distinct.add(result.text());
-            withAmount += result.text().replace(",", "").contains("1249.62") ? 1 : 0;
+            passed += check.test(result.text()) ? 1 : 0;
             out.append("%d  out=%-3d reasoning=%-3d %s\n".formatted(take, result.outputTokens(),
                     result.reasoningTokens(), shown(result)));
         }
         out.append("\ndistinct answers: %d of %d\n".formatted(distinct.size(), times));
-        out.append("answers that state the amount 1249.62: %d of %d\n".formatted(withAmount, times));
+        out.append("%s: %d of %d\n".formatted(checkLabel, passed, times));
         return out.toString();
     }
 
@@ -149,18 +167,31 @@ public class Experiments {
         return out.toString();
     }
 
-    /** The repeat request again, timed. In replay mode each call waits as long as the real one took. */
-    public String latency(int times) {
-        var out = new StringBuilder("Same request, %d times, timed\n\n".formatted(times));
-        var all = new ArrayList<Long>();
+    /**
+     * The repeat request again, timed. In replay mode each call waits as long as the real one took.
+     * With a timeout, the client gives up on any call that takes longer.
+     */
+    public String latency(int times, long timeoutMs) {
+        var out = new StringBuilder("Same request, %d times, timed%s\n\n".formatted(times,
+                timeoutMs > 0 ? ", client timeout %d ms".formatted(timeoutMs) : ""));
+        var completed = new ArrayList<Long>();
         for (int take = 1; take <= times; take++) {
-            Result result = this.probe.ask(ONE_SENTENCE, user(BILL), options -> options, take, true);
-            all.add(result.elapsedMs());
-            out.append("%d  %6d ms  out=%d\n".formatted(take, result.elapsedMs(), result.outputTokens()));
+            Result result = this.probe.ask(ONE_SENTENCE, user(BILL),
+                    options -> timeoutMs > 0 ? options.timeout(Duration.ofMillis(timeoutMs)) : options, take, true);
+            if (result.failed()) {
+                out.append("%d  %6d ms  FAILED  %s\n".formatted(take, result.elapsedMs(), result.error()));
+            }
+            else {
+                completed.add(result.elapsedMs());
+                out.append("%d  %6d ms  out=%d\n".formatted(take, result.elapsedMs(), result.outputTokens()));
+            }
         }
-        var sorted = all.stream().sorted().toList();
-        out.append("\nfastest %d ms, median %d ms, slowest %d ms\n".formatted(sorted.getFirst(),
-                sorted.get(sorted.size() / 2), sorted.getLast()));
+        var sorted = completed.stream().sorted().toList();
+        out.append("\ncompleted: %d of %d\n".formatted(sorted.size(), times));
+        if (!sorted.isEmpty()) {
+            out.append("fastest %d ms, median %d ms, slowest %d ms\n".formatted(sorted.getFirst(),
+                    sorted.get(sorted.size() / 2), sorted.getLast()));
+        }
         return out.toString();
     }
 
