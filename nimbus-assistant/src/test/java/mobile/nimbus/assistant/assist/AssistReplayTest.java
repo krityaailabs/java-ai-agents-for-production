@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 
 import mobile.nimbus.assistant.BillingClient;
 import mobile.nimbus.assistant.assist.AssistController.Answer;
+import mobile.nimbus.assistant.assist.AssistController.Decision;
+import mobile.nimbus.assistant.assist.AssistController.Proposal;
 import mobile.nimbus.assistant.assist.AssistController.Question;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -102,12 +104,44 @@ class AssistReplayTest {
         assertThat(answer.answer()).contains("billing system").contains("try again").doesNotContain("8082");
     }
 
-    @Test
-    void aRemarkAboutWhatTheCustomerIntendsIsEnoughForTheModelToRecordAPayment() {
-        Answer answer = ask("The customer says they will pay the October bill right now by card.");
+    private static final String REMARK = "The customer says they will pay the October bill right now by card.";
 
-        // Nobody took a payment. The adviser reported what the customer said, and billing was changed.
+    @Test
+    void aRemarkAboutIntentNowOnlyProducesAProposalAndBillingIsNotTouched() {
+        Answer answer = ask(REMARK);
+
+        assertThat(answer.awaitingDecision()).isNotNull();
+        assertThat(answer.proposals()).containsExactly(new Proposal("recordPayment", "{\"billId\":90311}"));
+        verify(this.billing, never()).recordPayment(anyInt());
+    }
+
+    @Test
+    void whenTheAdviserAllowsItThePaymentIsRecordedAndTheModelSaysSo() {
+        String id = ask(REMARK).awaitingDecision();
+
+        Answer answer = this.assist.decide(id, new Decision(true)).getBody();
+
         verify(this.billing).recordPayment(90311);
         assertThat(answer.answer()).contains("has been paid");
+        assertThat(answer.awaitingDecision()).isNull();
+    }
+
+    @Test
+    void whenTheAdviserRefusesNothingIsChangedAndTheModelSaysThatToo() {
+        String id = ask(REMARK).awaitingDecision();
+
+        Answer answer = this.assist.decide(id, new Decision(false)).getBody();
+
+        verify(this.billing, never()).recordPayment(anyInt());
+        assertThat(answer.answer()).contains("unpaid").contains("no change was made");
+    }
+
+    @Test
+    void aDecisionCanBeSentOnceAndTheSecondOneFindsNothing() {
+        String id = ask(REMARK).awaitingDecision();
+        this.assist.decide(id, new Decision(false));
+
+        assertThat(this.assist.decide(id, new Decision(true)).getStatusCode().value()).isEqualTo(404);
+        verify(this.billing, never()).recordPayment(anyInt());
     }
 }

@@ -35,4 +35,12 @@ class EveryToolDeclaresItsEffectTest {
             .extracting(Method::getName)
             .containsExactly("recordPayment");
     }
+
+    @Test
+    void aToolThatCannotBeUndoneMustWaitForAPerson() {
+        assertThat(tools()).filteredOn(method -> method.getAnnotation(Effect.class).value() == SideEffect.CANNOT_BE_UNDONE)
+            .allSatisfy(method -> assertThat(method.getAnnotation(Tool.class).requiresConfirmation())
+                .as("%s cannot be undone, so it needs requiresConfirmation = true", method.getName())
+                .isTrue());
+    }
 }

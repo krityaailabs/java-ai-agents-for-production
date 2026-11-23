@@ -20,7 +20,7 @@ public class PaymentTools {
         this.billing = billing;
     }
 
-    @Tool(description = "Record that a bill of the customer on the line has been paid in full.")
+    @Tool(description = "Record that a bill of the customer on the line has been paid in full.", requiresConfirmation = true)
     @Effect(SideEffect.CANNOT_BE_UNDONE)
     public String recordPayment(@ToolParam(description = "The id of the bill that was paid") int billId,
             ToolContext context) {
