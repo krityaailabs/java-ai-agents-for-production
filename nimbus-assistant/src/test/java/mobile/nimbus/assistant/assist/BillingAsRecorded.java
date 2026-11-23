@@ -23,6 +23,7 @@ final class BillingAsRecorded {
             int count = Math.min(call.getArgument(1, Integer.class), all.size());
             return all.subList(all.size() - Math.max(count, 0), all.size());
         });
+        given(billing.recordPayment(anyInt())).willReturn(BillingClient.PaymentOutcome.RECORDED);
         given(billing.billById(anyInt())).willAnswer(call -> {
             int billId = call.getArgument(0, Integer.class);
             for (int customerId : new int[] { 1042, 1105, 1163 }) {

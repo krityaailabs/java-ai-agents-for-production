@@ -32,6 +32,7 @@ public class LeanBillingTools {
         this.billing = billing;
     }
 
+    @Effect(SideEffect.READS_ONLY)
     @Tool(description = "List the most recent bills of the customer on the line: id, period, total, due date "
             + "and status, without charge lines. Bills come back oldest first. Amounts are in Indian rupees.")
     public List<BillHeader> recentBills(
@@ -50,6 +51,7 @@ public class LeanBillingTools {
             .toList();
     }
 
+    @Effect(SideEffect.READS_ONLY)
     @Tool(description = "Get the charge lines of one bill of the customer on the line, by its bill id.")
     public Bill bill(@ToolParam(description = "The bill id, a five-digit number such as 90311") int billId,
             ToolContext context) {

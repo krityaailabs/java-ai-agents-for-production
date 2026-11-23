@@ -30,6 +30,7 @@ public class BillingTools {
         this.billing = billing;
     }
 
+    @Effect(SideEffect.READS_ONLY)
     @Tool(description = "List the most recent bills of the customer on the line, with every charge line. "
             + "Bills come back oldest first. Amounts are in Indian rupees.")
     public List<Bill> recentBills(
@@ -45,6 +46,7 @@ public class BillingTools {
         return this.billing.lastBills(customerId, count);
     }
 
+    @Effect(SideEffect.READS_ONLY)
     @Tool(description = "Get one bill of the customer on the line with every charge line, by its bill id. "
             + "Use this only when the adviser names a bill id.")
     public Bill bill(@ToolParam(description = "The bill id, a five-digit number such as 90311") int billId,

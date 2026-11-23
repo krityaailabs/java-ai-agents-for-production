@@ -37,11 +37,11 @@ public class AssistController {
     private final ToolCallback[] tools;
 
     public AssistController(ChatClient.Builder builder, BillingTools tools, LeanBillingTools leanTools,
-            @Value("${nimbus.assist.lean-tools:false}") boolean lean) {
+            PaymentTools payments, @Value("${nimbus.assist.lean-tools:false}") boolean lean) {
         this.chatClient = builder.defaultSystem(SYSTEM).build();
         // The JVM returns a class's methods in no promised order. We sort the tools by name, so that
         // the same question is the same request, byte for byte, on every run and every machine.
-        this.tools = Arrays.stream(ToolCallbacks.from(lean ? leanTools : tools))
+        this.tools = Arrays.stream(ToolCallbacks.from(lean ? leanTools : tools, payments))
             .sorted(Comparator.comparing(tool -> tool.getToolDefinition().name()))
             .toArray(ToolCallback[]::new);
     }

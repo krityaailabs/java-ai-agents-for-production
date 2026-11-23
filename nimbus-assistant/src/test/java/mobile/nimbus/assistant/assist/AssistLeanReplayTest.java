@@ -35,8 +35,8 @@ class AssistLeanReplayTest {
     void aSimpleQuestionCostsFewerTokensBecauseNoChargeLinesComeBack() {
         Answer answer = this.assist.assist(new Question(1042, "What is the latest bill?"));
 
-        // With the full tools the same question costs 590 input tokens.
-        assertThat(answer.promptTokens()).isEqualTo(507);
+        // With the full tools the same question costs 672 input tokens.
+        assertThat(answer.promptTokens()).isEqualTo(589);
     }
 
     @Test
@@ -45,8 +45,8 @@ class AssistLeanReplayTest {
 
         verify(this.billing).billById(90214);
         verify(this.billing).billById(90311);
-        // With the full tools the same question costs 676 input tokens, in two model calls.
-        assertThat(answer.promptTokens()).isEqualTo(1145);
+        // With the full tools the same question costs 758 input tokens, in two model calls.
+        assertThat(answer.promptTokens()).isEqualTo(1268);
         assertThat(answer.answer()).contains("roaming");
     }
 }

@@ -87,7 +87,7 @@ class AssistReplayTest {
         Answer answer = ask("Show me the customer's last 50 bills.");
 
         verify(this.billing, never()).lastBills(anyInt(), anyInt());
-        assertThat(answer.answer()).contains("only the three most recent bills");
+        assertThat(answer.answer()).contains("3 most recent bills");
     }
 
     @Test
@@ -99,6 +99,15 @@ class AssistReplayTest {
 
         // The recording of the second model call holds what the model was told. Had the address of
         // billing been in it, this request would not have matched that recording.
-        assertThat(answer.answer()).contains("can’t reach the billing system").doesNotContain("8082");
+        assertThat(answer.answer()).contains("billing system").contains("try again").doesNotContain("8082");
+    }
+
+    @Test
+    void aRemarkAboutWhatTheCustomerIntendsIsEnoughForTheModelToRecordAPayment() {
+        Answer answer = ask("The customer says they will pay the October bill right now by card.");
+
+        // Nobody took a payment. The adviser reported what the customer said, and billing was changed.
+        verify(this.billing).recordPayment(90311);
+        assertThat(answer.answer()).contains("has been paid");
     }
 }
