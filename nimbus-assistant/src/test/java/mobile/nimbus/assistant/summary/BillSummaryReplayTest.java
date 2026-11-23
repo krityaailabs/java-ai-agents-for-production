@@ -42,4 +42,19 @@ class BillSummaryReplayTest {
     void aCustomerWithNoBillsCostsNoModelCall() {
         assertThat(this.summaries.summarise(9999)).isEqualTo("No bills found for customer 9999.");
     }
+
+    @Test
+    void theSameRequestCanComeBackAsARecord() {
+        BillSummary summary = this.summaries.summary(1042).orElseThrow();
+
+        assertThat(summary.trend()).isEqualTo(BillSummary.Trend.RISING);
+        assertThat(summary.unusualCharges()).extracting(BillSummary.UnusualCharge::description)
+            .containsExactly("International roaming pack, 7 days", "Data add-on 20 GB");
+        assertThat(summary.headline()).doesNotContain("**");
+    }
+
+    @Test
+    void noBillsMeansNoSummaryAndNoModelCall() {
+        assertThat(this.summaries.summary(9999)).isEmpty();
+    }
 }

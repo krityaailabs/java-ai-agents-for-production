@@ -59,7 +59,7 @@ class AskReplayTest {
                 {"customerId": 1042, "question": "What is the latest bill and is it paid?"}""");
 
         // Recording 1 used 121 + 20 tokens, recording 2 used 195 + 35.
-        assertThat(response.body()).contains("\"promptTokens\":316").contains("\"completionTokens\":55");
+        assertThat(response.body()).containsPattern("\"promptTokens\"\s*:\s*316").containsPattern("\"completionTokens\"\s*:\s*55");
     }
 
     @Test

@@ -1,6 +1,7 @@
 package mobile.nimbus.assistant.summary;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,5 +19,10 @@ public class BillSummaryController {
     @GetMapping(path = "/customers/{customerId}/bill-summary/text", produces = MediaType.TEXT_PLAIN_VALUE + ";charset=UTF-8")
     public String text(@PathVariable int customerId) {
         return this.summaries.summarise(customerId);
+    }
+
+    @GetMapping("/customers/{customerId}/bill-summary")
+    public ResponseEntity<BillSummary> summary(@PathVariable int customerId) {
+        return ResponseEntity.of(this.summaries.summary(customerId));
     }
 }

@@ -1,6 +1,7 @@
 package mobile.nimbus.assistant.summary;
 
 import java.util.List;
+import java.util.Optional;
 
 import mobile.nimbus.assistant.BillingClient;
 import mobile.nimbus.assistant.BillingClient.Bill;
@@ -33,14 +34,26 @@ public class BillSummaryService {
             .build();
     }
 
+    /** The first attempt: whatever text the model writes. */
     public String summarise(int customerId) {
         List<Bill> bills = this.billing.lastBills(customerId, 3);
         if (bills.isEmpty()) {
             return "No bills found for customer " + customerId + ".";
         }
+        return about(bills).call().content();
+    }
+
+    /** The same request, with the answer as a record. Empty when the customer has no bills. */
+    public Optional<BillSummary> summary(int customerId) {
+        List<Bill> bills = this.billing.lastBills(customerId, 3);
+        if (bills.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(about(bills).call().entity(BillSummary.class));
+    }
+
+    private ChatClient.ChatClientRequestSpec about(List<Bill> bills) {
         return this.chatClient.prompt()
-            .user(user -> user.text(REQUEST).param("count", bills.size()).param("bills", BillText.of(bills)))
-            .call()
-            .content();
+            .user(user -> user.text(REQUEST).param("count", bills.size()).param("bills", BillText.of(bills)));
     }
 }
