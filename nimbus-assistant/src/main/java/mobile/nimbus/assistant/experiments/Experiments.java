@@ -3,6 +3,7 @@ package mobile.nimbus.assistant.experiments;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -70,9 +71,58 @@ public class Experiments {
 
     private final TokenCounter tokenCounter;
 
-    public Experiments(ModelProbe probe, TokenCounter tokenCounter) {
+    private final CostCalculator costCalculator;
+
+    public Experiments(ModelProbe probe, TokenCounter tokenCounter, CostCalculator costCalculator) {
         this.probe = probe;
         this.tokenCounter = tokenCounter;
+        this.costCalculator = costCalculator;
+    }
+
+    /** What the earlier experiments cost, and what that becomes at volume. */
+    public String cost(long perDay) {
+        var out = new StringBuilder("Cost at prices read on %s, US dollars\n\n".formatted(
+                this.costCalculator.pricesAsOf()));
+        out.append("%-36s %6s %7s %7s %12s\n".formatted("what", "input", "cached", "output", "per 1,000"));
+
+        Result sentence = this.probe.ask(ONE_SENTENCE, user(BILL));
+        costRow(out, "one bill sentence", sentence.inputTokens(), sentence.cachedTokens(), sentence.outputTokens());
+        for (String effort : List.of("none", "high")) {
+            Result sum = this.probe.ask(AMOUNT_ONLY, user(SUM), options -> options.reasoningEffort(effort), 1, false);
+            costRow(out, "the sum, reasoning effort " + effort, sum.inputTokens(), sum.cachedTokens(),
+                    sum.outputTokens());
+        }
+
+        long input = 0;
+        long cached = 0;
+        long output = 0;
+        var conversation = new ArrayList<Message>();
+        for (String question : CONVERSATION) {
+            conversation.add(new UserMessage(question));
+            Result turn = this.probe.ask(contextSystem(), List.copyOf(conversation));
+            input += turn.inputTokens();
+            cached += turn.cachedTokens();
+            output += turn.outputTokens();
+            conversation.add(new AssistantMessage(turn.text()));
+        }
+        BigDecimal billed = costRow(out, "five-turn conversation, as billed", input, cached, output);
+        BigDecimal uncached = costRow(out, "the same, if nothing were cached", input, 0, output);
+
+        BigDecimal perMonth = BigDecimal.valueOf(perDay * 30);
+        out.append("\n%,d conversations a day for 30 days\n".formatted(perDay));
+        out.append("  as billed:              $%,.2f\n".formatted(billed.multiply(perMonth)));
+        out.append("  if nothing were cached: $%,.2f\n".formatted(uncached.multiply(perMonth)));
+        BigDecimal outputOnly = this.costCalculator.dollars(0, 0, output);
+        out.append("  share of the bill that is output tokens: %d%%\n".formatted(
+                outputOnly.multiply(BigDecimal.valueOf(100)).divide(billed, 0, RoundingMode.HALF_UP).intValue()));
+        return out.toString();
+    }
+
+    private BigDecimal costRow(StringBuilder out, String what, long input, long cached, long output) {
+        BigDecimal dollars = this.costCalculator.dollars(input, cached, output);
+        out.append("%-36s %6d %7d %7d %12.4f\n".formatted(what, input, cached, output,
+                dollars.multiply(BigDecimal.valueOf(1000))));
+        return dollars;
     }
 
     /** How many tokens is a piece of text? Counted here first, then compared with the provider. */

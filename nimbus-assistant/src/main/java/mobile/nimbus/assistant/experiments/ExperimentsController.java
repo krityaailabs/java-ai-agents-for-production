@@ -52,6 +52,11 @@ public class ExperimentsController {
         return this.experiments.context();
     }
 
+    @GetMapping("/cost")
+    public String cost(@RequestParam(defaultValue = "40000") long perDay) {
+        return this.experiments.cost(perDay);
+    }
+
     @GetMapping("/latency")
     public String latency(@RequestParam(defaultValue = "5") int times,
             @RequestParam(defaultValue = "0") long timeoutMs) {

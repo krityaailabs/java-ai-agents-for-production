@@ -84,6 +84,16 @@ class ExperimentsReplayTest {
     }
 
     @Test
+    void cachingAndOutputTokensDecideTheMonthlyBill() {
+        String report = this.experiments.cost(40_000);
+
+        assertThat(report).containsPattern("five-turn conversation, as billed\\s+7042\\s+5483\\s+1082\\s+0\\.7517")
+            .contains("as billed:              $902.08")
+            .contains("if nothing were cached: $1,494.24")
+            .contains("share of the bill that is output tokens: 72%");
+    }
+
+    @Test
     void latencyReportsOneLinePerCall() {
         String report = this.experiments.latency(5, 0);
 
