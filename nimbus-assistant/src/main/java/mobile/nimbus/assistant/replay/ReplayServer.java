@@ -86,6 +86,9 @@ public class ReplayServer implements DisposableBean {
 
     private final AtomicInteger recordedSpeedScopes = new AtomicInteger();
 
+    /** How many requests have arrived since the start: every one is a model call somebody made. */
+    private final AtomicInteger requests = new AtomicInteger();
+
     /** How often each request has arrived, for injected faults. */
     private final Map<String, AtomicInteger> arrivals = new ConcurrentHashMap<>();
 
@@ -103,6 +106,11 @@ public class ReplayServer implements DisposableBean {
     @Override
     public void destroy() {
         this.server.stop(0);
+    }
+
+    /** The number of model calls made so far. Read it before and after a piece of work to count its calls. */
+    public int requestsSoFar() {
+        return this.requests.get();
     }
 
     /**
@@ -163,6 +171,7 @@ public class ReplayServer implements DisposableBean {
     }
 
     private void handle(HttpExchange exchange) throws IOException {
+        this.requests.incrementAndGet();
         try (exchange) {
             String path = exchange.getRequestURI().getPath();
             String text = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);

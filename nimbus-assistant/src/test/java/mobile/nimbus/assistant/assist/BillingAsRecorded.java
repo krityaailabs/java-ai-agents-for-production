@@ -12,12 +12,12 @@ import mobile.nimbus.assistant.BillingClient.OwnedBill;
 import mobile.nimbus.assistant.summary.RecordedBills;
 
 /** Makes a stand-in for billing answer as the real service did on the day of recording. */
-final class BillingAsRecorded {
+public final class BillingAsRecorded {
 
     private BillingAsRecorded() {
     }
 
-    static void teach(BillingClient billing) {
+    public static void teach(BillingClient billing) {
         given(billing.lastBills(anyInt(), anyInt())).willAnswer(call -> {
             List<Bill> all = RecordedBills.of(call.getArgument(0, Integer.class));
             int count = Math.min(call.getArgument(1, Integer.class), all.size());
