@@ -25,6 +25,14 @@ class ExperimentsReplayTest {
     }
 
     @Test
+    void fixingTheFormOfTheReplyGivesOneWordingOutOfFive() {
+        String report = this.experiments.shape(5);
+
+        assertThat(report).contains("distinct answers: 1 of 5")
+            .contains("AMOUNT=1249.62 CURRENCY=INR DUE=2026-11-05 STATUS=UNPAID");
+    }
+
+    @Test
     void moreReasoningEffortCostsMoreTokensForTheSameRightAnswer() {
         String report = this.experiments.effort();
 

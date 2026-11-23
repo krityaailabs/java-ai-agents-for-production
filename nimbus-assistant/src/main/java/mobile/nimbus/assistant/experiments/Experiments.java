@@ -27,6 +27,10 @@ public class Experiments {
     static final String BILL = "Bill 90311 for 2026-10: amount due 1249.62 INR, due 2026-11-05, status UNPAID. "
             + "Tell the customer what they owe and by when.";
 
+    static final String FIXED_FORM = "You are the billing assistant for Nimbus Mobile call-centre staff. "
+            + "Reply with exactly one line in this form and nothing else: "
+            + "AMOUNT=<amount with two decimals> CURRENCY=<code> DUE=<YYYY-MM-DD> STATUS=<PAID|UNPAID|DISPUTED>";
+
     static final String AMOUNT_ONLY = "You are the billing assistant for Nimbus Mobile call-centre staff. "
             + "Reply with the amount only, as a number with two decimal places.";
 
@@ -55,11 +59,21 @@ public class Experiments {
 
     /** The same request, several times. Does the answer change? */
     public String repeat(int times) {
-        var out = new StringBuilder("Same request, %d times\n\n".formatted(times));
+        return repeated("Same request, %d times".formatted(times), ONE_SENTENCE, times);
+    }
+
+    /** The same request again, but the system text now fixes the form of the reply. */
+    public String shape(int times) {
+        return repeated("Same request, %d times, with the form of the reply fixed".formatted(times), FIXED_FORM,
+                times);
+    }
+
+    private String repeated(String title, String system, int times) {
+        var out = new StringBuilder(title + "\n\n");
         var distinct = new LinkedHashSet<String>();
         int withAmount = 0;
         for (int take = 1; take <= times; take++) {
-            Result result = this.probe.ask(ONE_SENTENCE, user(BILL), options -> options, take, false);
+            Result result = this.probe.ask(system, user(BILL), options -> options, take, false);
             distinct.add(result.text());
             withAmount += result.text().replace(",", "").contains("1249.62") ? 1 : 0;
             out.append("%d  out=%-3d reasoning=%-3d %s\n".formatted(take, result.outputTokens(),

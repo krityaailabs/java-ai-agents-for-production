@@ -22,6 +22,11 @@ public class ExperimentsController {
         return this.experiments.repeat(times);
     }
 
+    @GetMapping("/shape")
+    public String shape(@RequestParam(defaultValue = "5") int times) {
+        return this.experiments.shape(times);
+    }
+
     @GetMapping("/effort")
     public String effort() {
         return this.experiments.effort();
