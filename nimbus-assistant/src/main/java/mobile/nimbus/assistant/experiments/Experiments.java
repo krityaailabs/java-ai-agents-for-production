@@ -103,6 +103,10 @@ public class Experiments {
     public String limit(int maxOutputTokens) {
         Result result = this.probe.ask(ONE_SENTENCE, user(SUM + " Show each step on its own line."),
                 options -> options.reasoningEffort("high").maxOutputTokens(maxOutputTokens), 1, false);
+        if (result.failed()) {
+            return "Output capped at %d tokens, reasoning effort high\n\n%s\n".formatted(maxOutputTokens,
+                    shown(result));
+        }
         return """
                 Output capped at %d tokens, reasoning effort high
 
