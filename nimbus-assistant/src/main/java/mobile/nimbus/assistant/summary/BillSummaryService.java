@@ -49,7 +49,8 @@ public class BillSummaryService {
         if (bills.isEmpty()) {
             return Optional.empty();
         }
-        BillSummary summary = about(bills).call().entity(BillSummary.class);
+        // The provider enforces the schema itself, instead of reading it as text in the prompt.
+        BillSummary summary = about(bills).call().entity(BillSummary.class, spec -> spec.useProviderStructuredOutput());
         return Optional.of(BillSummaryView.of(customerId, bills, summary));
     }
 
