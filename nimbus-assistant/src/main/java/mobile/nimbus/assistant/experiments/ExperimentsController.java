@@ -27,6 +27,11 @@ public class ExperimentsController {
         return this.experiments.shape(times);
     }
 
+    @GetMapping("/tokens")
+    public String tokens() {
+        return this.experiments.tokens();
+    }
+
     @GetMapping("/effort")
     public String effort() {
         return this.experiments.effort();

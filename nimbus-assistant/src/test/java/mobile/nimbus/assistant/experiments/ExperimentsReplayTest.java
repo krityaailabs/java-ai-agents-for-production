@@ -33,6 +33,26 @@ class ExperimentsReplayTest {
     }
 
     @Test
+    void jsonAndIdsCostMoreTokensThanTheirLengthSuggests() {
+        String report = this.experiments.tokens();
+
+        assertThat(report).containsPattern("the bill as an English sentence\\s+78\\s+34\\s")
+            .containsPattern("the same bill as billing's JSON\\s+93\\s+40\\s")
+            .containsPattern("an id the provider sent us\\s+55\\s+31\\s");
+    }
+
+    @Test
+    void theLocalCountIsCloseToTheProvidersButNotEqual() {
+        String report = this.experiments.tokens();
+
+        // The gap is not constant: it grows with the number of messages.
+        assertThat(report).contains("the fifth turn, nine messages      1497      1547         +50");
+
+        assertThat(report).containsPattern("the one-sentence bill request\\s+62\\s+72\\s+\\+10")
+            .containsPattern("the first turn with the policy\\s+1255\\s+1265\\s+\\+10");
+    }
+
+    @Test
     void moreReasoningEffortCostsMoreTokensForTheSameRightAnswer() {
         String report = this.experiments.effort();
 

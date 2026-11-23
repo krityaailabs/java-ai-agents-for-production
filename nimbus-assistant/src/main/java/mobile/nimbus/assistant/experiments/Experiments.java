@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Predicate;
@@ -28,8 +29,15 @@ public class Experiments {
     static final String ONE_SENTENCE = "You are the billing assistant for Nimbus Mobile call-centre staff. "
             + "Reply in one sentence.";
 
-    static final String BILL = "Bill 90311 for 2026-10: amount due 1249.62 INR, due 2026-11-05, status UNPAID. "
-            + "Tell the customer what they owe and by when.";
+    static final String BILL_FACTS = "Bill 90311 for 2026-10: amount due 1249.62 INR, due 2026-11-05, status UNPAID.";
+
+    static final String BILL = BILL_FACTS + " Tell the customer what they owe and by when.";
+
+    static final String BILL_AS_JSON = "{\"blId\":90311,\"custId\":1042,\"blPrd\":\"202610\",\"amtDue\":124962,"
+            + "\"dueDt\":\"2026-11-05\",\"stat\":\"U\"}";
+
+    static final String BILL_IN_HINDI = "बिल 90311, अक्टूबर 2026: देय राशि 1249.62 रुपये, "
+            + "अंतिम तिथि 5 नवंबर 2026, स्थिति: भुगतान नहीं हुआ।";
 
     static final String FIXED_FORM = "You are the billing assistant for Nimbus Mobile call-centre staff. "
             + "Reply with exactly one line in this form and nothing else: "
@@ -60,8 +68,62 @@ public class Experiments {
 
     private final ModelProbe probe;
 
-    public Experiments(ModelProbe probe) {
+    private final TokenCounter tokenCounter;
+
+    public Experiments(ModelProbe probe, TokenCounter tokenCounter) {
         this.probe = probe;
+        this.tokenCounter = tokenCounter;
+    }
+
+    /** How many tokens is a piece of text? Counted here first, then compared with the provider. */
+    public String tokens() {
+        var out = new StringBuilder("Counted on this machine, no model call\n\n");
+        out.append("%-32s %6s %7s %12s\n".formatted("text", "chars", "tokens", "chars/token"));
+        var samples = new LinkedHashMap<String, String>();
+        samples.put("the bill as an English sentence", BILL_FACTS);
+        samples.put("the same bill as billing's JSON", BILL_AS_JSON);
+        samples.put("the same bill in Hindi", BILL_IN_HINDI);
+        samples.put("the word unpaid", "unpaid");
+        samples.put("a customer's phone number", "+915550101042");
+        samples.put("an id the provider sent us", "resp_01b091cf7e397bea016b03812e3f3087d0acfd07022fcb5c6f");
+        samples.put("the whole billing policy", policy());
+        samples.forEach((label, text) -> {
+            int count = this.tokenCounter.count(text);
+            out.append("%-32s %6d %7d %12.1f\n".formatted(label, text.length(), count,
+                    (double) text.length() / count));
+        });
+
+        out.append("\nThis machine's estimate against the provider's own count\n\n");
+        out.append("%-32s %6s %9s %11s\n".formatted("request", "local", "provider", "difference"));
+        compare(out, "the one-sentence bill request", ONE_SENTENCE, BILL);
+        compare(out, "the first turn with the policy", contextSystem(), CONVERSATION.getFirst());
+        compareFifthTurn(out);
+        return out.toString();
+    }
+
+    /** The fifth turn of the conversation sends nine messages, not one. Does the gap grow with them? */
+    private void compareFifthTurn(StringBuilder out) {
+        var conversation = new ArrayList<Message>();
+        int local = this.tokenCounter.count(contextSystem());
+        long provider = 0;
+        for (String question : CONVERSATION) {
+            conversation.add(new UserMessage(question));
+            local += this.tokenCounter.count(question);
+            Result turn = this.probe.ask(contextSystem(), List.copyOf(conversation));
+            provider = turn.inputTokens();
+            if (conversation.size() < 2 * CONVERSATION.size() - 1) {
+                conversation.add(new AssistantMessage(turn.text()));
+                local += this.tokenCounter.count(turn.text());
+            }
+        }
+        out.append("%-32s %6d %9d %+11d\n".formatted("the fifth turn, nine messages", local, provider,
+                provider - local));
+    }
+
+    private void compare(StringBuilder out, String label, String system, String userText) {
+        int local = this.tokenCounter.count(system) + this.tokenCounter.count(userText);
+        long provider = this.probe.ask(system, user(userText)).inputTokens();
+        out.append("%-32s %6d %9d %+11d\n".formatted(label, local, provider, provider - local));
     }
 
     /** The same request, several times. Does the answer change? */
@@ -145,8 +207,7 @@ public class Experiments {
 
     /** A five-turn conversation. How much is sent on each turn? */
     public String context() {
-        String system = "You are the billing assistant for Nimbus Mobile call-centre staff. "
-                + "Answer in one sentence, from the policy and the bill only.\n\n" + policy();
+        String system = contextSystem();
         var out = new StringBuilder("A five-turn conversation with the billing policy in the system text\n\n");
         out.append("%-4s %6s %7s %5s %10s %13s  %s\n".formatted("turn", "input", "cached", "out", "reasoning",
                 "input so far", "answer"));
@@ -197,6 +258,11 @@ public class Experiments {
 
     static List<Message> user(String text) {
         return List.of(new UserMessage(text));
+    }
+
+    static String contextSystem() {
+        return "You are the billing assistant for Nimbus Mobile call-centre staff. "
+                + "Answer in one sentence, from the policy and the bill only.\n\n" + policy();
     }
 
     static String policy() {
