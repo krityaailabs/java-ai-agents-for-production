@@ -24,6 +24,13 @@ class BillLineTest {
     }
 
     @Test
+    void refusesADateThatFitsThePatternButNotTheCalendar() {
+        assertThatIllegalArgumentException()
+            .isThrownBy(() -> BillLine.parse("AMOUNT=1249.62 CURRENCY=INR DUE=2026-13-40 STATUS=UNPAID"));
+        assertThat(Experiments.matchesTheBill("AMOUNT=1249.62 CURRENCY=INR DUE=2026-13-40 STATUS=UNPAID")).isFalse();
+    }
+
+    @Test
     void aWellFormedLineWithTheWrongAmountParsesButDoesNotMatchTheBill() {
         String wellFormedAndWrong = "AMOUNT=1294.62 CURRENCY=INR DUE=2026-11-05 STATUS=UNPAID";
 

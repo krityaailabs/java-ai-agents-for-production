@@ -82,10 +82,16 @@ public class ModelProbe {
             }
             catch (RuntimeException ex) {
                 long elapsedMs = (System.nanoTime() - started) / 1_000_000;
-                return new Result("", 0, 0, 0, 0, elapsedMs, "ERROR",
-                        ex.getClass().getSimpleName() + ": " + ex.getMessage());
+                return new Result("", 0, 0, 0, 0, elapsedMs, "ERROR", describe(ex));
             }
         };
         return this.replay.map(server -> server.withTake(take, recordedSpeed, call)).orElseGet(call);
+    }
+
+    /** The exception and, when it has one, the cause underneath it. The cause is often the useful part. */
+    private static String describe(Throwable ex) {
+        String top = ex.getClass().getSimpleName() + ": " + ex.getMessage();
+        Throwable cause = ex.getCause();
+        return cause == null ? top : top + " <- " + cause.getClass().getSimpleName() + ": " + cause.getMessage();
     }
 }

@@ -2,6 +2,7 @@ package mobile.nimbus.assistant.experiments;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,7 +20,13 @@ public record BillLine(BigDecimal amount, String currency, LocalDate due, String
         if (!matcher.matches()) {
             throw new IllegalArgumentException("Not in the agreed form: " + text);
         }
-        return new BillLine(new BigDecimal(matcher.group(1)), matcher.group(2), LocalDate.parse(matcher.group(3)),
-                matcher.group(4));
+        try {
+            return new BillLine(new BigDecimal(matcher.group(1)), matcher.group(2),
+                    LocalDate.parse(matcher.group(3)), matcher.group(4));
+        }
+        catch (DateTimeParseException ex) {
+            // The pattern accepts 2026-13-40. The calendar does not.
+            throw new IllegalArgumentException("Not a real date: " + text, ex);
+        }
     }
 }
