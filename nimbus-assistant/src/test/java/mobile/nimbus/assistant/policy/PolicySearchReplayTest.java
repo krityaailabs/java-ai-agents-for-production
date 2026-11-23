@@ -51,4 +51,14 @@ class PolicySearchReplayTest {
         assertThat(hits).extracting(hit -> hit.document() + "/" + hit.section()).doesNotHaveDuplicates();
         assertThat(hits.get(0).version()).isEqualTo("2026-01");
     }
+
+    @Test
+    void aQuestionTheDocumentsSayNothingAboutFindsNothing() {
+        assertThat(search("What is the weather in Mumbai today?")).isEmpty();
+    }
+
+    @Test
+    void withoutALowestScoreEveryQuestionGetsAFullList() {
+        assertThat(this.index.search("What is the weather in Mumbai today?", 4, 0.0)).hasSize(4);
+    }
 }

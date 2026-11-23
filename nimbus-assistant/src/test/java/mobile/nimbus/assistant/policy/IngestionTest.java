@@ -32,7 +32,7 @@ class IngestionTest {
 
     private final VectorStore store = mock(VectorStore.class);
 
-    private final PolicyIndex index = new PolicyIndex(this.store, "../docs/policies");
+    private final PolicyIndex index = new PolicyIndex(this.store, "../docs/policies", 0.25);
 
     @Test
     void theNewPiecesAreStoredBeforeTheOldOnesAreDeleted() {
@@ -58,7 +58,7 @@ class IngestionTest {
 
     @Test
     void aFolderWithNoDocumentsDoesNotEmptyTheStore(@org.junit.jupiter.api.io.TempDir java.nio.file.Path empty) {
-        var lost = new PolicyIndex(this.store, empty.toString());
+        var lost = new PolicyIndex(this.store, empty.toString(), 0.25);
 
         assertThatThrownBy(lost::ingest).hasMessageContaining("no policy documents found");
 

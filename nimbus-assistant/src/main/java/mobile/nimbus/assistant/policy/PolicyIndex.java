@@ -55,9 +55,13 @@ public class PolicyIndex {
 
     private final Path folder;
 
-    public PolicyIndex(VectorStore store, @Value("${nimbus.policies.dir}") String folder) {
+    private final double minScore;
+
+    public PolicyIndex(VectorStore store, @Value("${nimbus.policies.dir}") String folder,
+            @Value("${nimbus.policies.min-score}") double minScore) {
         this.store = store;
         this.folder = Path.of(folder);
+        this.minScore = minScore;
     }
 
     /**
@@ -113,12 +117,18 @@ public class PolicyIndex {
         return new Ingested(run, documents.size(), pieces.size());
     }
 
-    /** The pieces whose meaning is closest to the question, closest first. */
+    /** The pieces whose meaning is closest to the question, closest first, as far as they reach the configured score. */
     public List<Hit> search(String question, int howMany) {
-        return this.store.similaritySearch(SearchRequest.builder().query(question).topK(howMany).build())
-            .stream()
-            .map(PolicyIndex::hit)
-            .toList();
+        return search(question, howMany, this.minScore);
+    }
+
+    /**
+     * @param lowest a piece must have at least this score. A search by meaning always finds
+     * something, however far away, so without a limit every question gets its full list
+     */
+    public List<Hit> search(String question, int howMany, double lowest) {
+        var request = SearchRequest.builder().query(question).topK(howMany).similarityThreshold(lowest).build();
+        return this.store.similaritySearch(request).stream().map(PolicyIndex::hit).toList();
     }
 
     private static Hit hit(Document piece) {

@@ -66,15 +66,20 @@ public class PolicyController {
         return "%s: stored %d pieces from %d documents%n".formatted(done.run(), done.stored(), done.documents());
     }
 
-    /** The pieces closest to a question, with their scores. No answer is written: this is the search alone. */
+    /**
+     * The pieces closest to a question, with their scores. No answer is written: this is the search alone.
+     *
+     * @param min the lowest score a piece may have; left out, the configured one is used
+     */
     @GetMapping(path = "/internal/policy/search", produces = TEXT)
-    public String search(@RequestParam String q, @RequestParam(defaultValue = "4") int k) {
-        List<Hit> hits = this.index.search(q, k);
+    public String search(@RequestParam String q, @RequestParam(defaultValue = "4") int k,
+            @RequestParam(required = false) Double min) {
+        List<Hit> hits = min == null ? this.index.search(q, k) : this.index.search(q, k, min);
         var text = new StringBuilder();
         for (Hit hit : hits) {
             text.append("%.4f  %-22s %s%n".formatted(hit.score(), hit.document(), hit.section()));
         }
-        return text.toString();
+        return hits.isEmpty() ? "nothing found\n" : text.toString();
     }
 
     /**
