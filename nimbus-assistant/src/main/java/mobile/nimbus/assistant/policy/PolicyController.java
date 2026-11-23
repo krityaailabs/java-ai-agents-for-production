@@ -32,10 +32,14 @@ public class PolicyController {
 
     private final PolicyAnswers answers;
 
-    public PolicyController(@Value("${nimbus.policies.dir}") String folder, PolicyIndex index, PolicyAnswers answers) {
+    private final RetrievalCheck check;
+
+    public PolicyController(@Value("${nimbus.policies.dir}") String folder, PolicyIndex index, PolicyAnswers answers,
+            RetrievalCheck check) {
         this.folder = Path.of(folder);
         this.index = index;
         this.answers = answers;
+        this.check = check;
     }
 
     public record Question(String question) {
@@ -84,6 +88,21 @@ public class PolicyController {
             text.append("%.4f  %-22s %s%n".formatted(hit.score(), hit.document(), hit.section()));
         }
         return hits.isEmpty() ? "nothing found\n" : text.toString();
+    }
+
+    /** Runs the sheet of questions with known answers against the search, and says how often the right piece was found. */
+    @GetMapping(path = "/internal/policy/evaluate", produces = TEXT)
+    public String evaluate(@RequestParam(defaultValue = "vector") String how, @RequestParam(defaultValue = "4") int k) {
+        RetrievalCheck.Result result = this.check.run(How.valueOf(how.toUpperCase(Locale.ROOT)), k);
+        var text = new StringBuilder("place  expected                          question\n");
+        for (RetrievalCheck.Line line : result.lines()) {
+            text.append("%-6s %-33s %s%n".formatted(line.place() == 0 ? "-" : String.valueOf(line.place()),
+                    line.expected().document() + " / " + line.expected().section(), line.expected().question()));
+        }
+        text.append("%n%s, list of %d: %d questions, right piece first for %d, in the list for %d, mean reciprocal rank %.2f%n"
+            .formatted(result.how().name().toLowerCase(Locale.ROOT), result.listLength(), result.questions(),
+                    result.first(), result.inList(), result.meanReciprocalRank()));
+        return text.toString();
     }
 
     /**

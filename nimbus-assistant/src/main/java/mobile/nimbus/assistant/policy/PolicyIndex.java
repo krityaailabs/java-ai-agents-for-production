@@ -160,7 +160,8 @@ public class PolicyIndex {
         return switch (how) {
             case VECTOR -> byMeaning(question, howMany, lowest);
             case KEYWORD -> byWords(question, howMany);
-            // Each list is longer than what is asked for, so that a piece that is fifth in both can still win.
+            // Each list is much longer than what is asked for. A piece that is first by words and
+            // twelfth by meaning has to be in both lists to get the points of both.
             case HYBRID -> Fusion.reciprocalRank(List.of(byMeaning(question, Math.max(howMany, this.candidates), lowest),
                     byWords(question, Math.max(howMany, this.candidates))), howMany, this.rankConstant);
         };
