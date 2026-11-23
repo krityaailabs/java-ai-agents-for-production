@@ -15,6 +15,7 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.ToolCallConfirmationRequiredException;
 import org.springframework.ai.model.tool.ToolCallDecision;
+import org.springframework.ai.model.tool.ToolCallLimitExceededException;
 import org.springframework.ai.model.tool.ToolCallDecisions;
 import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.model.tool.ToolExecutionResult;
@@ -137,6 +138,12 @@ public class AssistController {
             try {
                 ToolExecutionResult result = this.toolCalls.executeToolCalls(prompt, reply);
                 prompt = new Prompt(result.conversationHistory(), prompt.getOptions());
+            }
+            catch (ToolCallLimitExceededException tooMany) {
+                // The model kept asking for tools. We stop here, with what it has cost so far.
+                return new Answer("I stopped before finishing, because this question needed more look-ups "
+                        + "than one question is allowed. Please ask for less at a time.", promptTokens,
+                        completionTokens, null, List.of());
             }
             catch (ToolCallConfirmationRequiredException needsAPerson) {
                 String id = this.pending.park(new Parked(prompt, reply, promptTokens, completionTokens));
