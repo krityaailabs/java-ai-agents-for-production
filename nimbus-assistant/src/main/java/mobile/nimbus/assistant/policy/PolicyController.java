@@ -62,7 +62,8 @@ public class PolicyController {
     /** Stores every policy document, piece by piece. Run once, and again whenever a document changes. */
     @PostMapping(path = "/internal/policy/ingest", produces = TEXT)
     public String ingest() {
-        return "stored " + this.index.ingest() + " pieces\n";
+        PolicyIndex.Ingested done = this.index.ingest();
+        return "%s: stored %d pieces from %d documents%n".formatted(done.run(), done.stored(), done.documents());
     }
 
     /** The pieces closest to a question, with their scores. No answer is written: this is the search alone. */
