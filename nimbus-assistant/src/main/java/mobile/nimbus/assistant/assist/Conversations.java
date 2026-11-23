@@ -84,6 +84,16 @@ public class Conversations {
         return session != null && String.valueOf(customerId).equals(SessionAttributes.principalName(session));
     }
 
+    /** True if the conversation is still there. */
+    public boolean isOpen(String id) {
+        return this.sessions.findById(id) != null;
+    }
+
+    /** The customer a conversation is about. */
+    public int customerOf(String id) {
+        return Integer.parseInt(SessionAttributes.principalName(this.sessions.findById(id)));
+    }
+
     /** Adds one message to the end of a conversation. */
     public void add(String id, Message message) {
         this.sessions.appendMessage(id, message);

@@ -1,83 +1,93 @@
 package mobile.nimbus.assistant.assist;
 
-import java.util.Map;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
 
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Conversations that stopped because the model asked for something a person must allow first,
- * and what became of each one.
+ * Proposals of the model that wait for the adviser's yes or no, and what became of each one.
  *
- * They are kept in memory. A restart loses them, and a second instance of the service cannot
- * see them. That is good enough to learn the mechanism, and it is replaced when the assistant
- * gets a database in section 5.
+ * Each is a row in the database. The conversation it belongs to is in the database too, so a
+ * restart loses nothing, and every instance of the service sees the same rows.
  */
 @Component
 public class PendingDecisions {
 
+    public static final String WAITING = "WAITING";
+
+    public static final String RUNNING = "RUNNING";
+
+    public static final String DONE = "DONE";
+
+    public static final String FAILED = "FAILED";
+
     /**
-     * @param conversation the id of the conversation this belongs to
-     * @param prompt everything the model had seen when it asked
-     * @param reply the model's reply that holds the tool calls waiting for a decision
+     * @param status WAITING, RUNNING, DONE or FAILED
+     * @param outcome the answer that was given, as JSON; null until the status is DONE
      */
-    public record Parked(String conversation, Prompt prompt, ChatResponse reply, int promptTokens,
-            int completionTokens) {
+    public record Waiting(String id, String conversation, String status, int promptTokens, int completionTokens,
+            String outcome) {
     }
 
-    private final Map<String, Parked> parked = new ConcurrentHashMap<>();
+    private final JdbcClient jdbc;
 
-    /**
-     * What became of every id that has been decided, or is being decided right now. Each entry
-     * is a promise of an outcome: it is put in before the work starts and filled in when it ends.
-     */
-    private final Map<String, CompletableFuture<Optional<Object>>> outcomes = new ConcurrentHashMap<>();
+    public PendingDecisions(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
 
-    /** Keeps the conversation and returns the id under which a decision can be sent. */
-    public String park(Parked conversation) {
+    /** Notes that a conversation has stopped for a decision, and returns the id to send the decision to. */
+    public String park(String conversation, int promptTokens, int completionTokens) {
         String id = UUID.randomUUID().toString();
-        this.parked.put(id, conversation);
+        this.jdbc.sql("""
+                INSERT INTO asst_decision (id, conversation, status, prompt_tokens, completion_tokens, created_at)
+                VALUES (?, ?, 'WAITING', ?, ?, ?)""")
+            .params(id, conversation, promptTokens, completionTokens, Timestamp.from(Instant.now()))
+            .update();
         return id;
     }
 
+    public Optional<Waiting> find(String id) {
+        return this.jdbc.sql("""
+                SELECT id, conversation, status, prompt_tokens, completion_tokens, outcome
+                FROM asst_decision WHERE id = ?""").param(id).query(Waiting.class).optional();
+    }
+
+    /** The id of the proposal of this conversation that has not been settled yet, if there is one. */
+    public Optional<String> openIn(String conversation) {
+        return this.jdbc.sql("""
+                SELECT id FROM asst_decision
+                WHERE conversation = ? AND status IN ('WAITING', 'RUNNING')
+                ORDER BY created_at""").param(conversation).query(String.class).list().stream().findFirst();
+    }
+
     /**
-     * Carries out a decision once. The first request for an id runs the work. Every later request
-     * for the same id, and any that arrives while the first is still running, waits for that
-     * outcome and runs nothing. If the work throws, nothing is kept and the id can be tried again.
-     * Whatever happens, the promise is settled, so that nobody is left waiting on it.
+     * Tries to become the one request that carries this decision out. The database changes the
+     * row for exactly one caller, however many arrive together and on however many instances.
      *
-     * @return empty when the id was never issued
+     * @param allow what the adviser decided; it is written down with the claim
+     * @return true for that one caller; false for everybody else, and for an id that does not exist
      */
-    @SuppressWarnings("unchecked") // an id is always decided with the same kind of outcome
-    public <T> Optional<T> decideOnce(String id, Function<Parked, T> work) {
-        var mine = new CompletableFuture<Optional<Object>>();
-        // The promise goes in before the conversation is looked at, so nobody can slip in between.
-        CompletableFuture<Optional<Object>> earlier = this.outcomes.putIfAbsent(id, mine);
-        if (earlier != null) {
-            return (Optional<T>) earlier.join();
-        }
-        try {
-            Parked conversation = this.parked.get(id);
-            if (conversation == null) {
-                this.outcomes.remove(id, mine);
-                mine.complete(Optional.empty());
-                return Optional.empty();
-            }
-            T outcome = work.apply(conversation);
-            mine.complete(Optional.of(outcome));
-            this.parked.remove(id);
-            return Optional.of(outcome);
-        }
-        catch (Throwable failed) {
-            this.outcomes.remove(id, mine);
-            mine.completeExceptionally(failed);
-            throw failed;
-        }
+    public boolean claim(String id, boolean allow) {
+        return this.jdbc.sql("""
+                UPDATE asst_decision SET status = 'RUNNING', allowed = ?, claimed_at = ?
+                WHERE id = ? AND status = 'WAITING'""")
+            .params(allow, Timestamp.from(Instant.now()), id)
+            .update() == 1;
+    }
+
+    /** Stores the answer that was given, so that every later request for the id gets the same one. */
+    public void done(String id, String outcome) {
+        this.jdbc.sql("UPDATE asst_decision SET status = 'DONE', outcome = ? WHERE id = ? AND status = 'RUNNING'").params(outcome, id).update();
+    }
+
+    /** The work broke off. Whether the tool ran is not known, so this is never retried by itself. */
+    public void failed(String id) {
+        this.jdbc.sql("UPDATE asst_decision SET status = 'FAILED' WHERE id = ? AND status = 'RUNNING'")
+            .param(id)
+            .update();
     }
 }

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import java.util.List;
 import java.util.concurrent.Executors;
 
 import mobile.nimbus.assistant.BillingClient;
@@ -155,10 +156,13 @@ class AssistReplayTest {
         String id = ask(REMARK).awaitingDecision();
 
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            var one = executor.submit(() -> this.assist.decide(id, new Decision(true)).getBody());
-            var two = executor.submit(() -> this.assist.decide(id, new Decision(true)).getBody());
-            assertThat(one.get()).isEqualTo(two.get());
+            var one = executor.submit(() -> this.assist.decide(id, new Decision(true)));
+            var two = executor.submit(() -> this.assist.decide(id, new Decision(true)));
+            // One of them carries it out. The other is told to ask again, or gets the same answer.
+            assertThat(List.of(one.get().getStatusCode().value(), two.get().getStatusCode().value())).contains(200)
+                .isSubsetOf(200, 409);
         }
+        assertThat(this.assist.decide(id, new Decision(true)).getBody().answer()).contains("has been paid");
         verify(this.billing, times(1)).recordPayment(90311);
     }
 
