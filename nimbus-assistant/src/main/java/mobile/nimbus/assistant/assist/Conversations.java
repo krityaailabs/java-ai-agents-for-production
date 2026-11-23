@@ -5,11 +5,14 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.session.CreateSessionRequest;
 import org.springframework.ai.session.Session;
 import org.springframework.ai.session.SessionAttributes;
 import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.compaction.ChatModelSummarizer;
 import org.springframework.ai.session.compaction.CompactionResult;
+import org.springframework.ai.session.compaction.CompactionStrategy;
 import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,9 +34,26 @@ public class Conversations {
 
     private final int keepTurns;
 
-    public Conversations(SessionService sessions, @Value("${nimbus.assist.memory.keep-turns:0}") int keepTurns) {
+    private final CompactionStrategy strategy;
+
+    public Conversations(SessionService sessions, ChatModel chatModel,
+            @Value("${nimbus.assist.memory.keep-turns:0}") int keepTurns,
+            @Value("${nimbus.assist.memory.summarise:false}") boolean summarise,
+            @Value("${nimbus.assist.memory.summary-instructions:}") String summaryInstructions) {
         this.sessions = sessions;
         this.keepTurns = keepTurns;
+        var window = WindowCompactionStrategy.builder().lastTurns(Math.max(keepTurns, 1));
+        if (summarise) {
+            // The turns that leave the window are not simply dropped. A model call writes a summary
+            // of them, and the summary is sent in their place from then on.
+            var summariser = ChatModelSummarizer.builder(chatModel);
+            if (!summaryInstructions.isBlank()) {
+                // Without this the framework's own general instructions are used.
+                summariser.systemPrompt(summaryInstructions);
+            }
+            window.summarizer(summariser.build());
+        }
+        this.strategy = window.build();
     }
 
     /**
@@ -63,18 +83,20 @@ public class Conversations {
 
     /**
      * Called when a question has been answered. If the conversation has grown past the limit,
-     * only its newest turns stay in what the model is sent. A turn is one question with everything
-     * that answered it. Nothing is deleted: the older rows stay in the database.
+     * only its newest turns stay in what the model is sent, with a summary of the older ones if
+     * summarising is on. A turn is one question with everything that answered it. Nothing is
+     * deleted: the older rows stay in the database.
      */
     public void turnEnded(String id) {
         if (this.keepTurns <= 0) {
             return;
         }
-        CompactionResult result = this.sessions.compact(id, new TurnCountTrigger(this.keepTurns),
-                WindowCompactionStrategy.builder().lastTurns(this.keepTurns).build());
+        CompactionResult result = this.sessions.compact(id, new TurnCountTrigger(this.keepTurns), this.strategy);
         if (!result.isUnchanged()) {
             log.info("MEMORY {} messages left the model's view, about {} tokens", result.coveredEventCount(),
                     result.tokensEstimatedSaved());
+            result.summary().forEach(message -> log.info("MEMORY summary {}: {}", message.getMessageType(),
+                    message.getText()));
         }
     }
 

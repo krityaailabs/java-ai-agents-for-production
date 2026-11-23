@@ -70,6 +70,14 @@ public class AssistController {
             You cannot look up any other customer. Answer only from tool results. \
             Amounts are in Indian rupees. Reply in at most three sentences.""";
 
+    /** Added to the system text only when older turns are replaced by a summary. */
+    static final String ABOUT_SUMMARIES = """
+             Older parts of this conversation may have been replaced by a summary. \
+            What the summary reports the customer as saying was said in this conversation, \
+            and you may repeat it as the customer's statement.""";
+
+    private final String system;
+
     private final ChatModel chatModel;
 
     private final ToolCallingManager toolCalls;
@@ -85,8 +93,11 @@ public class AssistController {
     public AssistController(ChatModel chatModel, ToolCallingManager toolCalls, PendingDecisions pending,
             Conversations conversations, BillingTools tools, LeanBillingTools leanTools, PaymentTools payments,
             @Value("${nimbus.assist.lean-tools:false}") boolean lean,
+            @Value("${nimbus.assist.memory.summarise:false}") boolean summarise,
+            @Value("${nimbus.assist.memory.explain-summaries:true}") boolean explainSummaries,
             @Value("${spring.ai.openai.responses.model}") String model) {
         this.chatModel = chatModel;
+        this.system = summarise && explainSummaries ? SYSTEM + ABOUT_SUMMARIES : SYSTEM;
         this.model = model;
         this.toolCalls = toolCalls;
         this.pending = pending;
@@ -118,7 +129,7 @@ public class AssistController {
             .build();
         // The model remembers nothing. Everything said in this conversation so far is sent again.
         var messages = new ArrayList<Message>();
-        messages.add(new SystemMessage(SYSTEM));
+        messages.add(new SystemMessage(this.system));
         messages.addAll(this.conversations.messages(conversation));
         return ResponseEntity.ok(carryOn(conversation, new Prompt(messages, options), 0, 0));
     }
