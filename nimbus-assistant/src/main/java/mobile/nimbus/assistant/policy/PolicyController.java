@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import mobile.nimbus.assistant.policy.Chunker.Chunk;
+import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,10 +26,13 @@ public class PolicyController {
 
     private final Path folder;
 
+    private final PolicyIndex index;
+
     private final PolicyAnswers answers;
 
-    public PolicyController(@Value("${nimbus.policies.dir}") String folder, PolicyAnswers answers) {
+    public PolicyController(@Value("${nimbus.policies.dir}") String folder, PolicyIndex index, PolicyAnswers answers) {
         this.folder = Path.of(folder);
+        this.index = index;
         this.answers = answers;
     }
 
@@ -53,6 +57,23 @@ public class PolicyController {
     @PostMapping("/policy/ask")
     public PolicyAnswers.Answer ask(@RequestBody Question question) {
         return this.answers.answer(checked(question));
+    }
+
+    /** Stores every policy document, piece by piece. Run once, and again whenever a document changes. */
+    @PostMapping(path = "/internal/policy/ingest", produces = TEXT)
+    public String ingest() {
+        return "stored " + this.index.ingest() + " pieces\n";
+    }
+
+    /** The pieces closest to a question, with their scores. No answer is written: this is the search alone. */
+    @GetMapping(path = "/internal/policy/search", produces = TEXT)
+    public String search(@RequestParam String q, @RequestParam(defaultValue = "4") int k) {
+        List<Hit> hits = this.index.search(q, k);
+        var text = new StringBuilder();
+        for (Hit hit : hits) {
+            text.append("%.4f  %-22s %s%n".formatted(hit.score(), hit.document(), hit.section()));
+        }
+        return text.toString();
     }
 
     /**
