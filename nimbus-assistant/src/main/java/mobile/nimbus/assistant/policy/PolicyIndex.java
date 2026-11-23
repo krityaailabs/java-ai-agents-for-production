@@ -147,8 +147,8 @@ public class PolicyIndex {
     }
 
     /** The pieces that fit the question best, best first. A piece found by meaning must reach the configured score. */
-    public List<Hit> search(String question, int howMany, How how) {
-        return search(question, howMany, how, this.minScore);
+    public List<Hit> search(String question, int howMany, How how, Reader reader) {
+        return search(question, howMany, how, reader, this.minScore);
     }
 
     /**
@@ -156,28 +156,40 @@ public class PolicyIndex {
      * always finds something, however far away. A search by words finds nothing if no word fits,
      * so it needs no such limit
      */
-    public List<Hit> search(String question, int howMany, How how, double lowest) {
+    public List<Hit> search(String question, int howMany, How how, Reader reader, double lowest) {
         return switch (how) {
-            case VECTOR -> byMeaning(question, howMany, lowest);
-            case KEYWORD -> byWords(question, howMany);
+            case VECTOR -> byMeaning(question, howMany, reader, lowest);
+            case KEYWORD -> byWords(question, howMany, reader);
             // Each list is much longer than what is asked for. A piece that is first by words and
             // twelfth by meaning has to be in both lists to get the points of both.
-            case HYBRID -> Fusion.reciprocalRank(List.of(byMeaning(question, Math.max(howMany, this.candidates), lowest),
-                    byWords(question, Math.max(howMany, this.candidates))), howMany, this.rankConstant);
+            case HYBRID -> Fusion.reciprocalRank(
+                    List.of(byMeaning(question, Math.max(howMany, this.candidates), reader, lowest),
+                            byWords(question, Math.max(howMany, this.candidates), reader)),
+                    howMany, this.rankConstant);
         };
     }
 
-    private List<Hit> byMeaning(String question, int howMany, double lowest) {
-        var request = SearchRequest.builder().query(question).topK(howMany).similarityThreshold(lowest).build();
+    /*
+     * What the reader may see is part of the search itself, in both kinds of search. Filtering the
+     * list afterwards would be simpler and wrong twice: a forbidden piece would take the place of
+     * an allowed one, and one forgotten filter in one new method would show everything.
+     */
+    private List<Hit> byMeaning(String question, int howMany, Reader reader, double lowest) {
+        var request = SearchRequest.builder()
+            .query(question)
+            .topK(howMany)
+            .similarityThreshold(lowest)
+            .filterExpression(new FilterExpressionBuilder().in("audience", reader.mayRead().toArray()).build())
+            .build();
         return this.store.similaritySearch(request).stream().map(PolicyIndex::hit).toList();
     }
 
-    private List<Hit> byWords(String question, int howMany) {
+    private List<Hit> byWords(String question, int howMany, Reader reader) {
         KeywordSearch search = this.keywords.getIfAvailable();
         if (search == null) {
             throw new IllegalStateException("the search by words needs the PostgreSQL store (nimbus.policies.store=pgvector)");
         }
-        return search.search(question, howMany);
+        return search.search(question, howMany, reader);
     }
 
     private static Hit hit(Document piece) {

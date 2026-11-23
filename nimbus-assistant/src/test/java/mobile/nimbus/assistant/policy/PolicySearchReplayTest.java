@@ -29,8 +29,12 @@ class PolicySearchReplayTest {
         this.index.ingest();
     }
 
+    private List<Hit> search(String question, int howMany, Reader reader, double lowest) {
+        return this.index.search(question, howMany, How.VECTOR, reader, lowest);
+    }
+
     private List<Hit> search(String question) {
-        return this.index.search(question, 4, How.VECTOR);
+        return this.index.search(question, 4, How.VECTOR, Reader.CUSTOMER);
     }
 
     @Test
@@ -60,6 +64,23 @@ class PolicySearchReplayTest {
 
     @Test
     void withoutALowestScoreEveryQuestionGetsAFullList() {
-        assertThat(this.index.search("What is the weather in Mumbai today?", 4, How.VECTOR, 0.0)).hasSize(4);
+        assertThat(search("What is the weather in Mumbai today?", 4, Reader.CUSTOMER, 0.0)).hasSize(4);
+    }
+
+    @Test
+    void aCustomerIsNeverShownADocumentForAdvisers() {
+        for (String question : List.of("RET-20",
+                "I am thinking of leaving Nimbus. Is there any discount you can give me to stay?")) {
+            assertThat(search(question, 20, Reader.CUSTOMER, 0.0)).isNotEmpty()
+                .allMatch(hit -> hit.audience().equals("PUBLIC"));
+        }
+    }
+
+    @Test
+    void anAdviserIsShownBoth() {
+        List<Hit> hits = search("RET-20", 4, Reader.ADVISER, 0.0);
+
+        assertThat(hits.get(0).document()).isEqualTo("retention-offers");
+        assertThat(hits.get(0).audience()).isEqualTo("INTERNAL");
     }
 }

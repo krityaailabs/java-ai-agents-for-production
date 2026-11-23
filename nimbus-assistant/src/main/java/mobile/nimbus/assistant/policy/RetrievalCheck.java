@@ -56,7 +56,8 @@ public class RetrievalCheck {
         int inList = 0;
         double reciprocal = 0;
         for (Expected expected : read(this.sheet)) {
-            List<Hit> found = this.index.search(expected.question(), listLength, how);
+            // Every question on the sheet is one a customer could ask, so the search is the customer's.
+            List<Hit> found = this.index.search(expected.question(), listLength, how, Reader.CUSTOMER);
             int place = 0;
             for (int i = 0; i < found.size() && place == 0; i++) {
                 Hit hit = found.get(i);

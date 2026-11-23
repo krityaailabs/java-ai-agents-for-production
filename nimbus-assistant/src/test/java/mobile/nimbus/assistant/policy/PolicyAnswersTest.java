@@ -26,6 +26,13 @@ class PolicyAnswersTest {
     }
 
     @Test
+    void aPieceForAdvisersIsMarkedAsSuch() {
+        String message = PolicyAnswers.withSources("Any offers?", HITS);
+
+        assertThat(message).contains("version 2026-05, for advisers only\n").doesNotContain("2026-01, for advisers only");
+    }
+
+    @Test
     void aSourceCountsOnlyIfItIsTheNumberOfAPieceThatWasGiven() {
         var reply = new Reply(true, "The fee is ₹100.", List.of(1, 7, 0, 1));
 

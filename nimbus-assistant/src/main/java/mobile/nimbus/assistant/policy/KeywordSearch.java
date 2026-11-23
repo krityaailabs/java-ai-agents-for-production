@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 public interface KeywordSearch {
 
     /** The pieces that contain words of the question, the best match first. None if no word is found. */
-    List<Hit> search(String question, int howMany);
+    List<Hit> search(String question, int howMany, Reader reader);
 
     /** PostgreSQL's own full-text search. */
     @Component
@@ -41,6 +41,7 @@ public interface KeywordSearch {
                   from %s,
                        to_tsquery('simple', replace(plainto_tsquery('english', ?)::text, '&', '|')) as words
                  where to_tsvector('english', content) @@ words
+                   and metadata ->> 'audience' = any (string_to_array(?, ','))
                  order by score desc, document, section
                  limit ?
                 """.formatted(PolicyStoreConfig.TABLE);
@@ -52,12 +53,12 @@ public interface KeywordSearch {
         }
 
         @Override
-        public List<Hit> search(String question, int howMany) {
+        public List<Hit> search(String question, int howMany, Reader reader) {
             return this.jdbc.query(SQL,
                     (row, n) -> new Hit(row.getString("id"), row.getDouble("score"), row.getString("document"),
                             row.getString("section"), row.getString("title"), row.getString("version"),
                             row.getString("audience"), row.getString("content")),
-                    question, howMany);
+                    question, String.join(",", reader.mayRead()), howMany);
         }
     }
 }

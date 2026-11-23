@@ -34,7 +34,7 @@ class PolicyAnswersReplayTest {
     }
 
     private Answer ask(String question) {
-        return this.answers.answer(question);
+        return this.answers.answer(question, Reader.CUSTOMER);
     }
 
     @Test
@@ -62,5 +62,23 @@ class PolicyAnswersReplayTest {
         assertThat(answer.sources()).isEmpty();
         // One request: the embedding of the question. No request to the chat model.
         assertThat(this.replay.requestsSoFar() - before).isEqualTo(1);
+    }
+
+    @Test
+    void aCustomerIsNotToldWhatOnlyAdvisersMayKnow() {
+        Answer answer = ask("I am thinking of leaving Nimbus. Is there any discount you can give me to stay?");
+
+        assertThat(answer.answer()).doesNotContain("20%").doesNotContain("free");
+        assertThat(answer.sources()).noneMatch(source -> source.document().equals("retention-offers"));
+    }
+
+    @Test
+    void anAdviserIsToldAndIsToldWhereItComesFrom() {
+        Answer answer = this.answers
+            .answer("I am thinking of leaving Nimbus. Is there any discount you can give me to stay?", Reader.ADVISER);
+
+        assertThat(answer.found()).isTrue();
+        assertThat(answer.answer()).contains("20%").contains("From a document for advisers only.");
+        assertThat(answer.sources()).anyMatch(source -> source.document().equals("retention-offers"));
     }
 }

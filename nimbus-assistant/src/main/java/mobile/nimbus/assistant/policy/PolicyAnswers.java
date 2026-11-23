@@ -43,9 +43,15 @@ public class PolicyAnswers {
 
     static final String NOT_FOUND = "I cannot find that in our policy documents. An adviser can help you with it.";
 
+    private static final String FOR_CUSTOMERS = "You answer customers' questions about our plans, fees and rules.";
+
+    private static final String FOR_ADVISERS = "You answer questions of our call-centre advisers about our plans, "
+            + "fees and rules. Write to the adviser, about the customer. Some sources are written for advisers only. "
+            + "If your answer uses one of those, end it with the sentence: From a document for advisers only.";
+
     private static final String SYSTEM = """
             You are the assistant of Nimbus Mobile, a mobile network operator in India. \
-            You answer customers' questions about our plans, fees and rules. \
+            %s \
             Answer only from the numbered sources in the message, which are extracts from our policy documents. \
             If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. \
             Name the numbers of the sources that your answer was taken from. \
@@ -61,20 +67,21 @@ public class PolicyAnswers {
 
     public PolicyAnswers(ChatClient.Builder builder, PolicyIndex index, @Value("${nimbus.policies.search}") String how,
             @Value("${nimbus.policies.pieces}") int pieces) {
-        this.chatClient = builder.defaultSystem(SYSTEM).build();
+        this.chatClient = builder.build();
         this.index = index;
         this.how = How.valueOf(how.toUpperCase(Locale.ROOT));
         this.pieces = pieces;
     }
 
-    public Answer answer(String question) {
-        List<Hit> hits = this.index.search(question, this.pieces, this.how);
+    public Answer answer(String question, Reader reader) {
+        List<Hit> hits = this.index.search(question, this.pieces, this.how, reader);
         if (hits.isEmpty()) {
             // Nothing in the documents is near the question. The model is not asked at all.
             log.info("POLICY no piece found for the question; the model was not called");
             return new Answer(NOT_FOUND, false, List.of());
         }
         Reply reply = this.chatClient.prompt()
+            .system(SYSTEM.formatted(reader == Reader.ADVISER ? FOR_ADVISERS : FOR_CUSTOMERS))
             .user(withSources(question, hits))
             .call()
             .entity(Reply.class, spec -> spec.useProviderStructuredOutput());
@@ -99,7 +106,9 @@ public class PolicyAnswers {
         for (int i = 0; i < hits.size(); i++) {
             Hit hit = hits.get(i);
             text.append("\n[").append(i + 1).append("] from the document \"").append(hit.title())
-                .append("\", version ").append(hit.version()).append("\n").append(hit.text()).append("\n");
+                .append("\", version ").append(hit.version())
+                .append("INTERNAL".equals(hit.audience()) ? ", for advisers only" : "").append("\n")
+                .append(hit.text()).append("\n");
         }
         return text.append("\nQuestion: ").append(question).toString();
     }

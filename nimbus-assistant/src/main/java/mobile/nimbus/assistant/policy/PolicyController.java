@@ -59,10 +59,19 @@ public class PolicyController {
         return question.question();
     }
 
-    /** The customer channel: a question about plans, fees and rules. */
+    /** The customer channel: a question about plans, fees and rules. It is answered from the public documents. */
     @PostMapping("/policy/ask")
     public PolicyAnswers.Answer ask(@RequestBody Question question) {
-        return this.answers.answer(checked(question));
+        return this.answers.answer(checked(question), Reader.CUSTOMER);
+    }
+
+    /**
+     * The same for an adviser, who may also be answered from the documents for advisers. Like
+     * every path under /internal, it must be reachable from the adviser desktop only.
+     */
+    @PostMapping("/internal/policy/ask")
+    public PolicyAnswers.Answer askAsAdviser(@RequestBody Question question) {
+        return this.answers.answer(checked(question), Reader.ADVISER);
     }
 
     /** Stores every policy document, piece by piece. Run once, and again whenever a document changes. */
@@ -77,12 +86,15 @@ public class PolicyController {
      *
      * @param how "vector" for the search by meaning, "keyword" for the search by words, "hybrid" for both
      * @param min the lowest score a piece found by meaning may have; left out, the configured one is used
+     * @param reader "customer" or "adviser": whose search this is
      */
     @GetMapping(path = "/internal/policy/search", produces = TEXT)
     public String search(@RequestParam String q, @RequestParam(defaultValue = "4") int k,
-            @RequestParam(defaultValue = "vector") String how, @RequestParam(required = false) Double min) {
+            @RequestParam(defaultValue = "vector") String how, @RequestParam(required = false) Double min,
+            @RequestParam(defaultValue = "customer") String reader) {
         How kind = How.valueOf(how.toUpperCase(Locale.ROOT));
-        List<Hit> hits = min == null ? this.index.search(q, k, kind) : this.index.search(q, k, kind, min);
+        Reader who = Reader.valueOf(reader.toUpperCase(Locale.ROOT));
+        List<Hit> hits = min == null ? this.index.search(q, k, kind, who) : this.index.search(q, k, kind, who, min);
         var text = new StringBuilder();
         for (Hit hit : hits) {
             text.append("%.4f  %-22s %s%n".formatted(hit.score(), hit.document(), hit.section()));
