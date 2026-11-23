@@ -30,6 +30,18 @@ final class RequestKey {
         }
     }
 
+    /** The key of a body that is not valid JSON: its exact text. */
+    static String ofText(String path, String text) {
+        try {
+            var digest = MessageDigest.getInstance("SHA-256");
+            digest.update((path + "\n" + text).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest.digest()).substring(0, 16);
+        }
+        catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
     static String canonical(JsonNode node) {
         var out = new StringBuilder();
         write(node, out);
