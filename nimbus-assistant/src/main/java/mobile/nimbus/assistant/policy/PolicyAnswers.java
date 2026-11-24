@@ -49,14 +49,6 @@ public class PolicyAnswers {
             + "fees and rules. Write to the adviser, about the customer. Some sources are written for advisers only. "
             + "If your answer uses one of those, end it with the sentence: From a document for advisers only.";
 
-    private static final String SYSTEM = """
-            You are the assistant of Nimbus Mobile, a mobile network operator in India. \
-            %s \
-            Answer only from the numbered sources in the message, which are extracts from our policy documents. \
-            If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. \
-            Name the numbers of the sources that your answer was taken from. \
-            Amounts are in Indian rupees. Reply in at most three sentences.""";
-
     private final ChatClient chatClient;
 
     private final PolicyIndex index;
@@ -65,15 +57,25 @@ public class PolicyAnswers {
 
     private final int pieces;
 
-    public PolicyAnswers(ChatClient.Builder builder, PolicyIndex index, @Value("${nimbus.policies.search}") String how,
-            @Value("${nimbus.policies.pieces}") int pieces) {
+    private final PromptFiles prompts;
+
+    private final String prompt;
+
+    public PolicyAnswers(ChatClient.Builder builder, PolicyIndex index, PromptFiles prompts,
+            @Value("${nimbus.policies.search}") String how, @Value("${nimbus.policies.pieces}") int pieces,
+            @Value("${nimbus.policies.prompt}") String prompt) {
         this.chatClient = builder.build();
         this.index = index;
+        this.prompts = prompts;
         this.how = How.valueOf(how.toUpperCase(Locale.ROOT));
         this.pieces = pieces;
+        this.prompt = prompt;
+        // A version that does not exist stops the start, not the first customer.
+        prompts.text("policy-" + prompt);
     }
 
     public Answer answer(String question, Reader reader) {
+        String prompt = this.prompt;
         List<Hit> hits = this.index.search(question, this.pieces, this.how, reader);
         if (hits.isEmpty()) {
             // Nothing in the documents is near the question. The model is not asked at all.
@@ -81,7 +83,7 @@ public class PolicyAnswers {
             return new Answer(NOT_FOUND, false, List.of());
         }
         Reply reply = this.chatClient.prompt()
-            .system(SYSTEM.formatted(reader == Reader.ADVISER ? FOR_ADVISERS : FOR_CUSTOMERS))
+            .system(this.prompts.text("policy-" + prompt).replace("{reader}", reader == Reader.ADVISER ? FOR_ADVISERS : FOR_CUSTOMERS))
             .user(withSources(question, hits))
             .call()
             .entity(Reply.class, spec -> spec.useProviderStructuredOutput());
