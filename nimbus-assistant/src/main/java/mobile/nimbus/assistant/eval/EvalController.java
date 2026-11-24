@@ -1,0 +1,83 @@
+package mobile.nimbus.assistant.eval;
+
+import mobile.nimbus.assistant.eval.Checks.Finding;
+import mobile.nimbus.assistant.eval.EvalRun.Attempt;
+import mobile.nimbus.assistant.eval.EvalRun.Line;
+import mobile.nimbus.assistant.eval.EvalRun.Report;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+/** The evaluation, for a person at a terminal. */
+@RestController
+public class EvalController {
+
+    private static final String TEXT = "text/plain;charset=UTF-8";
+
+    private final EvalRun run;
+
+    public EvalController(EvalRun run) {
+        this.run = run;
+    }
+
+    /**
+     * Runs every case against one version of the instructions.
+     *
+     * @param show "all" for every case, "failed" for the cases with a failed check only
+     */
+    @GetMapping(path = "/internal/eval/run", produces = TEXT)
+    public String run(@RequestParam(defaultValue = "v1") String prompt,
+            @RequestParam(defaultValue = "failed") String show) {
+        return text(this.run.run(prompt), "all".equals(show));
+    }
+
+    /** One case, with the answer in full. */
+    @GetMapping(path = "/internal/eval/case", produces = TEXT)
+    public String one(@RequestParam String id, @RequestParam(defaultValue = "v1") String prompt) {
+        EvalCase one = this.run.cases().stream().filter(c -> c.id().equals(id)).findFirst()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no case called " + id));
+        Line line = this.run.run(one, prompt);
+        var text = new StringBuilder("%s, %s: %s%n".formatted(one.id(), one.reader().name().toLowerCase(), one.question()));
+        for (Attempt attempt : line.attempts()) {
+            text.append("%ntake %d: %s%n  %s%n".formatted(attempt.take(), attempt.passed() ? "pass" : "FAIL",
+                    attempt.answer().answer()));
+            for (Finding finding : attempt.findings()) {
+                if (!finding.passed()) {
+                    text.append("  %s: %s%n".formatted(finding.check(), finding.detail()));
+                }
+            }
+        }
+        return text.toString();
+    }
+
+    static String text(Report report, boolean all) {
+        var text = new StringBuilder("%-22s".formatted("case"));
+        Checks.NAMES.forEach(name -> text.append("%-10s".formatted(name)));
+        text.append(report.takes() > 1 ? "passes\n" : "\n");
+        var details = new StringBuilder();
+        for (Line line : report.lines()) {
+            if (all || !line.passed()) {
+                text.append("%-22s".formatted(line.one().id()));
+                for (String name : Checks.NAMES) {
+                    long failed = line.attempts().stream().filter(attempt -> !attempt.passed(name)).count();
+                    text.append("%-10s".formatted(failed == 0 ? "ok" : report.takes() > 1 ? "FAIL x" + failed : "FAIL"));
+                }
+                text.append(report.takes() > 1 ? "%d of %d%n".formatted(line.passes(), report.takes()) : "\n");
+            }
+            for (Attempt attempt : line.attempts()) {
+                for (Finding finding : attempt.findings()) {
+                    if (!finding.passed()) {
+                        details.append("%s%s, %s: %s%n".formatted(line.one().id(),
+                                report.takes() > 1 ? " take " + attempt.take() : "", finding.check(), finding.detail()));
+                    }
+                }
+            }
+        }
+        text.append("%ninstructions %s, %d cases, %d %s each: %d passed, %d failed%n".formatted(report.prompt(),
+                report.lines().size(), report.takes(), report.takes() == 1 ? "take" : "takes", report.passed(),
+                report.lines().size() - report.passed()));
+        return text.append(details.isEmpty() ? "" : "\n" + details).toString();
+    }
+}

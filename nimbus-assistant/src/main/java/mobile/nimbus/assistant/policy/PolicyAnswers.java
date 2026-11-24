@@ -75,8 +75,19 @@ public class PolicyAnswers {
     }
 
     public Answer answer(String question, Reader reader) {
-        String prompt = this.prompt;
-        List<Hit> hits = this.index.search(question, this.pieces, this.how, reader);
+        return answer(question, pieces(question, reader), reader, this.prompt);
+    }
+
+    /** The pieces the model would be given for this question and this reader. */
+    public List<Hit> pieces(String question, Reader reader) {
+        return this.index.search(question, this.pieces, this.how, reader);
+    }
+
+    /**
+     * The answer from pieces that have been searched already, with a chosen version of the
+     * instructions. An evaluation calls this, to compare versions on the same pieces.
+     */
+    public Answer answer(String question, List<Hit> hits, Reader reader, String prompt) {
         if (hits.isEmpty()) {
             // Nothing in the documents is near the question. The model is not asked at all.
             log.info("POLICY no piece found for the question; the model was not called");
