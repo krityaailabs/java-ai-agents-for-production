@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** The evaluation, for a person at a terminal. */
+/** The evaluation, for a person at a terminal. The same runs are JUnit tests. */
 @RestController
 public class EvalController {
 
