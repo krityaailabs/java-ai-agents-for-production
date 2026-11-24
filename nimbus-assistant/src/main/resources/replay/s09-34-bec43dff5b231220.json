@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Fair use\", version 2026-01\nFair use: Calls\n\nUnlimited calls means up to 3,000 minutes in a billing month. Above that, calls are charged at ₹0.50 a minute. Calls to premium rate numbers are never included in a plan.\n\n[2] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4421\n\nCode 4421 is calls above the fair use limit of a plan with unlimited calls.\n\n[3] from the document \"Fair use\", version 2026-01\nFair use: Commercial use\n\nA plan must not be used for call centres, automatic dialling or the resale of calls. Nimbus Mobile can move such a number to a business tariff after giving 14 days of notice.\n\n[4] from the document \"International roaming packs\", version 2026-04\nInternational roaming packs: ROAM-30\n\nROAM-30 costs ₹1,499 and is valid for 30 days from the moment it is activated. It includes 20 GB of data and 500 minutes of calls in 62 countries.\n\nQuestion: How much is a call from India to the United Kingdom?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1532,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795479504,
+      "created_at" : 1795479503,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_07ca4ba3ea5f5da8016b04d7cf428887d0afa3993114d08b2f",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBNfQ6X8XYLsgQMs2NdbK4gGyMeRYg4m5ufOeJKIZc3USuNeaZxN86-bOdIm65X7jshUCxhff4x0YlNAQJHOyAQ2rFFniZNJXiQstTu_OYFegqUDSI_bLPR5p-bunlI1vau0akSJO0_pk8pcLim3nYknU8JuRAyztk9DsXWwGmurni13ivOEg35uhkJm7SpQgVtBJjY8iQrcvE0tyA_raO1AZMcChbUX7775qTp6faKj8EfHds-igbDbEJXJvkp6TPwxjoqT7IMLakPanqE6s76IjEL0xMYm8VEG-mLJP7pjBmi5avJncMSL5V_v-eiSjAusZhyS8SyTqUpk9FsT4I9rUs2WIR0tgKYytRaCcb9Newe2d6mBf-JxPe0BtWLsIUWpWM_69u0T9UenL14QekERTeyWevcIFPmN8tK4gxfnfJn5imbspPI6gTDwfBSsYTTnA4JE7jhISSjtkAZSLJfLm4WcslB7nTKPgBTWSj1evp7TJj7ghCunw8sv-ethVQK4O0W2zrUzNJI2s-cuRxs7X4bUUZydH-CZjFFHdpZ7Y1IeppcIUTe3RL6akQb2Cyq9mhSnxKOO1dqMJp0KK3EP2o0ZnkqvgOH8T70oeZomarhMzK-ThdYEVcqO1wu9wF475p4RjQSuHyhfE8Nmx4_wChpNTg0yYVutTzuqO-vFm021-piv_LLLA6YKrpQ7U9jEUvbdOTQIrCNcvrCtpUFtIlmmEx10Aa0dwFwN5I6rQqQcJaHVRtCYfSWAHGd1t2VS7kMnPTbSWbCLPo6a2f8Xj-IOgwfVZs5E2AA990F3lmGl_1CfoP6gaUBG64z45O44NebOclqO-3u8ftlG-KYRiCZqAb34v53f1SCtHJEjDgRTnYf5JMNYklF92anIKs8CtnJogPJNxT73tirYTmAHcDoyXwQF8MEzPqsMH1j85VsOQFlSTt2o-DUKRj49fCrfQ67AiYem2RQAvEanLDrMbEPJ4HHNYSAMzE6ijFrngScSk0JOkJCUltSGGGAgN2bsmHqKmiQvYnJ5cU0irGN9FpvUn07EbbuOnxmokn3cJiQcT90DkjJwA1U4tM-i4qYr9Wtjq3PeZPFIY8U6r1-g6dNRaZB3M68CKBVEktRXh4YPjweby22NMP-rS711_MJvnQzhyKJZFFSzk63yjsMYijATrS7BwwKwCFx3Z_BPiXdqOCViIWky0Syh-5MLSZtPOpW_-XCI5sSsearJ1CKtA-G3FE2ktkNSQZeJftQ0AU9zvOPtruPV9j-zxBt7-COQwMycGCW_N5gGWn61wjvXHPYJ_Uy-7b7IdG1jc0CwLE6ggn5ep_NKFNHm37dCnuHLQLEu92nB8YT1IV7dMUhTmI7v6vtRECk9qSZhbJIgc37dvucGHCcMvGUDqJz1ibIadQ4mauKAU1IXPZCpjTfS-dIpWjqXCtrS2nMDTzTlf7ceNvaiizR_CuwaDoTsJ9O_LXon1vFPpmlk4I9dMl3_Z9UO0r01CN_ZzahuGLfmx5S6833uvJPypyeIJuIcyHVPI37K5HBifVFpW5ztSK3rIgkia4btfIghkJ38E_olOZI-3HGJe8uL3TpyKZ0N6iQ5nv8myrG-NPxtkSjy6XnE1Qk68grYwpNLbSOZtwHJ4QYp76lDI1za1wquLS_WiDF0AsL0OTbqeXet43Dbj_ETogznHXwZtBrgigRex1nahjxmpp326RN9UsTufllOdPsIQqMdtfT_rpUiNPfC_6rilH8uRAtCNhJO1C4vRhc1Oy0o9yVmyWlc6AGMytqKpk70JuAoB6bGBzCkJzJyp9hbxOXw7m-49EmmUjUKIjXtiLl_zcXwPiGZ4hYgIk7STftrNgFNgP7keaWjwgHhUOoAmLhHd7b5n_L-cxZBEW3dcqC9sX-TL3FQ9dVAVS6UZETqCynGz8zLsvQ5H0QhvL7N_-pfdchyLhn5kGnwMSDxLt84=",
+        "id" : "rs_07ca4ba3ea5f5da8016b04d7d03bbc87d0921106132a827e8b",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"\",\"found\":false,\"sources\":[]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_07ca4ba3ea5f5da8016b04d7d073a487d0baf52f1d6045034c",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 453,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 48,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 28
+        },
+        "total_tokens" : 501
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

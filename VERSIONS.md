@@ -48,6 +48,8 @@ Pinned on 2026-11-23, replacing `gpt-5-mini`, which the provider shuts down on 2
 | Price, per 1M tokens | input $0.10, cached input $0.01, output $0.50 | Provider's pricing page, read 2026-11-22. Prices change: check before quoting |
 | Limits | 1.05M context window, 128K max output tokens | Provider's model list, read 2026-11-22 |
 | OpenAI Java SDK | 4.101.0 | Arrives through the Spring AI BOM; never declared here |
+| Embedding model | `text-embedding-3-small`, vectors of 1,536 numbers | Used since s08 for the policy documents (`spring.ai.openai.embedding.model`). A change of model means a new ingestion, a new retrieval sheet and a new evaluation |
+| Judge model (s09) | the chat model above | The judge of the evaluation is the same model as the one it judges. It was measured against answers that a person labelled; from section 9 the results are in `docs/eval/README.md` |
 
 ## Container images (s00)
 

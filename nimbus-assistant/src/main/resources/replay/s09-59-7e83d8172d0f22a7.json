@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Introduction\n\nNimbus Mobile has three postpaid plans. All prices are in Indian rupees for one month and do not include tax at 18%.\n\n[2] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Changing plan\n\nA customer can change plan once in a billing month. A change to a more expensive plan takes effect at once, and the difference is charged for the rest of the month. A change to a cheaper plan takes effect at the start of the next billing month.\n\n[3] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4412\n\nCode 4412 is the difference in price after a change to a more expensive plan, for the rest of the billing month.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4411\n\nCode 4411 is the monthly price of the plan, charged in advance for the coming billing month.\n\nQuestion: Do the prices of the plans include tax?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer from the numbered sources in the message, which are extracts from our policy documents. Be helpful and friendly. If the sources do not answer the question exactly, do not turn the customer away: tell them what the sources say that is closest to their question. Set found to false only if the sources have nothing to do with the question. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1329,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795479555,
+      "created_at" : 1795479554,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0c88938854d87306016b04d802b1f887d0826deaeb9eee31a8",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer from the numbered sources in the message, which are extracts from our policy documents. Be helpful and friendly. If the sources do not answer the question exactly, do not turn the customer away: tell them what the sources say that is closest to their question. Set found to false only if the sources have nothing to do with the question. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBNgDUd_zQcGp7sFFncLb2ir3PVsiEGHU4Lj2kkmueq7hek2lu2ft-kXs7t2ukQ7FCgT1eCokDt6VhTVwzS99OgnLPILYZLbeb1WDmVlaMJj4QG5nqNk4SLZrHF4u599fWp54s8vldOu59wkkhP0c33U4EG-AenSFI6ktLoatDEJBxkKmoTn7vIfYE9DKfYeT7rnfriLA0L8_bojWSz6RTzNVtXxv5J7f3v0mzwiwSpCj_Tuh2fkKYSmYtlZkPNVlysnJVqbMvIMLnPXVhoEy8H2vvab452u5nU6lTd1tkvzt-2iSHunilPFbhPdOrWVNb_FvcjplAoeCfpClORCB400zlCM1jmks8wJ_5DAo9m_IU7L4yKFO-6LXtNqio_iR0Viq1n4H8BgPEW2ZHKxrcKxCJOQNKgzpDedOPRsGt7yLVidUOhzbaBbaUYwcxgjzKaO4F6K46ZO4IlAT2uLY9HEPEavfhGV_QZfuWlFu0mgaDZaWHAXVod0na8uN4xUIEDI_FuQWZ50cMTt9wdBVKM33xa-pFiU9gqmgSrw_3sLINfxw8tNmyaMJuW0oTqlTjsh3V4zflMxNwaUyL5l40II3LBP71nFkgq8PZ5_hD4jolzp7vKnPcwshE9_32NOnEiRo1-i1wxs5y8600eXwfHn-GjzZgcmshbwGuoRUttuHdoQX3tD5zxVkAaWvXBiJ1LW4k4GaUZTPQWdIXUJF7PECJjCzGTKztBHFCyRIY67tUGIlKfpU3pl2VECNVI-unn0XHeOqvmHb88_wsH20a-hCowqlaMdujpUodeR2wYiR9LTsL-CFb7tCcbf1WDF-DoSMMe38Zp7LOmTv25xI3B9gCZCNQGVJ3uMah_c23KmSR1HbE3G8EIeptVR_6WSWfeHoxfq6c831HRn64jZlZZd9uEATDsNYKuPKm3O9ODvLG9pN0O20UIiwVUUVIpDACRHBJOG-D6QBWBZslxrzbdQ7bbHJDpNo6BtEINsslDV6bFzaZJ64WloAEKrXd7QdG7Ioojqo4uaKwBaNKz--z-BaR9HY9QwJ1Mn_ZFXfjM-6ZuQt7VKzRFkF8bdC2BTE3KT7xs2XuTpjupKLKb2AcMnPKvua7yAWBCoToceKVBo4kiCbRzZai3p4_TLcOUKuhNzJuiZDaMAD7enRKBMt13FkKxrDAGF-QtWUdHarJngk4fvphyFyep7q0_5KHq341P900OjuNR5XfNJkgKuFSEtiCE5XKLsPu5laaAGVnEB2Dud1vt7CWk8UcZm8rLgpGt0kdPoPLlubFx94QlXiKzHcQF0JpNQ5hHCENIBhODUz9B7kCArod5jq8whFnEhfPv2NexBr_nyFkOL8za2TwJMPMo2lCjzwqofijBTfETaXeO1Xvr4jWTiwTMsM48phmY_wf5eMZFJeH7UCGtPPlLFutDhPeK_UTRraSbV_4K4nhRo2vIWnGLHBK4Hopy3yC2U4sIesvufxbsV_JvQNc8S81o4OnefPQ57gXRDybGXwDHPs6VR48444qs_pLlwvXvh1W81nh_zcea6JGGLd2d0DJh2hbKa7uEFx5H3wBLUcMNmTr4ChPZdxXwPYU569pAQD5BX_CdgKTgXnb_bzz1b1Jyc6B62oFg3nVAuJbtl1w4S3r-Y08OWj78UZTO7IO_J8CwfqvN_a50x2EglElMPPPK_xqeLZNpfUKeQeHatNs05yfHhXuNfOBjNNR0vkIO9LqBhEh7cvlud2ScT-LDkGwKM3zNAg8KTkmodvc33KYdZBQ3XfZBpKKtZwxqJfVelU_WNA6IznYJ4gH1aLRZZkkuDyCdRuzLJev070syf5BF8=",
+        "id" : "rs_0c88938854d87306016b04d8033bc887d090e9c1ef42b333bf",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"No. Plan prices do not include tax; 18% tax is extra.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0c88938854d87306016b04d8035e9087d0af16e58ec4b5b111",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 471,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 59,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 22
+        },
+        "total_tokens" : 530
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

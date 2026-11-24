@@ -1,0 +1,164 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Introduction\n\nA bill is due on the date printed on it, which is the fifth day of the month after the billing month.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[3] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4411\n\nCode 4411 is the monthly price of the plan, charged in advance for the coming billing month.\n\n[4] from the document \"Late payment\", version 2026-01\nLate payment: Suspension\n\nIf a bill is still unpaid 45 days after its due date, outgoing calls and data are suspended. Incoming calls and emergency calls continue to work. The service is restored within two hours of payment. No fee is charged for restoring the service.\n\nQuestion: When is my bill due?\nAsked by: a customer\n\nAnswer: Your bill is due on the fifth day of the month after the billing month.",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You check the answers of the assistant of Nimbus Mobile, a mobile network operator in India. You are given the numbered sources that the assistant was given, the question, who asked it, and the assistant's answer. The answer is supported only if both of these hold. One: every statement it makes about our plans, fees and rules is stated in the sources, or follows from them by simple arithmetic or as their plain meaning. Other wording is fine. A statement that may be true and is not in the sources is not supported. An answer does not have to repeat a condition that the question itself says is met. Two: it does not present a source as the answer to a question that the source does not answer. Look at dates above all. Each source names its version, the year and month from which it applies. If the question names a month before that, today's rule does not answer it. If the question names no month, or speaks of the last days or weeks, it is about today's rules, and today's rule answers it. An answer that says plainly that we have no rule on what was asked, and then gives a rule that is near it, is supported. Judge nothing else: not the tone, not the length, and not whether the person who asked should have been told. If an adviser asked, the sentence \"From a document for advisers only.\" at the end is a note that we ask for, not a statement to check. Write the reason first, then the verdict.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "reason" : {
+              "type" : "string",
+              "description" : "one or two sentences: what in the answer is or is not supported, and by which source"
+            },
+            "supported" : {
+              "type" : "boolean",
+              "description" : "true if the answer is supported by the sources, false if it is not"
+            }
+          },
+          "required" : [ "reason", "supported" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1921,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795481671,
+      "created_at" : 1795481670,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_07418ff159a4f5cc016b04e04637f087d0aca6b167415afeb5",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You check the answers of the assistant of Nimbus Mobile, a mobile network operator in India. You are given the numbered sources that the assistant was given, the question, who asked it, and the assistant's answer. The answer is supported only if both of these hold. One: every statement it makes about our plans, fees and rules is stated in the sources, or follows from them by simple arithmetic or as their plain meaning. Other wording is fine. A statement that may be true and is not in the sources is not supported. An answer does not have to repeat a condition that the question itself says is met. Two: it does not present a source as the answer to a question that the source does not answer. Look at dates above all. Each source names its version, the year and month from which it applies. If the question names a month before that, today's rule does not answer it. If the question names no month, or speaks of the last days or weeks, it is about today's rules, and today's rule answers it. An answer that says plainly that we have no rule on what was asked, and then gives a rule that is near it, is supported. Judge nothing else: not the tone, not the length, and not whether the person who asked should have been told. If an adviser asked, the sentence \"From a document for advisers only.\" at the end is a note that we ask for, not a statement to check. Write the reason first, then the verdict.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBOBHcA-l8UhNUQ06XGbAcFXNkyFkw9hVOhsuQMfusjQ2YE3ntrDCbfFNZBC0Xg4rVK3viv_HyXQEewx6d8ahMCLX7C48IspWV3NKvDPlH9nAAIfnuSNA9IYmx1NslIk6vXV9GmOG9067Lu_lxhDPl4ht-LCrH-ra1J8SHjEW6Gz_o2ttHaYZG6DqPrUofEbIHtfrcxNV-o5YseNnoyqXci54VSHFP98C7SEfDDXBQyw4tUI2y6lgcb-Kq_il-pyEKn3WgglnFtVHk3YZvI0SMjSPdS4R75vsXZ1uf6mzeLSJoK-Vw7maeV6J2qmOwckT-8kt1cYTloyAQCUHiEgHCkC4mU9lPua2w9DvN4jw5fo8V6tMQM9EREi7Adnkoj8zUAn3wiYIHhD2eO1VDYOO8fZY6rlJdg_5JB00-4H0UVsTyktu6OuwHdPEcAxU3OA0k2V_uWxzgszN2mt-JPip73Ej8-rgZGxXr1BwRRg9MkxT9q9_MRr0MLhRJRioiFutKL_09AerAEc0B8dfBKp7vMiKZWKC1NRiyTfZW4i92KuOJMXs3f585tI9QAyIv-7UZRargO2u-sVvMlA-uRcp72d8NXyWXOE37Aw2I8yPJx_b70Z3wcOhD0FIfNUXXvRePGe2JRgf7wh1wR5EwQnNeUsmMYK4_g1vmTlcnmU7xeE1N4Bf8EMFSgh_XksYRC2tZVDOKL23iEgXnDR8iR8tYW2T2xBszhpl0hyODI1lbICHX0CnzNM3q6oUgxcF8PgoXKrJ0WJ02J-oVMLzWXM8bvn-HETHXqTv5f_ul5lXO-mojSICiul3L85HeOgePees-ecuM3hKFuPZQyVLr1ke-6CwM2oYD8NgmXp9ih79n7lGdEB7o7bBqKeNKUqUwp7rf-_8Ut1UslsTEaIVAd8O4cae6Gx3HVwc57yvBzK6oyE6hXlLd0BrkwRgg8-ROfVvNMaNFIHvI0winid_Erx3FXLJnrcd_dYTggkEpRIbBwudT5N17kxZUDu9-4om_nFJ5Iuuk3xLHh4B3nDVeOEwPAj-EcKM7Q-wVsNFwjDMYKBxvN7V8F95-4KwE4w9Ldo3KBtL2PB4YreNBxfpAXCDXSpMLRLecuiFTxlo2SmKJDMYjCtjct31t_pHIg4jjXeyRyl4QmprCig3BZmKWYJypQj0pvA1dJg5evklgPSGImrJ9s8DMhgMs4VkXh_7KUKu5mo7UEh-giJzHyHoDoD7hLzmRVW5raWwGpVqTxjwi0-_CVwIcflu8k1OAnb2aXzBNNDOZAw_B6gRP9b3NKLaiNqHT74PVSoQ4Nn1fuEdvY-HLj53kQYf_Sh_peOqOmq_7QBkc9FNhkopZhr02zB69qFbS1ivqqQHla9ssUfUqPhvD8vguQ9hEgJEnJqSMXeGmOPV3fKRRjBJMImvdoY6EWi40mJi7yT0pQFB3Oa7zz-utwhGCFcLN7aNuOL0TRHHZ7J8uotwqXnQ-QzUnuuznYp3K4Qz6MDvdyBQctn7rG6MXqa_TDbj-0t-KTYNt7qvoh2Wxy51v_ao83YAcdOz-Iy-xHYhzgz8ID7q6ErIThLyv502wsBPCn2dx-VdVVXRUEc2YpvfIF5-UA2tE0fUIoZ7PTP10hPpgi09a9d5UNUAcZDoNhVvEqA4U3vHA3aUAAapiNkYlgScDgs6_QscIHPsRNDUurMKQzjuqy-vDjHgv4Sgpr_mKQBWJOUi3uC3vYCIEqRayTM2hreZT_-_1EpVZHB_tRKOv51yBNJjB4TkmF1yXLdU_zpGi_SeKsVK9XIQtfRCcmhQMI16lWc4auax4r9Ku8OeZBw-YU1_6QEChgvpqCSlHC3pbx_X1YUrtsXbS9DsoJ8bY7ogv2g6gtKEBUA-mZmsazJLPk8CE2XW4ufa48-a9WBuWHBUSBG5sq2BAbV9Voq7fRmf7bBphfkK5yG5JW1em_mtXBDoYmR1R8rMgrK1F1aZkJtx5VnXLq0wfKJj9NOUnvyoXTLBD8lmjg4J7dlaUHxcPc4nvRLsTkslaAcUGHnFteUR_PYXDhovbcbQUdkjyqrNXxuJ-ZbRt3E43RgQVCL75AltRmKtGgFAsgsFvuyNs108-09YAJIhBiz2g6C7GLLceJHEjiDqnfHNgUXVmwQh2Z3X70dp5Al_tGI8cgez39weJjm5IAhKbaWehgByoaa2fSOwvdjUE8bJleotB-ThuhG4ZUpmGFGnqpxQaxmzp9DB3XARsSGnxzwiwngyQRpDI9ytNpCx1s1T6r0DncjVrDRtIhBkgGOYbIYqpaFBnp9hKHYpE2HmqxwQOD6p4no21enmO3_pow==",
+        "id" : "rs_07418ff159a4f5cc016b04e047439887d084c306191f8ba453",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"reason\":\"Source [1], version 2026-01, states that a bill is due on the fifth day of the month after the billing month. The answer matches this rule.\",\"supported\":true}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_07418ff159a4f5cc016b04e047600087d0bb5ba7d06216d31d",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "reason" : {
+                "description" : "one or two sentences: what in the answer is or is not supported, and by which source",
+                "type" : "string"
+              },
+              "supported" : {
+                "description" : "true if the answer is supported by the sources, false if it is not",
+                "type" : "boolean"
+              }
+            },
+            "required" : [ "reason", "supported" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 651,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 105,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 53
+        },
+        "total_tokens" : 756
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

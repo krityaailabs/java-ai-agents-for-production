@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Fair use\", version 2026-01\nFair use: Data speed\n\nWhen the data of a plan and its add-ons is used up, data continues at a reduced speed of 64 kbps until the end of the billing month. No extra charge is made for data at reduced speed.\n\n[2] from the document \"Data add-ons\", version 2026-04\nData add-ons: DATA-20\n\nDATA-20 costs ₹161 and adds 20 GB.\n\n[3] from the document \"Data add-ons\", version 2026-04\nData add-ons: DATA-5\n\nDATA-5 costs ₹59 and adds 5 GB.\n\n[4] from the document \"Data add-ons\", version 2026-04\nData add-ons: DATA-50\n\nDATA-50 costs ₹349 and adds 50 GB.\n\nQuestion: My internet got slow after I used a lot of data. Why?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2032,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795480629,
+      "created_at" : 1795480627,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0600e34373b46005016b04dc33840887d09e0a01e616410540",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBNw0TWykCNghQljJ8moAr0qHzJzVZFp43YCp9H9N0QB7lOs0E4ijJpjr2FpVBmCMYjmhkaWptHwGDbnCVacM3dyf2zfq3ErE2EC7PK1Q9kxYU0A3HWaq1hy8fuFMSTGvUWQ5vKXqDTZJC_eFgCmBxRw6f7qkIRhlXguPl5xVV3hhh8mfxTxSPHLmCGZNSgr6T8ewDSmtXuZ_VPwRJBbctxC-uL-e5NCL3UAWVb8aMX3Ia9SVwCH4z5i_mcYsHSQlmvD5WGhqeHi2Bd3m1V1_RUFukxKmVAK5fmWBNWjZHLr7Vx0Q48OnmDog1j_2vVmQIdqounTaFoh9U08pzJKSd8vAwXBQ_tq5ZHHYwat3LEsUl7Yk8l_67M6PP9rhmdEa_8W5Cx9K-Nmibs5IvHCT6rqWOoZ7MMa8NuYwwMGHWwH6GOrfnAIplhl1oQdWEJs8I_n54f7lzH1fWG7Amcpn12ZdANq3gTKj5PfEsf_F15XQOhd3RCYmfVx9GoMOgctzwMiLNX9fBgBXBhJrrZrcLBT8mDA-S_AKJZSi0QOKLpVj2lye4mYT1Tik5fB5Ki-s41D_L4Qua63FlrGxDkU_XCQFwDPXlcvWlGP9hJ4-zaBh6YSk7fVwjfUeCHKvLVIIKfadE_vAD61C3eVbD33WCgGjEgA5Pygl66IeCbNSHIx-MvA0QPY730McbHnsuA2oXkCdeJoT-aCs03APlOj3rsE1g3ANmHS_l5dfnRfOUbFwh1B3z2ax7ikIkcM9EGxshD875VtzgMqeSKFaQUYoZphrlcEpo2wiIbGTJCaqxNRTaCywc-k9eDK8iRM-2kwnWiqY1YFj5Ccj0yZZrEty8LrsCm_7ayrunZZ5dvaabxV_7IcKWIeq0tfwOHiixG7_YqguUu-U8IR8L8DSfyKmZbMAknmTMQ-U9R6-t7weHFgxVe0VvpiIuxFYZZDP8CTlWIxUq9i9BWriYSymuSiWO3L21pN58zxkcjAFQCMwrQI8m84y19gDFB4OrP0Nfd6ReZXLMTdhP_XBH5L4aVq_H0dEhU_bqcZEilY_IuLj2JJcZlmE4wJ1NN53UHBxD05ex6_N7qazYLhx0iVcyYC-9GDvWdea7HtKdpNPvx5-mXM1h7di-ZNJJRMZsSFLOQqlM3R0Im2ERKjZChV3b9QjhIFIFFDve0PhZINyHIjI06gL7al1rOqf9Fh2w8-PfhUY0VNNdgtVMSfOaOFNgo69DsGpVqAxsofEB3S8Q6i_l77VWvAwnhKcQIZOD49dx3PJqzV_1dIttymYg3gFYfdmiUSRGkj2N_1maE9F_uP254UCGKGX0Fa-rS7J8h7l55iQh_BLuRhe2DrVJC21JX21Ufi_7vDruNV5NX0anbql5qmC08xyK7889LFwtOjSOvCZQ30UPoGHkK3gCJ6nxble132uV0mRu33IEQVBPyp049LZrmUkWXwUA2fd7tuizEKmQb7vmVV_AEyIbaMrFlQixUqjSUIizaLAcHABMX1Vh_bsyYyuKAeuKtASOIZ7BSot72UV59Z2gilxtl6Gfq0YgytO2olkXQUk0HY1UddtT1EcoKkBUM9ijvb-nES32Ws807-U91-nO8ogzLW9sseO7BG0bdnCUlZWCCfN_SU4CZB-cD1_vA0YRqvCGkq7VGPzu1nBp9cd8-eRez4FcMTkZ8CH59-QZkKbBvEBpqRP0Uk1PoCERLN3K7GDK8eaNynZIXhl2pJ8o_iDweEYxyISHth_2DF8U_viLsfjK2uIyGEUnqXKlWUwIVWyAqCSAZ_q7mfiRP4BZ59IrexzOLKhLbwAY0Mf1G4whf-VybtRH6ko1hFLVKfW7cg73jIO97TFHf44FFhuArjChyfjB3dpDLT9LtgPuNGLVMYEgOmmG1-vHGFRc6ytQKOeh8ut_D6RqDEUkkQlfbUJezycVyTgMR4YOQKAP05fkZVV9OiaxsUHk7TcxWRUQa9MkH2UrJL-2D0AxSjqTXmXi_JP60NFieMZXnNm09ATn8svzVCL82Ck79O9_o2IOH-SOWKqY8G_NDFi",
+        "id" : "rs_0600e34373b46005016b04dc34a22c87d0b8ddbb5082c07ffc",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"Your plan and any data add-ons may have run out of data. If so, your speed is reduced to 64 kbps until the end of your billing month, with no extra charge for data at that speed.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0600e34373b46005016b04dc34bfac87d0b1d680533191aca0",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 610,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 103,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 38
+        },
+        "total_tokens" : 713
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

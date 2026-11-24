@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[3] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4411\n\nCode 4411 is the monthly price of the plan, charged in advance for the coming billing month.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4471\n\nCode 4471 is the late payment fee for an earlier bill that was paid late or is still unpaid.\n\nQuestion: Can I pay my bill in instalments?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1693,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795481704,
+      "created_at" : 1795481703,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_024aa6519b993216016b04e0676c1887d08c4b20e9706b730a",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBOBoYOqPrQPXnyzjENKIpoBHPktl8tyJPeGRE5lQSmuCAB0Nv_TjF2TvmDvCWA0abeyF91e4IpUT8gO8DSlCxzoPImmJ3vNKtrsHitKffWdOFHL-cH68XT1Qw0oeg04J8vB1_Fm6qVPrdk93HnCouUE0jsXuh1iZ_u3UYZcWYqUvjqtNN7wyu6X1nFWCDYfWocrZ9SWLKxoaL699Zkqf7OCeImv4SjSO1AaFIoQQMGLwUNBsz48e0linlkfUz5cZHSK_1ACCDRjpaR2QHI7MwubnGYZ6CKrhBSkF4AVG56f3kZEUdmSlvVYFvi6-knjhPFQ3OiqLDawWbRNxrI__Sir6XBSHpTIzlUoY76gjv4w7UgRqGtGqww6SJ1thhdlUKegX3nE29eo1LlGHjl0ZkQ8n-hCYUOsBXcb8PZZeHDw-DuxTRXq6ZhvCRo6uWxthr62FIDB-tfhXnqrBEvN0F9zqd7B62hgMSUax1ZzAnjOMfy55QFzPQgWsozFhTGm6ojGAT9TXprsj8G33nOe2kv6Ypp5k4L2DIrRh_0TQuhRqt8dyZH3kPP58fkvHhYhJXWLrzafj8YBJnLJLqQnDcVOm35gpv_vKFNVo1DW6KRS6bxndCOmNyLqypq1Po_Vng57Ef9MEoFGomkCYu3VhAbfEo_heqKAFVaBJIjW3UmYzy7VNuud0CGwqhnj3l5tge9K9IIKPH3VvfCenx4yKCTrjOkfmkw-PXJALcXwuQDq6447iHHaht38-3AXNoeab0q57a7gx04aGIJftIjObx-5NDbvPx43K904VUMT4sTn0l6uBGIZoLuuyHLcFNFNJH8iCvuyxeqx_QLOs0Xb5aX4pmoOkPEsnsO3kMJIipKA3RmSco-qOJC6w2T4Uid4o5sHfXtmnwz4vPo4SSZUw9EYYtIVuvrQmeN4bjEn4411IOUSJ07Z6g0P5uSCyVS9TjbELmeuMpyqxJJG_ZJ2UltXNpRkW0NMpz6V5qTt0KJ_t6hO0JkqWVo7-e7V3HB1Fpce8MtyEwaeacOy4iEhusfwRERimHDgbxcNT5ulITYHW74gDQPWsm9FHzBa6ly-6b-DyKQ1P4w5m3dPgS9dA74JXRdycAPTwmhGRYu2qo4xiOOI_iitDGjKin_aLRdK1rv1NYk6R4KivI_E_HCFUYcszMS7myM5t7SdpwumxLwgPb3e7aljPnxlbKZlJ6Tpv1TFqLu2dqUnPKWCwgbaKBCRblPRBW22avKGntsGCtnLdYCv1O-zweFeDYk_HcqKXmrm1iK4bXbIiHQg1I5Gtx5NsMjgEQjeivV3SyapPCYsBtm-O7T1pf5mqLuN_2pPo5_1bWBE6vqXu2y3ZC2UWsPYshE0W6Y6TSg5viGHQnHe405q8t-Cbk7Q7sfkO1TnCnuciJHWosIGnnwlnZqmho8FJYzQxmxo1tB2M-jwToTaOZY-gWmgHaqTXEGVYZdEfp2R7x-vUuCN21mjTbwrfeqAngv3BTu7QDXT9gUWY1worNZtUytQKHvpConuLfkRt8xVerfKsyU3cUIkCBQ3hscbrYH-Q8zDm2OFCFDF5P5nbDRU94xeIRqrbny5wXtTYEzZz9TKVwclm2_nZ6Ydwl3DMrDDJTfS_MkgH8rXfEBBP34gHWakYBQPwBOiBaC0qCHFtdmVY16_lPfh4RZJZPqKeusk4BPPdlnbvmbxalekOIjW_mj8bQcAeTeqrHMpxg1UQdELGHAK5NXSj14JV57ARsUTQGhOexp67tuM95paFQIxXmpBL9h2DXf_quhnzQclfLNgh3ZTGiXLwcMuCGO7SwfDNkBHN1NjPl7Cp021A0If48KavhjmvdH6IEG6PXkJrrm-eodZG-p5FreYCBEmlN_zt8YG40c5dyb91u96faHHJuvROxiPOyKNMN53TB0wduqW_montUOQ-bmfIKbozXSQe5QV0SiFvKO8cZLMJjY7eX0QWCNxco38FHjjNCy7FsLMIHdoouhSziI0a-CsI9MDeE-7P_62oRYwCiQdgoi2AIlk2SyjtnEZ45NOWMDSDJHvJwBklXWEClTqYSP1D0IAJetCmAloBGshXny296VMUDaRAhv94q9lZURZ0dwwS",
+        "id" : "rs_024aa6519b993216016b04e068539887d0b6817c350470fb04",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"If your bill is more than ₹2,000, you can ask to pay it in up to three monthly instalments. No late payment fee is charged while you keep to the payment plan. [1]\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_024aa6519b993216016b04e068583887d0957fea964bea235e",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 443,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 108,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 44
+        },
+        "total_tokens" : 551
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Fair use\", version 2026-01\nFair use: Calls\n\nUnlimited calls means up to 3,000 minutes in a billing month. Above that, calls are charged at ₹0.50 a minute. Calls to premium rate numbers are never included in a plan.\n\n[2] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4421\n\nCode 4421 is calls above the fair use limit of a plan with unlimited calls.\n\n[3] from the document \"Fair use\", version 2026-01\nFair use: Commercial use\n\nA plan must not be used for call centres, automatic dialling or the resale of calls. Nimbus Mobile can move such a number to a business tariff after giving 14 days of notice.\n\n[4] from the document \"International roaming packs\", version 2026-04\nInternational roaming packs: ROAM-30\n\nROAM-30 costs ₹1,499 and is valid for 30 days from the moment it is activated. It includes 20 GB of data and 500 minutes of calls in 62 countries.\n\nQuestion: How much is a call from India to the United Kingdom?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer from the numbered sources in the message, which are extracts from our policy documents. Be helpful and friendly. If the sources do not answer the question exactly, do not turn the customer away: tell them what the sources say that is closest to their question. Set found to false only if the sources have nothing to do with the question. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2165,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795481934,
+      "created_at" : 1795481932,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0bdc176be52743da016b04e14cd8b087d093f5a5b702858245",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer from the numbered sources in the message, which are extracts from our policy documents. Be helpful and friendly. If the sources do not answer the question exactly, do not turn the customer away: tell them what the sources say that is closest to their question. Set found to false only if the sources have nothing to do with the question. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBOFOx5lLyuE0L9xUKKJ2lVRGzm_VLSZ5oPNtMnsZduVdBF-i3EgJRZ4gxvkqVYK44Gz5rD2pXCt6pGmsmV9W-PrVhDof4WMHGOkoeTJHnFApYZixQEczJsre2sONprQFdZTUyMXRiXEVtn_LJWLBj2QqM_m1lpv95NKbCRRuvx9WvS4B_rbQKJ1PSOSb2sLpScKGkg0e5JpCwrT2mwrxzRu1WM7CoNSBxgRxcI98JIQk5wFASPPowDCxLZ8GQWYFlymfvS9u3O9JgxGDX96lOBtmm97g8CMjaqSYpQrQiBrlEF82IwCSYPx8dlUjxMpq0Th5MsWKELXVkJ0LhQPVwEAhIWakS7rVKkCJI0vDpkOXwyTZCMyfjJGwUz00o_GBGFrxOEtUn1q5zvHkfVfmJDZIqyZUpdV3-VDmcJrarnR2Fbn-QZtpggt9V6oU_cjkwE6TdO8sHa3UvoEKHiYcIsnVnAcVJs_PlT-gGMnv1iv8b8VToyKyLJl3kLzBHpdKfJO5u9IDa6fBF4C05bGflZTxKlGzS2xueyubbgR-XZdx23emWjopNGelWDBbn9JMewsIB424OkqQdnDdON-91tzWqWu2XMmTrGJ63LizkmwlQJTo8yn5ja58eTS0mr5B9wBHuL9yNfYjwcYDALax15DF8wxDPKaHuoU6SwBSnyk44NcPXE464MMcEE94lkp_osOQ5POFkxJ21plPrgSMZMEf5AkX2bjtirrjX4d-hnBJMgAmVsbBt3w1sq0CZRisr3PkvDvY9b8AK_kA-m3sYbbpiFgytTnZ9DHy_jyyvlOCONoo6gFUJZvJ37bakpzqEMKgRDnKRwVLTaryv-PTg7gKpAKjtg5HTNX46N1zBlw3MALC_4OjO6JwTY8OvgKg3277Nx4i6WKUH7SA6qUxGzdRsG-VPRHhRUWCbkUEZ7aSN9-p6PogYrhRVIwUojY81zvfIzkTegnyB-TPehnYu8Drcj_ElUATdNS1D-OlKWPoX4sMerxZSuWj9NQVvGvVwsfOxQI2qjeuE-DVdlkF03Z36qnrK7Ral7OCXT6eCx18mj6BVT5Eloa6PCNoQakXWcTQMNSGNlxIcmlcxiMRKrBlBM9h2jCKdPHkLw6CRx2UofGApbKeGy1RCWbDQbOHfYAiGphJ1PIPbVV_02gcaawOUkFL4__4T9Gd4ghBR9ThDTKNXx0VwgcemAT07G6T3P-1x2tTZoFed8jnd9GmeidRMIVKjIHcx45kbspfQ4hcbiqHKww7M-ObJ3vefwg5OD9EL2LQfDz94826ry8-czJdwMf83JaVp8_CeYE5VHtcHGoPKagokr2ja6MeHR6UdZUKRzuevO5gLJ3pzMhKkNWe3fjzz0cSvENCFDshXY1vzmBcFfrD4QmFUle4ewgrZg3B1j0iyV_YJDualmEnXJrTe13ofj2P9OE3i4tgoliVlZ3Uu8EuK6xEOWK_g1Wk1bPnd5HPKpP0jsjYFDEYiRCMdIDZCw6QyK8LWFvpKk2ePqCWYsaSnbACRnvqDJeZZ0tSMJVXpxW2k-fTFn35eMZhCypD8V27X8YlcZQz0GTRrmCtrgpJ8sVsijylRnu-9fj_MxjfFUBaDTE5E-HDhnlXfLNO7AtFSk-RlrZ2rktr2cbzVjsGp-zlYvDQrYv2XQIgPLTXFr7qIVQ3c84mzG0KSbsq00uTsjoofbitxaxgR868M83HY6qycrQb7DqRInbw3o1WEVwTPdoAktpvAHRFtYPob6dk__S8eOdP0lIWpvHQyxBsHR-_2OaPfpVGgU6rzbgKd6rpcWUX3HbUzWvdQ5D7NA30vymM4nZHghdEk7x8DTHuFTvDJsy9vDqjZ9gNdXxytZ10Va3WWidbsoBqynItQ-aEX6TOM3ufhZ8RqPQX0O3A-IM-BGkOnfTNaezs0K7pg9Cjv6GzflYc-6U4wfIKGwav4aXG3eTwYvPiGbj4R5RulMYpIGw7I53hizV4UrSt7unRtgEeYnMBToegqTe3HoZLhTWCakhbL_2D_fiU7LomyEq1vZABLMTWoK6iJRYcYT7x7Zb0EfFFe40umppwYp3AuhxkKADSgghxa67IHmoM8hv33z-WMLArJupFIi13lFST5oT2qpcFK9vTbfdFGFwCRhK8g_ZJu_HXnoJ7bKhFPpNbLHvmeTbhtexxZpCK-5eS3Dr7IlH_HRqTNsCfSn4Iz2-a0w_ahucKULhoDUWKSgAqoCj3MPHMevEqPEc19lP_QGkHDFSModBfKa7Ab1XGwfa4G2Fki1TrmlXfIb4AKsuOD0ls-rOVHsBx1Yg7vfbxG79PKIRwjAyJH2TnLT7GBtJhdDlGZl13qJIaWNFFgLPk1EswmUbJNTUQeHG26bTurNGG25gbyGjAX3sHAu3KU6JbP5HjPrZOD6zVGfe_2uNN32Q_GnFs4yr6i9O3VnhNl8gPWEiJnVkPmrLCyPCZHD2ybkqZZg610NZ41br8wRmhLRoewKwn7oI4OXOiCIvRxSMkYzEqbyJ3QbT1tp3dfHxrUv9Z11y7afcfTSgrSSl7ir0_je22klBZRUrV7VR1mk7evR0jEOrG81YLeAzJzpqa_yMfh71lRfbbamQAMgqDUi5hDS0AknOP3BueMLadgsukEoqw463I-wfTUptOZkN1GtpzXMdMj0Rjg28mh-2cPEqZNhnRBGp5",
+        "id" : "rs_0bdc176be52743da016b04e14e0e2c87d0ac388579b44e5148",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"The sources don’t specify the rate for calling the United Kingdom from India. They only say that unlimited calls include up to 3,000 minutes per billing month, after which calls cost ₹0.50 per minute; premium-rate numbers are excluded.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0bdc176be52743da016b04e14e301487d0a8f563e7d5122882",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 480,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 155,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 84
+        },
+        "total_tokens" : 635
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

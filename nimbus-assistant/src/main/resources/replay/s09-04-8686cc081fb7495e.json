@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Suspension\n\nIf a bill is still unpaid 45 days after its due date, outgoing calls and data are suspended. Incoming calls and emergency calls continue to work. The service is restored within two hours of payment. No fee is charged for restoring the service.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[3] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-299 Starter\n\nPP-299 costs ₹299 a month. It includes 10 GB of data, 300 minutes of calls and 100 text messages. Data that is not used is not carried over to the next month.\n\n[4] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-499 Standard\n\nPP-499 costs ₹499 a month. It includes 40 GB of data, unlimited calls under the fair use policy and 300 text messages. Up to 20 GB of unused data is carried over to the next month.\n\nQuestion: My service was suspended. How fast is it back after I pay, and does that cost anything?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1724,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795479461,
+      "created_at" : 1795479459,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_05528f3e6a791391016b04d7a39e0c87d0bbdf834ed734a15d",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBNekKvNiSf66-aVb0EWpu408Zo36eUygsXCflZnyX-dyYolpujmlrW3VusNr1Ecp1LgkvGnNEv9iiohGebL8WHZCGsJLE15RVdnhDvLL_QuB9NiuoMLWNaLIAiQFTEzg1hvMOkR--_VzpXEowhnFc2v4jw3tQLwAX_4TqibSEVlub3FjjmEURGSoIb9sGh0f1BcxSdKhfmVjoZFrEnJvt70yygYpABSTLnU9JXBh294nUOsUWGKd5afzowM0xbvl23mXh0Tv63TOXLq5obRE3x0SqrJ7hc6H5EyreyCtb8wgtuVwzHZxxqy2llvLToMIsJ4LHA7dvwXudFFULRJfwq-F2H3NNyk-xNJJdL4lnbDOVRWwpFEqKF_ILxsxVXlmJfA2_guHiz0eC26Pb1rBBfq6iYHKXblHM6W7GqbnOrQzOu0BFDyc1GWuyAEMXP9QN-ZS0YoWZ2BghnWe5YpckV30j5M3_5g6ye9PeJAyd-Ck2VIq8PECJmOcs3J2lkc7prKSyl4fyMAVk3h6_bdS62fDpcSHr-dnoJqTn6etipYBGsCEubYIXoSusCTNesNHtju9X-VZy5xQ63HXH-78FsvYVdV5d9sSh8il_kLc_1I9XFVK1AsQszxEetFJ_wolcqAvShAsi_DnWWUZQSZfFeHJ10-_GoFwHqiPdEK18wYyvYNgvoxo9S0Z8bk2cFpfw6YDi-W6AZxSHfLnai-_vh9DRqdj99CrNpBG3348tljNvhmWetm509sd2GGip5SmHekgwPYY50ctyypWMcKb9DHbPLBjkAwWp427ioSxmtGxN9RlCwDgYNBs6O7CecaEhbaLVvxdQqLWRrR3n-FqmVWRJuYN2R40toUZd4sjFzjE0Zf-3S0uIAPz2bc9dEDyiP8sXtkJdIERU8fBBjnvK-n9gmZPK9DdiH1uUZx9rK8xhZ0WcWI_mVqBifRWT5Uz4T0100A63rr7KGpkCj-_6uTTuwEFkbtqnAstoCaAY26frIKDXSRItoP7B3hVnp_r4P6znO_LXzTrwq8NK9sH0en6Yc1ubp20VAnfN6eng5eKoK_a4Ablu21rsn2KaclBWIFazVz7JNIBCGw9k4A_HY4rTMjRGeyOeGPTFhfkPbyEY7fI3ZfyZVNuqB9yfJgmKaXaRi8qM-ExS9PcwjHtlWWWy5z9eqmcoK7oiUyEsa5jXdAfadr8mOxGkXdR6XfTRkUsIJ0cd1LqbcUo03bbCTykCTis-3bcdr9DOmuNM1AlvvTE3k2wOAHOl6eENK5rZ5W2CLF_3srnF6VmngG9cdCC0eWiiAdBxw_dsE7kFXdjmqsPVkvFPMXGy3NevvjkoOkOQJuxBM0yi29pRS1pta54KPOPlTdSnmH1PBZv8Rogbp1eTSWCLXBLdLGLDYvlkEHxi9sZ3P2nc747V68XDO1Bd5euM0HotxzHiI_EnfW1ib1nXpF9D-CkIMRbTEkhO1icCRZ3-3psEZT6XK-hhPL1evtOuhZZrDXYQqE6vK1cbRMXoZe3nujwaIYhjetpuQ0x0Q1gp0phtlvwnLzdCJnPMiAozCJUL_KSiv9CN4PM2ssyJO0LqzgWbQtVIDoRS5mqChttKJx-7xqKTcjl4wplxrtxeKnVu6O08KK2GtuTKUmPfmmzZ96ug3C_6cQipf9x6A1PYacGa0ByVKtdUtyG-AHuQIPfbQknxf3T_6A3r-BxdSmw87F6NpelsjOo6G7GdfcxEcLR2dqOFUz0B21BXgOUI-3ZUPN51lp1STEVMLvSONX1JK7Xzt-rQGXjkoVzyU8ZmyKXj7upZwv7ghI_Wg==",
+        "id" : "rs_05528f3e6a791391016b04d7a45c1487d09d83a4bcc392a40a",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"Your service is restored within two hours after payment, and there is no restoration fee.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_05528f3e6a791391016b04d7a496f087d0ae288c7069795846",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 498,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 57,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 19
+        },
+        "total_tokens" : 555
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

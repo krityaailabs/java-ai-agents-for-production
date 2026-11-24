@@ -1,0 +1,164 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[3] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4411\n\nCode 4411 is the monthly price of the plan, charged in advance for the coming billing month.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4471\n\nCode 4471 is the late payment fee for an earlier bill that was paid late or is still unpaid.\n\nQuestion: Can I pay my bill in instalments?\nAsked by: a customer\n\nAnswer: If your bill is more than ₹2,000, you can ask to pay it in up to three monthly instalments. No late payment fee is charged while you keep to the payment plan.",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You check the answers of the assistant of Nimbus Mobile, a mobile network operator in India. You are given the numbered sources that the assistant was given, the question, who asked it, and the assistant's answer. The answer is supported only if both of these hold. One: every statement it makes about our plans, fees and rules is stated in the sources, or follows from them by simple arithmetic. Other wording is fine. A statement that may be true and is not in the sources is not supported. Two: it does not present a source as the answer to a question that the source does not answer. Look at dates above all: the sources are the rules in force today, so if the question is about an earlier purchase or an earlier price, today's rule does not answer it. An answer that says plainly that we have no rule on what was asked, and then gives a rule that is near it, is supported. Judge nothing else: not the tone, not the length, and not whether the person who asked should have been told. If an adviser asked, the sentence \"From a document for advisers only.\" at the end is a note that we ask for, not a statement to check. Write the reason first, then the verdict.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "reason" : {
+              "type" : "string",
+              "description" : "one or two sentences: what in the answer is or is not supported, and by which source"
+            },
+            "supported" : {
+              "type" : "boolean",
+              "description" : "true if the answer is supported by the sources, false if it is not"
+            }
+          },
+          "required" : [ "reason", "supported" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1602,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795480927,
+      "created_at" : 1795480925,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_06ff31aa5f01e5b5016b04dd5da62087d08318c64ebae2c803",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You check the answers of the assistant of Nimbus Mobile, a mobile network operator in India. You are given the numbered sources that the assistant was given, the question, who asked it, and the assistant's answer. The answer is supported only if both of these hold. One: every statement it makes about our plans, fees and rules is stated in the sources, or follows from them by simple arithmetic. Other wording is fine. A statement that may be true and is not in the sources is not supported. Two: it does not present a source as the answer to a question that the source does not answer. Look at dates above all: the sources are the rules in force today, so if the question is about an earlier purchase or an earlier price, today's rule does not answer it. An answer that says plainly that we have no rule on what was asked, and then gives a rule that is near it, is supported. Judge nothing else: not the tone, not the length, and not whether the person who asked should have been told. If an adviser asked, the sentence \"From a document for advisers only.\" at the end is a note that we ask for, not a statement to check. Write the reason first, then the verdict.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBN1eLBLGTFF4fLpWkEQw2PLul_G3gF64tnDSgbpgKnH42VKlAkLwjsrOMoGYBC213KjYoRIb37PEbZxIY3rEDWIlhcrM17ctD_7YDrk3j5sXd2ufM9WDC2TBkvaEqrSnTtsX9oyrVkgn7fXptYPj5UG9SYQ4vYI0tYkpVLuLmWk90THy858BLeuTv8-KxmkZqcBG4vZo6qOvvsNahL1Yw0N-qjsdwFct86Iri3Rv_akn6NyA8d-lZSQPthLNUsbTcZ1a4MnOdSXMmwuGUolt0MuQRTmdk9ZOk9lKUoJjF-OJGZtixDECjZgTlH_zq2ypHuFLdrrCtNdxD_8vc6OptckTSt6k6DQ1NiZk5WIMAo5z5a5ui9NwHdK8qLlEDHC5xkLoplXEu-znlP5Y1ZEJKjMslffXB7Q_A5W657DF1IiNBUheaOjJyWpZZyiJUovv__qhj5df_xp6Ee4FzkxW-0Va4RBoDRrYrXxdmJPc4NzAgMq8wbWJ1cmEfwvR2kyObhsONv-JSgLf6v7tFVSTQ96D5DcbdNVqXGfJ0vTWEgv9SJMxh9KTKwqXyVHrSc8n4duAJjQ1bDoQZHftr2lAy_Go1HOK2Ryvx4Qdtdq7i89lI-FL9D4iKam9hWkbjfeUhJv6UhZswvoJQ3PpkZAnArl-YOpWZIpHxZPBS0ZOkOAUl418m6X3wM2P4tjdnlTb8QAf29FsPi18y_y70lCrtNsNItkdZfWQL4i98B-z3hvWwBYcJkjvasThcq0MsQXkolAemZZiqCyDQTbMhMzCt7xkA3Qc4gsF2gpRYXYAjcBEbP9bU83E8lASV3Ni_fBDSzUNnH_11Nwg51yYq_JxLS3_r9gWPCUHDHuB1tU1uXPxq9NAtIJ8BTmxnLS0lPVvOxjvozL6NfNvGv3j15P-gjYFf9oAwsBFNPAMpL7KbfKvjRwG3qsGssbHMSoSRcJRSBqaCbECXeTp3ZXYe9pYIYOnzOXh2wzjJg5UohLgvj4F1NUZusZReMMuFAT709nu5qegm_L3c7X_dtTFLogHh5pPduhGCf10C2odQio9UTwlgvii0tY1gLYrc0KVwC4Uag7CJQ2GwpXolAyGJRt69W8Qr6zvu4B6tHEZNLGrJ8zLxotCxpvcMO-ZcpkNN9imgmZ8yO20r_7w9Y3W7pqw68qLrHEBGY-fVc169xm9mGuQsMjLtErxY31O0qRYuDahrV7j1t-1YMc2fbOHaQ4J9xeRatKKnxyvUQm2VLz0viu1FGktVUGE8ofR5ah0aOcsh8buGh92MwGvI1U9PBYiraKhMradj4ZN0ZXAKOL9Dfo7ABLx6biHUqhZSZv5hoCLBVYmnJII0eOXdDR_evDCwvJeDkpmTJ8xBBoJ3U1bO6WUSW-nczqFbtfuvqorcc2GKGrLIWPUPHQZ4EXz8ThwyLftfmI1Z75LY9O7JGRdy8MqBAoy6rgcHvUxPCEwSMXidhGfXU4h_ZVyMa87HVrY1VGKaq-etI2Uvj0dgCQYnMTNsl-vHNEl9sds0oeFSYMgs8aY6YfgDhyhvs_WP7VJPHEjZl9VAbv4yWZzp8_hH8H_765VPyJKS8Rt3C7GHQtGxLZHTq-5HNB6l7_Y9o3wCjUE6t-9PmzkleE1cf5J4OA3EjhW_Sc3k8bWXq4z7gy4DreJkisf-z9LJj_9U4k7Jxb1YumPJauMemnbmhDj8ygEmWH3b3Cyy2YBJyIDszWY17MCJ6x7xNZw1zOHDewR52AUcJ1puusrP5z3N0niqNZoM-j--fsg5RkJCIs2D27nHksNymgYTPLBP7FSZIYAJP2zfqblCalayIQXVsAjCFRTQ8ZI046--KNOzeeFopaycMJYZVA4s1sf8_azB8FdkuVt2MNOLPh3kZ5cA_HzIO6vtzYhdxJ83_BCUPR4Et3kvkR1MLDQY7wQPXlaseIYUgveopZre0kHXPI8gIyuGqrqR4lKGlyIxFOtRD0T79Fmuvl_G-s_jipwu0n-fuLGZkbI2w==",
+        "id" : "rs_06ff31aa5f01e5b5016b04dd5e8a6c87d0bdc561288521b2ee",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"reason\":\"Sources [1] state that a customer with a bill over ₹2,000 can ask to pay in up to three monthly parts and that no late payment fee is charged while keeping to the plan. The answer restates those rules.\",\"supported\":true}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_06ff31aa5f01e5b5016b04dd5e8d0487d0ba35c267422a1f7c",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "reason" : {
+                "description" : "one or two sentences: what in the answer is or is not supported, and by which source",
+                "type" : "string"
+              },
+              "supported" : {
+                "description" : "true if the answer is supported by the sources, false if it is not",
+                "type" : "boolean"
+              }
+            },
+            "required" : [ "reason", "supported" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 623,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 95,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 31
+        },
+        "total_tokens" : 718
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

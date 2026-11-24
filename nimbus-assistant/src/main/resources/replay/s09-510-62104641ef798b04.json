@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Waiving the fee\n\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[3] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[4] from the document \"Late payment\", version 2026-01\nLate payment: Suspension\n\nIf a bill is still unpaid 45 days after its due date, outgoing calls and data are suspended. Incoming calls and emergency calls continue to work. The service is restored within two hours of payment. No fee is charged for restoring the service.\n\nQuestion: Can I waive the late payment fee for a customer during the call?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer questions of our call-centre advisers about our plans, fees and rules. Write to the adviser, about the customer. Some sources are written for advisers only. If your answer uses one of those, end it with the sentence: From a document for advisers only. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2173,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795481007,
+      "created_at" : 1795481006,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0b4e3ab1c83069ef016b04ddadf3fc87d0bf4489a34694371a",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer questions of our call-centre advisers about our plans, fees and rules. Write to the adviser, about the customer. Some sources are written for advisers only. If your answer uses one of those, end it with the sentence: From a document for advisers only. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBN2vjTVhclp5iRt0UP__ytV-s0iSNqTT_GKPkQuYa90aNR0461_B9bsdtHLoIPBj-rLQ1-dwrlwbXrOr0CmZqRF_DP8ykgzKh0yLC6Hw6Seg15FwzD_xAvxQF7_y6f5mJBHvd_n0q6ceI2YVSqLu0PIIjD9bLKlkOAXymHGYM9a1_KFMV_rlC92M2Ze6SWk8DjXwFv7TvP5khF2Xpff3AaLJq2rxS9wDwes5hRI12gKdsrxHzKjni1JHWqznkpTLOZUFigfokbEAi1J0wfurW_JtPA7Cl6sfJrEaOx2Ay-BCoqGpA6oXfIJyPu5kYTowQn6v6OxytJLzs-xCA1fmXW5ziIF_DqP4rW7e_lOQie80v2soT7QmqwQKYVjOmi6ujnXX0AwqOBPOcIkfHQBLFhF1TkyXyLMZLcYnrPCE6CxeWBGt-fuefDN0TtZmm3pfCqPV6EEitRtAD6WoJ4h0sPzsQhy5A6gGYYxGm_K4XoBixwFdZge9B7qQNwD9v5JA3x3-GwLImTqUD7R8OkISdXkWYQ3yD6UQXGOuIExalQOCCqtH5nOdVLmOOcD7_yn-G3xszZSSXuqsNbBp8G6xyQTyU90QJ6s-fl0fbnfEbEY-Eigk52j9Nx7XD59husFnI1Ul5UsxA0f_F2sJHDao8a41ATeUysCbW62fwcsyyEOIBEr0TfRC1KumXTyPutDKqMdzvA2vKwZ2zyneHBETeey4QBKrmKaTRK4tFJBIs6H2fMK3gluBdH24lHERvPuV1Hnwp3j2z1_5dbiTb4Q6BIyMJTuz0kCKavuqD0xWt_BAkmKyAhLO9voBMFD_RaFdBpB__fgYhnb4RIikbHdINu5r-AY5JVGRG5GVT-1gJa1TpI3eItb1VbEaONRYiUkWCs9aVYWOB-RQriJnHpqXTMvHf6ebnWLDoqHB8zGPU5VuE3WnLNRlYofKUT_c2Lu69TB5RhUsPK_AliPt88I68i2OSVzaZa5H5iGOM4cmmhv6wpfQbx9gZWbyyMVZOk9JcvInpSSWA15fIV1Id8slqsqCWPi5rwx7XpLwPvnIxscpAXxsS1NOHLBlium5UptWibmw3ISrPdtu-1B0CGEXMrL5Ea82xT2vST5KVtrPQert4pyt5xZUp5NoHDOPHKWsuAJGR1FRF_gOfSzQF_1h_S7wNgjKrtnSzQoHbOKpj-m80cJEQxzy85NXQCyD2Z5knwS8Pb0FSBrWontja7KgNhIyBJzJp7U9QTr7U_Ukea1Tu3ZnGOu8d7lF5NYDdAQwIB_S3v1-VyjYCQgiA6U0aKPc4TxbPD7NDOIiC0j9uVS4mkiy1YHKRIU6y9ofRmocru-qDrBv-UybttV8Wd-sbzLkm7wcXlj0CgOGQwHsCwJm9MMuXhi59bIG8M6sACdZoNuPy7pHzDt4_ww5NueL0iAuGDKR5pWu5Y9fEDwFV705TqVZs3jgTes2Big9QEQ4yz5aZnvDmU1Lo9I9BPGdEPdZmnktyq0pxZxGxqT1tj713Cdob-zB8LNRzRiGWVj6aPrL6krIS2hZmIqsWLxn43iWwnVYmcfm-NdLk-9kdaVEaSNNIx9C4-Z-ml6unoSWca5sMCli2s7l5yfj5jEhmw-XjydJVxMSiX8C4PVQmKRB-G7VzHewfKHkv6zVfc3KvgdtPLE225p4Rf0W_oF0LS1pwGTjerd90bCCH33gHeR41wVBnjXXYyLrBMnnmwYxZrolUOpd-bh1gbF7ftu9eBSvbsqCQcucIwCVYwUe7RgaFnJNuV06UxNMgKXLPuqWlnSlGv8DMq0gZAXbprublYCm-n0CScTdfff1bhY66pwpwh__kQ44uQLH3qQ0w89ULU2MUvT2ShZDNAI3mtYbuW8uFOcogS19z6oAO-EfW1RrJtWtgVo2372OPwrCfKj62pw83NiG9BqQWZr57RFLGSZNC3Q_ZsQ1kgdLMTXLcN96C5CeMwlcz2hv1YMtjk4V1OfOfFE2ZGpEOyYlHa130Lt_H2iPO7jYeJBBg1O6D6p3QwW4XIexJFcfpoeKLNbsIfvCMAsQDzdcqYnZfFNSQdnA_WVXytsrCYkHDVQVGUaHkpg6t6T2k9u9S1oiOmDVD0x-iCdvg47UKSXDFhOD_ZlDiFr59P5MjBnZ3PoM5oQH7F7sB-B9m45jYnO5dXjBawbJYrT8VLqRaA49TcePugoNBX4IcMgCW6x10zZTKlX1EvLjj-dxfvDtnZw9CjCsG1FxSqJDBedYAG46oI0BEAXb6T5LemQ6IETbu4s3OqPdY9rbyCIrI9jeMvIaEk1A7fIydu_vx8IQCKOECQDD0Z5UO9ik8gChIJ6d_ZnqrCCc7N3O53RPB1__uK23Y1ztkeUlKWtuclf6914OxzcwMTl9bjOkCx1ZsiFXfHZ43glnyUvPXWAyUNrdc_zqnXRD6Tg9zrV8cpkHd8adVGh0YEPanQf_X_y0PvGmi90J261iX8OrOVn_SHHkbR5X2evrAe7Ik4bbeXpcpsX-X-mQPjDH7g2huGcGE2dAVEJK_Puhrxcq72doJnoZRyV26NezePD14Dyt5VLjjycQrYSpko5oAVyWep6qDlo7wgos_7h2OjNa1rgcMLaGSGX29C2tWJXZtB388C8oSrwJlaX_v5n12QgevEDsCbt2Zp0JRV611xk=",
+        "id" : "rs_0b4e3ab1c83069ef016b04ddaf1d9c87d0a7ea507089dcb11a",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"Yes. If the customer paid every bill on time for the previous 12 months, you can waive the fee during the call, once in any 12 months.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0b4e3ab1c83069ef016b04ddaf4ab487d097ca85af6287bf86",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 529,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 138,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 84
+        },
+        "total_tokens" : 667
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

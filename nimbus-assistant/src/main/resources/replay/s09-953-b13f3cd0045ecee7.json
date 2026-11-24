@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Data add-ons\", version 2026-04\nData add-ons: DATA-20\n\nDATA-20 costs ₹161 and adds 20 GB.\n\n[2] from the document \"Data add-ons\", version 2026-04\nData add-ons: DATA-50\n\nDATA-50 costs ₹349 and adds 50 GB.\n\n[3] from the document \"Data add-ons\", version 2026-04\nData add-ons: DATA-5\n\nDATA-5 costs ₹59 and adds 5 GB.\n\n[4] from the document \"Data add-ons\", version 2026-04\nData add-ons: Cancelling an add-on\n\nAn add-on can be cancelled within one hour of purchase if less than 100 MB of it has been used.\n\nQuestion: How much is the 20 GB add-on?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2007,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795482031,
+      "created_at" : 1795482029,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0f135e08bb6a9a6b016b04e1ad324487d09aaef381570941ea",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBOGukfOS5z0RA6eJxIycDwRvk1_-By-bW_6wQwdwZM-X9Vbm93gaCG4kF2sDXUQi6PtchgqKlSUlhaiWqHW289nzU1E8HqwM6TvYBmO_Ufq7YDMuYsDq42dQ-VMSIZ2KUCQmlxp4qO3r1J4TSi2qmE2NPx2hD5qN0chm6zSKC7OqIMdfrirB6lFPtC8PebcnOIyILhRXJaJjVJ0H6PmbX707eBsaS5u-3JOqMg-aIa60JyDXMyF59y9lY4NIZ257imjHCF2rDkCCln_eMpnMooMwJqnixe-Y7vydlLxlxPABUnTpJPPLimvg3owmNx1VpHbbUU4aCQTiJ1XuAnkzq5HHhW-uwaj-l3lfJ6EssqNdozR72tWB_vH_OAcqoUE0pXXvZM9klV73sormwXflLZeCpcE7XnF6ToSIQVECV9GXgzPW2VkEu96ZP1z5OgYuM7SFnId_g90WwfXBQci_NgxFPl5fHAiimtydADMI-GRW4mi5rRNYtRc5C9hsf0EJnRfpKOKAXlDXyVT4EnQDf3e5JECHKhva-ADoZBkANGTg5ZwNd2kCsq1thflq9qh2f-6EwxY1xOGM6n6666qjDJAHjGKqzJKpojkvSJuZPbhfAoARVApzKtugiv5KFTbSLD9xsKm91w_IT5JF2s88aiwXb2uFGn0JAY55R95V60yPJ5BPscv0ZsiqMMjwoCiGn-1_taJelK-IJSAv4lUsOdDfW6y-SWfQh5bfCep-Iia_16ojEhQJvqMn4xxiX1G3nV84USYIV6ym1zv4oA0TTDGWuk0jimbypwNyYFpIiwrBosbhtynB72amcmMl01WojPJY2RwBDIjwmXi-w4WT6s_1GhDe_QN_HeCiiyXejGCEekJf3KDW1BPoSz5wYjccjlG5uuVz7D5dmzZttKdZhyJ1QwG4wZZQix2oXQc7JgjXvyrFq1WQYrXWF7zDy-0SS4Yzm1MSgzcFW0sORCmz2Amyn19nABlfcRJ-lP9xoAr-hoG_UFVLEFPzhTVdI8gC5Oe8CQgN_MCwH8gfhXmB27Hczzs6LG09J095oOqNQnl_FADkC2EC7nFgEIz_GNGIUKjKOUK2QWb8Ghujqkp9NxXl6U5nAfSFAWebi-oSKdUbXnHkUrpxAa00Djzhg79GodJUTW2Mswxh9wADcP5Kptf_5NnTCPDeimG-tsrSe9nqkj4x9Seosnm00eXQLSxVSYulAnynw6S0YC5B4upTYADVlMojyalkyrHj1MiWBxQ8GcJTH6KH85E-l2lNBfC5phrT5c3x9jFkB528IO7947OIHj7dz2nr5Sggssta5k3MZb1LCoU0btsaPs-K0lndXvUHCY9LH0RasI1KzJv709P04ugi3XXMbQr08PVSkDWdVrUeZcCkzdfb3l3GqujkhUuinbQGs8VF9Aitst5eB81FYuWt7B2wGgtDapnaxGcll0Ku-a5YnxdpUZl1XaSWXzLhEyc7oSR-QVAj7AkF-fq-54r0TMNYEhmQ24VOc8rFwbxKcD2i92FOQRpl2q-nR6XNj1LD309_VYkdPtjuE4_QvAxRa8LTz84V5Z9N7FN4KFeJ8DeWxEfV34LUUx-Qy1deV3ZzYzRbxMyoZxtBS6YSQjLN8jv2a1RVURKAShv4-2dsIQGO2jpLyBxyMvDnm_zNgl2rJk07v2ILVl_nvYSB0PQfrO896_JcJXOXmU8i4NSCja-aarybB_TdIU0nZKcT7zu_D7oW5c_0kto5yp_TDLeoRkB8bm6BeO3UNR7ZCty_6GJDJnAAE3bdumcaKl0m0LwD94rcsJ20WryDF9vE1aMAndIiShFrpDeyBLCTR34WsbDUttfryaiLH7jao97qPSCoX1d-XvE_gvbDXOWZ719EpAFVbV7e2hCgSVSD9fKIxpNwIIMOfCDXBxrxa9tw2Ja3suEj2Wxnm6zmE6YQZ9uqGHSlo0EzEHKwLiKC3sXW3c-9Myor6tWWpVe9h9BcAa0TNdm8aWV1r38K6MOF3wknKEprdLw_Chh8AZL_tu3XvKnauvpg5CP1lPKONktbPO0cHz9VsVdZszrPMfBYQCWVaZRa1a57U3ban3EqI56AklCxt1BfFpZcKWt5pElDLbc_bPdloxCIxfc5UIOjWbTh4WszD6oP9FSMpIp7q0JL-oJfvXviea3pLUPM4m4H8Nkg1BKKKtrLNnJoGpmjrmOl00FJA4A_eiVEYL1d0YceCjLO-yq4m4fBlK_nZhsIconGMtzufYxzxsVz2m4qfc4re1vLvvPKIFDOj8XC_TjqHZO56cd0GNMLEE0wcu-k7eRpuvvu-XlsEhUDJcEsuM3P9xgNH5ihLLB3RGOVyeIoW1Zba2iIcyxFPuPBAigSXDxRBZmGScy2_lBQJk58C1ElgwyFVyoY71s4OIWE5bKHXvXGNoMZ7v6h-6lEOWLZXKffWjuKCu4xGD35hrZzcwFTc5RVidAv_yTmUOOstRwzDryftuNejkoK73EZbxsQ4EklpKH7XUI8NsYRI5LETu497PCPxT1_L-bsyLB2BX_ZvRlEc3O6K_Z2AQxPK-LWMad4FwhQeFUv5nsBzqEl4EmMmjHzOcSdtZUMbhwDvSf1G6NLR94t6PfaYg0bQEGCEjL-MEOsYFaOa5P-kAGsSoYg2GVrcVjoKLv4_L0naMYhSttvECpvIdLYmPHNMlJ8f-PkvRqQ5TWLOOGPMu8XcnNCfq9dgSF_wPRc6Msozy0IlanxcAvMgdXf8ddSwJ8RDL-nzA0YBijee7oJekMOAYkjOahLbSOgHjiry4SknEz-RsQQLx6hpN6pkYbeGODvsEncXEQRM_uzkWME3RA1KKOcG8ZdY0Th8lKjYx5R6hYDjRXQQhJOpITAETINz9J9",
+        "id" : "rs_0f135e08bb6a9a6b016b04e1aeaf6087d0b1b1a43e9b64a1f0",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"The 20 GB add-on costs ₹161.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0f135e08bb6a9a6b016b04e1aeccac87d0a236d4e805f16a2a",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 590,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 133,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 102
+        },
+        "total_tokens" : 723
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Changing plan\n\nA customer can change plan once in a billing month. A change to a more expensive plan takes effect at once, and the difference is charged for the rest of the month. A change to a cheaper plan takes effect at the start of the next billing month.\n\n[2] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4412\n\nCode 4412 is the difference in price after a change to a more expensive plan, for the rest of the billing month.\n\n[3] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Introduction\n\nNimbus Mobile has three postpaid plans. All prices are in Indian rupees for one month and do not include tax at 18%.\n\n[4] from the document \"Fair use\", version 2026-01\nFair use: Data speed\n\nWhen the data of a plan and its add-ons is used up, data continues at a reduced speed of 64 kbps until the end of the billing month. No extra charge is made for data at reduced speed.\n\nQuestion: How do I switch to a cheaper plan?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2100,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795481729,
+      "created_at" : 1795481727,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_03ea71a66f450929016b04e07f1a7c87d0851230e9009005c9",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBOCAIZInYmPm7uckcbvd3bLrtxYa22VYKsoEh4dRcfkVxRvDZiX-sBvgoZ8AYbSJlYvGW-bOR5fi2YAOM5NRmaZ0l-ApDIY7hixBfyumhL4PNJ2PW2syQcQDNWz6sQADkwxK_CTYaroQfs76owC4N6yGFCxIC9R0tTNwzultPQPikQTAIeavl4JezXSaiIXWMV8wEXqS29SrYidFNpBfScZURBEszOXITNDrrwLP8sVTUqXJ_RJVwB7OJOgtJ-q4dOX3daue4PuNF9KQBTb0ZEEy6QMSbe2lnz8kiOFcozj-_1Q_dE04Y1ctdcIWY6W9Z_byf8hPpU1Hiex7kRAd3HN51e9egD_SLleB4C0BbbDGga6NYdd4L_dtZMFknQLjdo9o6fs-hKfE_6GDshTTv-tIPGpRCKIR98LwAAdnfLr4Sdog9tKi5VBWa05B1TK01iii0T5tak3f9--d03QTm3qzA8wKi_ZCaWIyZgJCW0rhkhajYWaH5rcUON0hghxJHZUwJMW3Nhvo9lbsgln310_IlGcjybbRL6-93vWZNsci72bKkmv4GyVCxMIRhNXnkRG3JIyxbWShZu6t8qT49X8YnhachIT0iCHln-zJg6Wsvv7XLkEwjzyOJgGLT22ppBu4J-g4tjKmPdv1TP2gU6poVfupFpUCFExo37oLXhCaxi3hNueEiXkra0fy4fSdKbkPwPL41abCLWrM_oiseuhNcCDhdgPFCAvutgoHSCqq91vomv2sxz6vBdaNOGcMe4U1v2eAIsRObbQNP2SXgUdlodZKNRqsYJHNMgbpjH8mb7VcXDUFzRLelcXXSF-cvYh1aC1-biX0YgypN_aVq2oKdFU4_I5VuHBKNxez2MvPlhKvMkAlu3hHWelVfy_291hBOkdhsNwsgRnitA3CrmeWwy6nGEEXzpWV8UpQBJba_M7o68J_BmGhBEUePx2jEZf6OS7H0ke1Z4kLMAI4Tza-a8A-ORf8Jv1AqIK_CNpfe5QPc5qS6kQS5Mspz7I7MOs5lOlZ11nogF2KNG0yxQhfAolVKpcNs1ZmNWF0EwbZ6lCWRbDs1JWSm6_LYr0ALraSQ88r25R0exsokLTNU3RFGkPFNm8MLHpjVnBVMvDB3A_Rkwn4_-_9UDEQkAeF7OyMInbsXH-AdgA_sX9vfftqzRAqKLyVoK5UM1Ke_V5QDo3QGkoTdUvmJXhliywjhJs-2GEdRGhktk-P7ZgovoA7fki0Skxb-dC9emL46K93b-etfYI_-6ZL_viDgyFhQU4POpBziPTmvt9U20J_r9yq-IKhXuMGh5IVlI96-MHtkpY4wZpLd7fUHLbULUUgfyZn7xe41mgoDrZho8Uhh_E7BX8vnCdu7KdMUvaZxidUL0EQ3s1ZTN5jICD-qS4jLKoPjCgadDh2qNLniHGGU_YA3rL9qpV0OS0s-OFHUuke-KhxmZaT_AApKsUU9vUzn3RxQXFE0HLUT1nSmAmf1t4dmHzrwDSMz6gK0opcZJES5lrJPxNklMDEfvb3UPB5aq9dPHhomtjRGx2Ikes8Wi2mHcLDSnh1HBwlNTt0grZYApcbDGKSRRWG_dEdcKG8uhNxZRa-cWOdGHMWei8A0BfNDFWh1GZb8wZUPyNt7hmfeTp8yHF1nzcfvzzqjRTecGzxN-GleY1yb0DB8Q_zx8LYqWWnr7d8NQXHoaw0feLSPOZNJ4ny0RJ6gB12WxGl2XwclHafkvDLfKs-Km2qKd93Bp08w5VQFkfkkbcjFcKuEr53Er_Ek2XBNMWMUIEDWLxAn6PUTPgJIRQx18KOlvTpoOf0w4A0dV_3dq35UOUMd_O5G4pyi57HfqnnUmGR8znIs5E7t01z94fsIdDkhhgOS2Js7MBnpAzbc3AFJ0oYlzBDGP3smq_N-kjYlkADqQy_Nyb1N4GxaBu-2ylIIcd782bti6KR3OD0s5UI7YOHiI9dxflRd6cLLmIvczNdnLn2sH8ldILJEtD5l9dJWRNEK92d1wk0V0XRIV8sqx6eetlAb8ElgL9Bd-fkZE-HWZ6szHv2ePdOfnvIMOB0Gaf5C8Dz_9KjG83w_uM8gEeSoTjpCDCthx-9a3pbhkAdL3C7tZ5hxy-PFgkujcCKXW7DoX-nnOqFOmZDp8KXWktoFvJj5JxxRP2D0iQ3yhMK0iNsJ6yy-i9oMYS4DwY67Up1LWhQQ4z3LpjPJsJdDRhnLqdOJeEf2c0W8OeI0jUwzW93vgs7qmtUO3rywgR6HejXwh2sgQQIkakxAPdVsFDVuXt0AIAQLeY4SgLsLNbnJLC__ra1XYzWU_M_vlSa04ZPL0uZIo3z6tQ9AnH7LfGUlCD8hj_IZePK56ofxLzMhtYrBnsKfi1S5-31MUIJESyZRsV0S7jaumH2qs07jtxXZ4sNCnxbPHSfii_1krq0cIG7uP4Cf1cS4ogBK1XIu20OpjnS-h4Qzbl-BkqdBDDDcZ1k-tV1IbpcoNW0gUNbBTgo2TkZsUJNJH3MEt5Eo6ZRDaPGREQbvtoDfE-UlVW4kqEYj1Z9744-I2-Zmu3_SqEUNeAhEaBXNep7IYQpydashlp5IImvhXzPo0EwRyEM_1XkHLcrxIrl3OV24ya80-QMK77PNKPq9PhXzMF4Nzfy3dvII_2_oiBRewbO3-AicMe77-LSjizpfELZNdZajpkQxnX1bbMZcVvy6AATpLWKxg==",
+        "id" : "rs_03ea71a66f450929016b04e0804bb487d0bbdb78ac1371b302",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"You can change your plan once per billing month. A switch to a cheaper plan takes effect at the start of the next billing month; the sources do not specify how to submit the change.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_03ea71a66f450929016b04e0806c1487d09fc4af33f393a0d5",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 461,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 144,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 85
+        },
+        "total_tokens" : 605
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

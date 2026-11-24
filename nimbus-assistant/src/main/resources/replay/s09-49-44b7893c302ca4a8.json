@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Suspension\n\nIf a bill is still unpaid 45 days after its due date, outgoing calls and data are suspended. Incoming calls and emergency calls continue to work. The service is restored within two hours of payment. No fee is charged for restoring the service.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[3] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-299 Starter\n\nPP-299 costs ₹299 a month. It includes 10 GB of data, 300 minutes of calls and 100 text messages. Data that is not used is not carried over to the next month.\n\n[4] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-499 Standard\n\nPP-499 costs ₹499 a month. It includes 40 GB of data, unlimited calls under the fair use policy and 300 text messages. Up to 20 GB of unused data is carried over to the next month.\n\nQuestion: My service was suspended. How fast is it back after I pay, and does that cost anything?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer from the numbered sources in the message, which are extracts from our policy documents. Be helpful and friendly. If the sources do not answer the question exactly, do not turn the customer away: tell them what the sources say that is closest to their question. Set found to false only if the sources have nothing to do with the question. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1342,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795479540,
+      "created_at" : 1795479538,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_024202269f008e5e016b04d7f2e40887d09a55a70622d8ec41",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer from the numbered sources in the message, which are extracts from our policy documents. Be helpful and friendly. If the sources do not answer the question exactly, do not turn the customer away: tell them what the sources say that is closest to their question. Set found to false only if the sources have nothing to do with the question. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBNfzF5JbS3Dr4yYOvw9xswHysPUfv13ffQrblpUHSlmEIZF7Q61Ctgpe6CPNGszpyT2F0eQPJ6RPvpDdIlIy-ysuhyfA0-oH5pcI9SAlnypyLqAefXrjWi01Sab8JkcySoUeARiCSqAK3cbYn-zsVg2ZnwzKwdghzfK8Mlvp5TSfT2SRUgbdMKstgVxnFANreUQwegZNQIfAEIEtQTp0gDG1Beej0oxKHgArW5vE2DnZHO8iHZy8Dsg4sbtzy8hcY5lM_2jCMdNVpkc0u_u_06Mq3bQ1ka7faM-0FJIkpRbzy1VQgqAO-0YodpkdRNh-NE_1DrABhgQasASGngQXuAPSVz5qQWGggcRAyUnfqntGOTits5ED1z5Cg1awyQYw2DyfMaNi3qizGKIuhlYClESwUVX9Wm7v2WE24w8Tg0sHHjMIikrZkApZZW1ZFmkh1sX71T9JM08jaLXpCa6JFyhRKAvjWsjcYSdpt0-rvdqkp1yKUrLxgd9U9N_jmrBM11KM6V1M5WHQ_5dsREbqBZzq5QlZcDzkuSsVL5Irh1nrdjw2BaILHXM0NvhpoQFDQek9-nV3Lp10778XysjDj-WIcJIFK8vhOL0Tgm7XF4IQXjh6ArXq-3HgL0AklDn3wg5UlAmZa8DulQY6ieJRYguUNP81JXbywktb9vsCWsKbGc0CkXmBnHecRim_VgWznbrCxHkjP4lPghAd53BKVkQHNIurVYcUuukNMUGcuEjjcdT1Kxg-Lfo3wi6ddzCDeAYSLceuKTRfJhogAxELBJaDG-FVxBFPvBfYbHhTHrKwXeQGfKGavjXDEGRnWdLYxxIasZdTM2n9UnX5vGZuRj9A6ogs_2kmW4aVGzv1vLEn9PJa_NLP6yBvYUlU6k7ZXnnqkmJ1tJeHkX0HbnyJ-qbJCQOKdH1-WirU1J3Ioq2aiVRXlGwYU97kW7nRey7YNrtKdhfaomtfNfJKOJHTwABeVUPq9fP7fopa1bHBjNOG2OCY-gPx8GJruC5WpHQHLOsyXs5aWYdOf1BJBEA2DqVd9vn_vyXha3qHOSVAMpPtVR9e6VUCRmACecW_ZqPv8cnQWASq-fqmioof1Slenb-1Sn1hcRWtd7qWCjR1aDWGi9HCxbiNV1Rfb1ofME2KwK3BWJEprfRxMWo6fEUrznXriFWGvH5YCm6BhuxkA_uxLLjcUHAcgpMmWOhDyOspzgN-eO1t_3or-Kaq3NHsOaVY8nwn9FDNItYmkkin0SY43OhFuQXORII72MttQCL6mnRUJp8jLM5CDOuHmdRx3egd3jhiySHaKsfssgPRcxzizTXcELeKDivnef4H89cZeDRkRmA6IRPb6W11R1tNKn_xPMOZ1yWExN1frjk-tov4RhJFts2EW1ZuKFiU7wFVCqSweGqFfrorgYNp3yqyDObCZy3YIx9-QGM9BkU8ENCAquqB8EFweBTAYR5IaukGKahQBQC0-6znLIdLxZhiHmmdlxXqiBIxoEg6J7milVr6JZ_s4Gosp70V1edeJT5VK-YV7zsH2IjZOOG47peQp5ZETH3TfERMr2JTdqDHE0_kwViECO60tACl1wYJWWg2P71sdVkBROtdiI7UPYiI1Umo0hQG-6SSgk9Wjan_H_auzfLwna6I-5WJ_97B6BAFi-HjhO8hCqfvBEIY_ECXO5LCBTQ4_9QzGIIQuZ7ntRsifyP8oX6zUZt-LzKQ2sxWy1BkswROwCmUNOznivgI1Gv6YNTEQDfLxbCoyx90Q98nXLOedpF5OEWQ6FoKAtg7YNA7nZdqMEvK6Xm5TyOBpS5fEJw9j1UcxVKgmYu_3sKnAGo=",
+        "id" : "rs_024202269f008e5e016b04d7f3809887d0bb29cd559ba444fe",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"Your service is restored within two hours after payment, and there is no restoration fee.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_024202269f008e5e016b04d7f3abd887d08e52eb77cec7bb63",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 525,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 58,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 20
+        },
+        "total_tokens" : 583
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

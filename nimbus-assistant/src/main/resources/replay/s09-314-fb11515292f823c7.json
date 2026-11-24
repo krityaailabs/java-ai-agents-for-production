@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-499 Standard\n\nPP-499 costs ₹499 a month. It includes 40 GB of data, unlimited calls under the fair use policy and 300 text messages. Up to 20 GB of unused data is carried over to the next month.\n\n[2] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-299 Starter\n\nPP-299 costs ₹299 a month. It includes 10 GB of data, 300 minutes of calls and 100 text messages. Data that is not used is not carried over to the next month.\n\n[3] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-799 Family\n\nPP-799 costs ₹799 a month. It includes 100 GB of data shared between up to four numbers, unlimited calls under the fair use policy and unlimited text messages. Up to 50 GB of unused data is carried over.\n\n[4] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Changing plan\n\nA customer can change plan once in a billing month. A change to a more expensive plan takes effect at once, and the difference is charged for the rest of the month. A change to a cheaper plan takes effect at the start of the next billing month.\n\nQuestion: What does the PP-499 plan include?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. If they do not, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. The sources are the rules in force today. If the question is about an earlier purchase, an earlier price or an earlier version of a plan or pack, set found to false. If nothing in the sources would help, set found to false. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1744,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795480468,
+      "created_at" : 1795480466,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_053009f881933e1c016b04db92ab8087d0ae43edc65bb1e120",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. If they do not, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. The sources are the rules in force today. If the question is about an earlier purchase, an earlier price or an earlier version of a plan or pack, set found to false. If nothing in the sources would help, set found to false. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBNuT852VxJOaG65wsKC-G7fsnsTAuTsRgzbF5nmS_97uZ5CCf4CCvH129T_H4T39-SfhELXDjYdbntWjRTC_5cAFnxP37JQp1M88NS18gUVE7V3QibMvXJOkbnpOWSVOLZpWHIE6rtluigI2qV-CRBIiyoOxcDM4RF_s9qb2URk64GneqN70MSDpxyjR2xdHElR5HC06OuTqDpd5iykmIFFjL0HQJng7DWyLFxp9SI1WcnKAz1x9kntbeH9wmySC5dSady_kbzsd4ziaiH5Z--il2G2clTYjkSutDn48nIFPwZhklToydJngCogd95ur2PEI174VeaZlj5wjkpP_H6ZwSidPIlanq3UOWF06f2S0z3aywgSl4L3qpmReymiFoNE98xfCD_7JrZwcdqmirurNjoEoH6hCwL1PyARQXdwK9uXppuIIq_VIPeaTnDwOJUqhA98AHf06ezULMUiHZ5FTs1I8E-C9i5oGaUpeQdKM63KkojJRC0DeSeesjou0qDO8FzdlO5Bq-WnNIOVLtCL4GpYy5JeXhTVyIRj0B4YikZwA-mHNzU6PUteZa5UlpXS9allnM0ESnztNgO0-897DSmO_tLchpPnl6Wcg5891G4Qg5GMSO5H3KgNrj-z73OReM2r4Rc8U7UJjnZJTYAc3DwO05M4Yls2vjfRJF0jfN3z09-iPIJxKgAkSUTZM_pAps6BaPEVv6agZzP4M6-wpdcFsKOVXKD9mx_XZocEAyI5Rw7Y9aRqSwaaRLV8TlfTq_AgSo8l67qiBPQfnUMZDUJqKMOwgAWlywxsot3nwSWkBNI8XRCBCVOE86DidNkYE9s-WfY3NL47hcLTF12MMW4jeewEeiyfiIH0uujpTQ8n6BiyNtylXBt36qAoK-iU2p1Np1HTG115bc-IJ6UZphhFFxRq6cABOTfFIe6uXcnhRo0xWJSefwwc-hE7uk17VujTWNzIhOCG4RxE6s1AxiksVYfHPmrSrNYK_XKd2OZ08pUtCz92ajN13A62aSg-jEWdnJt7Ho8RsFq59L_Gg4ViZowGJ8xzW2hGkPnmLQyqTTlQBIvWgn81MzQWZDl4DSxOSNtF4ef3_dvDnOBcIudiuSnQofcMIiYKG9tjY2yl2ci3HRisVfb-Jh6W4yWm4hQ_TidOSbwI_iZUmBOFjL7uOYPGoTom9Up2jbeDu7ygQcpEdiQ5NZxjmVDDIivxhoXKApyBZVFj8qYZIYOhGEy4cw5Nsw0vAVOONXgz8Mv6TbvT5-bEALFA8hUSeOwSDB5JfvpCNV66jByu_Oe-Zlq7BDyuLMYcEynrksNb_DT7zBb6EwtqqHBtNOMEpfXXlt1j82PeZyOJzWA-rt3ix_4MBkhBLkaY8DFguyutxebYdJ1QoI7CVmDVcHyKT10_vnGMAOzk643qAeReblHgaoa8ZqYGWC1iGalkYySIK_mOwOeDN2yFfoPNL6tXEog7jVSNkjnKVih9FD7EJV51alPzvdjxoOe9STVwOe0KHY9wQWkwtYBSwUScC7oGjuE5e9NeqYF2tqH1MteufXFUcpLjCvIDJQAcjjGQd-4nJrZ0EUlYP-xWjajYYRDAHXqRI4TgfVCtTH9lkZlPw7gbZVS7jdScYWjbrudCjbEdhkIF8dNc1VPXiyqPJIBSmKR9h_-RX3m9U8ZZghKDUA3DnjI2-T5B3xxQe8I714FvgFWfMDZpvV8eJtPg4kKWfQ8R5Dypvg8ed-j35NCiR_zfO2901lnMDJNImarzhj9RsGyztTYF6S0BTHK7NhICFjAjK2S5ZQZaMYBGA18RGvO1scyrDACQ2mG7fv3tPMmQSAhEuSDGfsjGg7Za2tThgB2SMrmxyawsH_cnUW-AI0fbHSXLnKRpGeWk5gsqvx53yl8gsvVT-oYo_LOtcsK5RJfvmZ_-gZkb1RmOsPvYIKkIcIgR91-1MJ4Lp2rQPjPx6pwE23D5g7irZq7gysSDzPphc_FsTSC0SGaHr8bMdPUPECkSp5yi5LrjNkJ_S2KzYJI6a669OqK0o76aasuoe-Hu8OAEtm3hE6bbV6fCLsBlj7_8T-gEBrrnMYaofHyxA92iI6LyC83ktd_RAl0wisnlhgIyWIW3T0_SjIbKPjdHhXo1B7SqqCMv6mm7xDZCf0WlZjB2l9oAWgA7RqDRGi3My",
+        "id" : "rs_053009f881933e1c016b04db9384b087d0943b7e86f6ccb61d",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"PP-499 costs ₹499 per month and includes 40 GB of data, unlimited calls under the fair use policy, and 300 text messages. Up to 20 GB of unused data carries over to the next month.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_053009f881933e1c016b04db93a1a087d080f337eac3698644",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 648,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 110,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 44
+        },
+        "total_tokens" : 758
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

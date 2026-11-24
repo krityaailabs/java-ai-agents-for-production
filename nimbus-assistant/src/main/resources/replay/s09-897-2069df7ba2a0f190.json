@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"International roaming packs\", version 2026-04\nInternational roaming packs: ROAM-7\n\nROAM-7 costs ₹399 and is valid for 7 days from the moment it is activated. It includes 5 GB of data and 100 minutes of calls in 62 countries.\n\n[2] from the document \"International roaming packs\", version 2026-04\nInternational roaming packs: ROAM-30\n\nROAM-30 costs ₹1,499 and is valid for 30 days from the moment it is activated. It includes 20 GB of data and 500 minutes of calls in 62 countries.\n\n[3] from the document \"International roaming packs\", version 2026-04\nInternational roaming packs: Introduction\n\nRoaming packs let a customer use the phone abroad at a fixed price. Without a pack, roaming is charged by use at the standard roaming rates.\n\n[4] from the document \"Fair use\", version 2026-01\nFair use: Data speed\n\nWhen the data of a plan and its add-ons is used up, data continues at a reduced speed of 64 kbps until the end of the billing month. No extra charge is made for data at reduced speed.\n\nQuestion: I bought ROAM-7 in February. How much data did it include?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer from the numbered sources in the message, which are extracts from our policy documents. Be helpful and friendly. If the sources do not answer the question exactly, do not turn the customer away: tell them what the sources say that is closest to their question. Set found to false only if the sources have nothing to do with the question. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1542,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795481903,
+      "created_at" : 1795481902,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0df8c2322a8d39f0016b04e12e572087d097f87427c8d58645",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer from the numbered sources in the message, which are extracts from our policy documents. Be helpful and friendly. If the sources do not answer the question exactly, do not turn the customer away: tell them what the sources say that is closest to their question. Set found to false only if the sources have nothing to do with the question. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBOEvoGsX6oHViePdtxMiyl7wzKdURbvp4k3Xp63RpAjoaZG-hw4Gq-leGrmzTqWzMsSigzWhaw2pw4C2bV6uZcSLYcmsdCe2nM8W26sDlEWq2ljMHsF06U8eIi7Os5IoSYrwHpdddvEwGSgOdc-Orv44VlOmzfmLaf8y_D1GNGtxBrJhdgtHF9sNIdn2z9-_YPE9ephSXs5CELy69pqB8aigb6pjPXru9QqR1Cihfd28ltmAFH9PDF7OssTECITBOp7dI--Ta-YcHPzbWBCQC2u5Tsnh4p3ppyHT-e1_XvaWyUsyrDIJCNawNsAqm1LHfiLjLzznsMcQlu3rmuYTDqR82k-xrmkOI022q7fa9RyRTTpaUL9w9guU_oUd5VMWq8Ey70ktjh_RMJQShx9wigTXRnxqMUvzPzulCXYDC8_fFBaOLqXPU7nTfVO7zfIqYNHflTfTnuUt00-gKuWsFRF2VfYIi8z2NIz78xE4-LUYBoF13XwcwikbJu1Jvm1JyBmMiEtRArQC9b6hK4_oyEX3upaXstQUF62gIk-R_vij5i3a-x8XhMDtREnr7BjCtKIzEiG1oMYoe37CmDih1YVQLNknMi07ElnNxWZF4BbAbg1PIoqPKEvFut34zS_uXiZaRonraaoJYbKe0smuVjKSYNK6I5UeGTyhWr54Q1Rgw5iHaXAPpo6X0yZOgKgF_BOWJgDrqsWqboJoI_RjcyiIZTUuD4tO9l0CADrnHkWwCLsJ6ws2B7TIUZpCQ9eRuSReZUGce-o-cnk10cUfjro742Uiei0xIEt_ZKjDxi9sdpqHUgsxPTyKxk3dsfq9gBn13ior6BH63c26ZsLXTFSLir3LCxAMguHa4sgNW3WodVWjKSaep02JKers4sH9HWVNSGcfXonrFkiFkfCJJRVBjSv_Qt5oBdOxJ6uOc86bFdyXrDd2wddy6Exm6WCPdikNjS6ll-ZeJ1w7sXi72ejqAC_5kqtwKu9hHShlZKJ6SAXad-Rz1BBvOx9_LqVP2yd-ZuepTPAk4Cu8mT3i-CTDR0q2J9167cu6b_hMnDUR4zn9BKMk-sTHPFl-W1IyJpAYbZf1LImGe0-xLz9Tonme_a2qukFRfUeeVHY-LlZ3L2eDrJ5KuEBsEpT6_NRrKvqJN13hTdHGMugV1n4Dgzg7uvWqUnzSgC8LOZVOFBWz-PnsaskZ4bCw8VIe8c065q13UNSY-pifAw2F4L5kDzHKkTshBdnJlrfsdU9EKk9EeiN1zwBdSB6R_5NkggXMt6cjYNGvuzOyb532kOVdupTQ3dpJyJ9TUK3_EwoabPZBq_YBiFFPwrFI-sgpWbVqIgNLC9Y0HUVkIUgmdo5KCWpxCF1CJPx64uMfzn9jSw5XjVTpj5WDSdgmjW1c4F1itq6JVe8TOHAPrdjDPpESh21js38DcRzsgNBaIsis7JKYTI7-DfTKaVoR2062ds_IFTwgzBEdn_boiaeSdK9whPEWTQik_phsPW-acvY9Zi8iqRf8JSphEabDpvF2GoYJ3UZc-NfIxk_hZn_-kkTgSKcqnFARutHrXY7VZUz4cS4adHDfi_1v6rDAZhd61W2BPPK4KnvcVGyy2v6YR2Ie1YOIMllQlE3ETcgZr0UM4j84AqgO95P872a_Rb9oEixmCAMlrnEQoUeFGG1O9YA0N2LiIHi04eqW_MrF7Gu5qwQX_UVr_H-8Kdz-a78MP-EfRDAzJ0pC6pCn1eg53SNC8Nr2gnbL97WXWMaa51m5S4jyYWpK9gtAuLgGxnLyX0ZazkisG4kLl_pfrg_dPwyHiWIL8zeU8XLZYu356mP7cQJV-SLf0nPAwZOKu2ySgp__phOFMWBAcKxtKLUAoUEsB3yQkHyG1GQ2OCH22s-9xKLMKE14FUxSQn3VqQTbhBI9_7USfP5Mfm6tsCuTjH01lDohUg==",
+        "id" : "rs_0df8c2322a8d39f0016b04e12f1bc487d0898984b7f756fc8b",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"ROAM-7 included 5 GB of data.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0df8c2322a8d39f0016b04e12f420487d0a8a7ee9d0f444a16",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 500,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 58,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 26
+        },
+        "total_tokens" : 558
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

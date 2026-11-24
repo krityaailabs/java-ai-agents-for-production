@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-799 Family\n\nPP-799 costs ₹799 a month. It includes 100 GB of data shared between up to four numbers, unlimited calls under the fair use policy and unlimited text messages. Up to 50 GB of unused data is carried over.\n\n[2] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-499 Standard\n\nPP-499 costs ₹499 a month. It includes 40 GB of data, unlimited calls under the fair use policy and 300 text messages. Up to 20 GB of unused data is carried over to the next month.\n\n[3] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-299 Starter\n\nPP-299 costs ₹299 a month. It includes 10 GB of data, 300 minutes of calls and 100 text messages. Data that is not used is not carried over to the next month.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4427\n\nCode 4427 is calls to premium rate numbers, which are never included in a plan.\n\nQuestion: How many numbers can share the PP-799 plan?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. If they do not, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. The sources are the rules in force today. If the question is about an earlier purchase, an earlier price or an earlier version of a plan or pack, set found to false. If nothing in the sources would help, set found to false. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1999,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795480470,
+      "created_at" : 1795480468,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0a31b12e95971314016b04db94752087d084b713f062607574",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. If they do not, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. The sources are the rules in force today. If the question is about an earlier purchase, an earlier price or an earlier version of a plan or pack, set found to false. If nothing in the sources would help, set found to false. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBNuVQ7rixHoSXLgLVPSJBqLeVw7Q8kkjUraCIiU30NapvceWX5F5lkkVLVT0JfUMISudf7bWdd2Oz_2odmYchkSvX5c1cWSB5do-3v3tU3HS3mHQmeVJwaVbLIE3WIoNewkmfKi-ue5zDSF0NYjDMyFiUcsilEoaBdODkQ6o6hMDW0i8R7bbhMvfo8zP8TMVBH82PRxkU9z8PDrWtMRncOIXi0wo3DNk8-O3aNRf0OqOSarmZ2_3Vuj5l_FjOjN9apN6QUUDhoNtquQIqLFc0wLaXnbcEHufnHZy8uDDNFkLCp_cSYS3rhPC2N41UGnCYKRMvA_u6DzL8HAHy5eZHZJg01HKMN1pV4KHWRVBBkXsjQx23XXk18lx1gYp3NENBBAhH2UuWcw2ZOcKjmLKKKwHFjWtShvSWEyz3hO3oYg00AjeybEsm29KuC8ioWqqLI2qx7TyhjMdFU9SSS3jgOl2F2SF128ZTzaZqAU7sxzjPOtEnbIeyTN6wnwpZxl3Xk1fAtNTjLGUGOnX5GQXgDLmgiDsjbOgjUi4K5xudR7KG3jYPSeGu_Hw5aGkK3H2TGLEMyVWGZLF7XdnT-4jyx-N66XGEXnosGX0NEfs13AFvtZLQJxqOGfuNoowBs0PfhFRVJ_jC5jkDOIzyluugXGHQiKEKhcQqF2VkUkyuwNoHPUxT1WknjTSMOo9kGL8S8b-hHtToRGl7lB57RNFKUwFs8Ws8cgYayNMnMKVLAdU8mcADW_oYnDN4C0ABuCvzLUMMkGoIyrj-aTTRlMzQXXvModX1yYW79gD_thQLmwbxryfqb0ELK-JbaZGq-w6e7mmnW9mgactFShdkX-9EagLwmMVhKjJAeI3fHeqv7EQMSVSWkXcoBBeTSUbAYealWgWtf4wqwMvldFjX_YY0MHmU6nxfQqfz0sWUZPddaWFhZ1Ft7Yw1oN1oNyp1ncCmswfRtToiTzh7HMcz10Wuhikfh_h9JiZLy-EJolcoKZGR3FxUCeGabfL62kVm3U14jH1J1mRr4_M_5ZeLEwtwLPTK8UN-jEzf4yMKRVvdWiFmBz0PPCl-yiJusHDdJFzXHx2lR2q7wtIYq4AttgfxuFPWwLkgiauWalNytVJlklJwyh34xRJPd8TH7pYM3STlvH_cIxEXkDZLmcV_AAH23uSo9WydYBGzNnkWsybSihB-87OE_kVC7eWC6lVU-LsBOovtL_o4xDcg6zigYKHjl9jmbCQPg-iPWXX9n5EuOKGNpojes7Bs8Rjm_2W8tKSsUjNtHh-WdhU8oZA8yNQxEnPpN-yWwvzBNgGEUNFqCeVHiubynCycxKAWjkHE_6Xu9-GbA207RF9yBvh0aSwesftmRaG5w1s0sz-YRFUB9rRzSpcQqcr5w1hxv2vrfyqju6Y4Q8jAZLR6uQ6TiJlphnvdPjkB1tbAMPvHuUSBtK5EywxTqM5xSwTmSIGJ3aBW12ef02ngCjmpckIs0zb_cI22JDFjRfFSF0eWEiMeTcADMWb9fmHhJGZay6UXs6o4oMHCmqGYwPem2W1fjpWPSIOwC1NXZZoF6u-rVNYyPGHX5SPMk6Xzpryac3aLqBp_z35Elusn3Cbb2bklVODsHrBBxPXs6m-qclumUa2RW3W_WPrRRo88pSXfqRrHo-bstvDgXXF0dTWd-YHta5P_x_432cu3TT_9MBw9VggeKhjjL0GUS0G3YVx2h7u8RuoNJTiIWhDJZdME1nZEl5C5iyq13qxd37re4tpUEyV0F4QDf5rVdCuQ0-7ByaQ_acRJxbbcLTAoWs1SCFkEj0YerwMew==",
+        "id" : "rs_0a31b12e95971314016b04db95bcd487d0b3efe90b78c375d4",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"Up to four numbers can share the PP-799 plan.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0a31b12e95971314016b04db95d8ac87d0b3a22a9fc21f9f21",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 621,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 52,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 19
+        },
+        "total_tokens" : 673
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

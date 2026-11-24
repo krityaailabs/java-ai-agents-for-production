@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Waiving the fee\n\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[3] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4471\n\nCode 4471 is the late payment fee for an earlier bill that was paid late or is still unpaid.\n\nQuestion: Can I get the late fee removed?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2128,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795481694,
+      "created_at" : 1795481692,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_045e3860f2628bfc016b04e05c47c087d08ff504cce04a049d",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBOBdLWAEBPxTEZSWNQo7FTqAeRvPld82ClCOk6U3eAFram4igiEXtHZVMSHW4darJzOLJdTgubxNdvAg4-g8Pb8ZV5FgsL1FDeTtcAauSVAU7f2WNBMqNTKr3WiEZ5YKUfx13pFAylwVnY2crgwrxHlMcpeFnosaldZzAfpt4CW8I6nbrRARjsI1ZbvkRFRhub_-vOHHtMf0vpjCmiRhSSgpRBkNAYDqHzUNrcaRHlo9WQmueEGMj1P_V2lxaE5KEi-GdqwGvGjyybqvuTjJnHFcs3OgXRUN29ZYN5oCkAg70UlJI05uCzS41bsiLFJLZ504lylCi5HNB3Yly2InLpLNkcas1xStMf1BAl4g1WKdegsEeOWEQrXZMRqtTf8PY2qJzuyZNFj3Cd85vOX3WAdkZR4_j-Z6Ap4tsxpiacwXYLxF1U49wxk9bP8-E9gtemL5n06gAGl9jpojNGWBBPFMDt6DMtUeywbpGxe2TaPNV170wOGc7Xrl7yCIQQ2VxuLXwVDn_oh_fAGnCXhuazVpJNR_Bw36dopJheUUbFbzanosYuxyB88KeEqANp9U8X8jDMJ1zn040grhaktzaM5uaP7R3v84qUGu8dSXzy4aQV1L88S5I4Jz35ndxb72Cl_2cSvEGm8X2RTSTFZlOIan2EctHd0REJS-ZKw38lAnyizlFVZZ9pFsycPtjsZ2TFMjgtmhChkUuR9BjUcRLTDH35kh8ZkA1NisVacNI9v4uK4n5yjUh4HViV9J3V0r-h8QTRmBMKQyq2GSSYHq_OoDCg5yilL2MTi8HtbU-IEI2H_eI5MHDqdsdUgVYg-axKUBE4MTwU8xk4ZizwpYuaC3CYpCheqfqoMKm7h1py8iZAPw_H-jA36rwv3Hreh85Auo8qc8CxUUft7CpdXwV4VDvVxJ2mWee29MFFm8J-l7qT_oelGujK-RgfvPPuIpO2nLwhdNUESRsvZWizrEAH2JD7VbgLI8oTv1rL1frbwsUelxGQmGd5pdjRIlb7zxmRxv3pJCfaqf6ZWCPM-somaCVRE5aXSkl8oUEDw22bvxKeNU9WKW7bjbXf7TkqzYYH3WU48AtEBEN_rJbhaCRH_m6D8PzkWHC757QcdcLhaXWs8psj1ASBPJclg-zPB0ugEPtZB1MGe1VGcZS0rpEF-3UbZl92Ue6YWs-zgkxNIab5zwlljxPB60n3gzeysbVge4_Td_kT4p4Ifq2Liwzux2HSa_Ce9urUeMAZrdYplG6y8VXocgRqoohjfzqeZzKPlB6vDSz7vg3eT4jDtk9XlZeriwYkQ1-N7_vpmFTpwt5sbDiRHEQYZaWlYDfhhpEerWsQ6NP4KULZA6CdLqD1VB6DYb2AF6u9yJ3YsIivJGWVYuJ_0cdh-V2mKAHNwJdH5oM5YZB7HZk2DpzwTOJH10viuCJ749c-o81OeQbss4zwLvQK-9XpTeE8ZNFQZObbu95RfltKQQ-sRYoV7gapASt9t8BnoIVklPPo0VwGgxs8CmtHEJhFZz0gNpL9uS7a-29fQnzPPChUwvJB-ZjOU152XynwmubYGGEbpWGaeBbFBrUpHXULGKdjhbLGa2-DIdwyELL47k7bovDNUR_cvZULOHjMumpmJH4tfa3FfMUDun7K-33L8A_35vXngUryIMS3Bg1MbOcFkp_U28r2uY49qMcXgBi3G2NePm2qFySokbq92Qw7FosD8yZrJsyeWskpxTIb8W40yHQjXINsFtDFSGR0ciIq219-K-JjCjcRR4oPQ-4ymAY6E2n0lFNn6b1Rs_uMrhrJhc5nVkGY33mS4kmlLd0XvYEzw4lT8DU3T5wa5wLWFGH8kIk3JtE57Unr_9OpLBMxVr18TjIZf2UvP3VeBzwAfVxDxx8gnvWua8Gzf_K3ymdeDDhGpDsJ-q74q7eXTueF0ZIqB52_xizhiOSwQ9QGTmBHYhVWkQQTb0kkcntHqpRU3648bZ4MVmMpkje4gM-SsnHDi_o6jlYmGRNODlhDD0vFja6lCD6updg9irF-diXyYShNiD9LrTkrjcWzCzQ3SkZd_mJcf0PVn9eifQLedxKMs_Aj2YmkMnba2oHRr9xIFeN_ekTVR3Ewy2tg4WRTZM3pkm9Bl76ZeQ4ak4a64mSkCoJulg3z2g2J5KigGg9BJydFKyTivBu7TY7JQw5ZdpJL0FhOopYJ4SaY2xZwMLVo8Myw42I4dMilXncJTuDzWlBe_dZgbJDhLo_UTpOeK7saUCaspTpQ==",
+        "id" : "rs_045e3860f2628bfc016b04e05d680487d0b6b281732b5806de",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"Yes. If you paid every bill on time for the previous 12 months, you can ask an adviser to waive the fee during a call; this waiver is available once in any 12 months. [1]\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_045e3860f2628bfc016b04e05d88e887d080113ecc858c84c8",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 461,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 120,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 55
+        },
+        "total_tokens" : 581
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

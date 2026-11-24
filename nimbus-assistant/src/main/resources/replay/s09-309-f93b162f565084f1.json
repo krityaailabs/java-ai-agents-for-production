@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[3] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4411\n\nCode 4411 is the monthly price of the plan, charged in advance for the coming billing month.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4471\n\nCode 4471 is the late payment fee for an earlier bill that was paid late or is still unpaid.\n\nQuestion: Can I pay my bill in instalments?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. If they do not, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. The sources are the rules in force today. If the question is about an earlier purchase, an earlier price or an earlier version of a plan or pack, set found to false. If nothing in the sources would help, set found to false. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1951,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795480458,
+      "created_at" : 1795480456,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0573f9d68a142154016b04db88425487d0a5f88f164af7f034",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. If they do not, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. The sources are the rules in force today. If the question is about an earlier purchase, an earlier price or an earlier version of a plan or pack, set found to false. If nothing in the sources would help, set found to false. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBNuJsBsRDfeIpk1mEvYD4daWKaKhkFm6E0a5N4TJMJJlTmIGBUOSjA2vq-aL_erh8WNrX2MCZ62yqF9nHY4nHYW8dUuwRxJVKp-d2G_vfPtEIgQ_IHBMz8WpbXc4JXG0qm9sVAWMjbqfco1ZYxmQv644ddx5cCXYHLsoKR45KaZRal8w_fK5162TlnevLob4BzNOVA8sBlFeHZH82HttbmGgWD2YRjeC5vdzx8IMeJeCTm8mNIPYgpQFVA-PptpEC6nnlvSenHVlo2wXagtL0xfwiPPNqJVSQY2LLCU1GZcnWDTqfWyAsNochAlGLcdXWSY3076ueTatjMWv0EbwHoRBz2iQN7PtCob3fS6guWfhLOabiR__0Slq9M1ua-k7E4WePV0-aBvp46BhaLg6p7ybXLaM9pvlkmnhJwLZWcKQ7O5U5bD_Os3_hUiRhIHMHAnnDS9CU8YcnXVq0A6nBajCIGPawFqOXI_EM3MWEDepWc024iWdJeh3ekz55fm36baBGxFfQCIt9DBgfFgk797wDRBsQkwVZlfExKwiuZhVa6dswbez2_K0hXdOSModkvL4oHIHHIn2edNqLG6dRon3Dx9TZdcoTznMojxZPZ0raeSRqEdBjfxK_lbOlcnqpzDj8h8XtiBTIDqKbYpXZGxwfKDwC4lEVuBLB5L-NniIamg3mh2fTJdxZgmyV6z9JCTKX9dQpje25zmzwQyA9IFYeQS6BXEw5P3wBKLJbAA0qFk3nNKiRUHd1N4UuIn7SlaI7mmG33zR8VsJecxX4Z8yqWmP3eba-8fBXXapD2MO29IX93EZjEMgzbCP9qUcvdwraVxQvRwODj0TNtSfi_pSDE7YmlymX2fhOQf-pHXZsQUhyYxtSk-zp1GjEZucjtgbht-gMeMWwx7iW-P_JwmvO0GLqgkcW3Uvjr85rNrPGLTHvGE6SquH65FOYTUbpdNNaAQsyNYfXdGl25JWngNzw8DYdryKiHUFTiZXsgzwAIfQbutHHHD9zNz_DjoPtEgWjflMK1eTOIHQwuu57OfjBKDYBnVCC5-yvqmbk2DLGahpG1rd0k9jnWXMISHuarid4Pe38CkQ_77jE3uJ8MC5hSE7ytJ2vFi79IvBqSl6_U58n-hQ1FfLBavA4jj0kBPUo-WEhqMwDNRjd2-dtwDgZ2roO3Fot0_fNaKLSQ8HgAy7ixIiEEFrREP0ixYXA72qPCa2QRpPDJGiEd2DDa5kigkspRmaWkvNAFdMbe1NdhZC8VHRopfEueBsWzIpZWHZRHA6VcJBZlOdCzR2wnul-qloHwZdiPnVum9j8vJmZrIb3MTfT3q84ll6VzQYG4ugdYTm5p9kPogbfXiy-iqmVgelZ9ly3Kw6O9Jeug6MMZEKD86t_Qr_g2Y7TtQbcTCSJUY_Xmb6ndcoh6LZSjYOT7aMb05j3POwhQWvrSi_3JiAabXX92txr-yONSz74AJWFNpvjBS0G_UDXnBsIAAlpdHL7OMOdW67-S58UfkyW5yIwPtwOYG1_AKRdwfzDqOhmSV9hO0NP9TrSKEYr-PwZj4eCWha9uidqEwdF1TTnUE57DWnTrJmDlPoXANSVO6_M4Mxc9dP7UkTsLwk2OgY3xnMugqVQa6kyO6xLNWksMOodhpjc8DHd9PNc_WnYdYjf9FzedpEsMW40jgBFlv9s9B8ZgWoywINyXqVcQaQuAzq_ns0-K4T5xfxomU69SjcPeglWaJknk5e4ui0EgUWivEo6c5Fdti-btzV4wGYV44GGeZolKw1nC-1uwmGkzC21ksnOy-vW06WiwSQOtwKwu356tCYjOH3Ed-lKRx2uq-LEXXY8ESzqv2RymnoaylWJMGMe1Wwtie-wO6HoqrsfDGqgWsib5Q7chjv8agvr7HcEdP_sQRPYjNU1bfRbDKPxP5uTBiU6T8DeCBfJtt1tkFVxbNASRv-114rb6eTBfShXpVZ7DTeXlGoln14CWhT0rZcZxw1Q-V1HvP8Q20aGw6c84HzE2Y01ENvmToiybbnEnPNuPNbSRWPsHnW7FZNaElCycY2NrLkrwv9vHRf9kroeh1aqfTTOK1lLyNu1B761P8D7WXhYE-5ABnRZTbOnL1RMStShioKI_CfGeqg1BcsdsrkFJPdW1YgK4m8yHViPeah_Af7J8czvTL4q7WmupYDUY-UO9NHCidVAl5D0w==",
+        "id" : "rs_0573f9d68a142154016b04db893b2887d098f3a55656556d6d",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"Yes. If your bill is more than ₹2,000, you can ask to pay it in up to three monthly instalments. No late payment fee is charged while you keep to the payment plan.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0573f9d68a142154016b04db8961a887d08440b83a99b3ca2a",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 587,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 110,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 48
+        },
+        "total_tokens" : 697
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Changing plan\n\nA customer can change plan once in a billing month. A change to a more expensive plan takes effect at once, and the difference is charged for the rest of the month. A change to a cheaper plan takes effect at the start of the next billing month.\n\n[2] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4412\n\nCode 4412 is the difference in price after a change to a more expensive plan, for the rest of the billing month.\n\n[3] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Introduction\n\nNimbus Mobile has three postpaid plans. All prices are in Indian rupees for one month and do not include tax at 18%.\n\n[4] from the document \"Fair use\", version 2026-01\nFair use: Data speed\n\nWhen the data of a plan and its add-ons is used up, data continues at a reduced speed of 64 kbps until the end of the billing month. No extra charge is made for data at reduced speed.\n\nQuestion: How do I switch to a cheaper plan?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1563,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795481726,
+      "created_at" : 1795481725,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_027acd9c6d5b99b6016b04e07d80bc87d0982e578f4257b3c3",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources do not contain the answer, set found to false. Do not answer from what you know otherwise. Name the numbers of the sources that your answer was taken from. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBOB-lDUTq1Out6AnO2SXaqsqBCQS_crHVpXkbT2J2h93-Cgnbs9fofYX8LvKt5nwMJOPdkHxdjzDTMByDNSH9tNxplcK6-BaGLU1XhW8dzFHY2reTwYVfaxZxkdQWWOX2ZfObDP9Q1nkcZflPY_IUTLi1LTlhaKx2L6V9orCsbUKSMXbuwC4SjHcuro1c9GGatqeBEfVRWziUYW8ExucJC104-qeX7p-cyM_b2woWBurCGGMKSv8Z71Sxm0oV5sFQX6aWF2-qOFcNdsLcvCxJ5nlk0jrbBqfwr-VxunVPgGClKS6P1bwpPcsdy8-En0xryZlJe-382DkfcRpY6TalQUMnqAADrpXGZ0QlBz1dW68PeIBHbLmQMYvPs4ZUDyTN6FxZr4B4xSZ9vlpNeSXK-LSjNDJje9hQwsC16TfoN6g2gB0x1Ssi3Ijqlbdmhx5CGohelBOpeHyq5ftNgghDNAO_xe4mlB73L7X7Ds9aPqpktFqj0x8oaMW096Fp-nCXfoKFLe2De-_nGK0Q_kC207qzdVSBA8bQC6vFMlcOBF13FIzPCytsDciH8nLD392VTQoGScez8gAyuk24MKvp5OdkERUORAWovmYISBzh3pcy6o_bfi0fUwjOq8K4yHqpEYMOBf1oM-a3G6aIQaK2I19Ul2HoUUKnpHg57AsBRVNk48FRfnBsuI2SRsAM1NBl6UKzBHkyfom6wxqrEQaYLoqBQY2ZSabdGuSF1WtVCBRs5DbcNJ7vo3JrJy-wmprcUT7McByD66uE_CYX49mClE3IXY4wts3DnihrzHGzdYCS1JzQJDwkg5fMmZZYPh56Rfac9cB68iQS7o9Far7MLSBEKHrF2m4k-ukuSxuOKnWfn594cu-mOroJTMXhknU3L1dcxLrstJvcoc0fKeP9zl6AKkcjrKL2tpjL_Gi7QTS_gKRCoCJZ8LTPhRE0Vgwnu7jckFyXLRjVvGL4BWoMcwcq9zSL63HkAitdsmsWkyXAVaIWvAiKc4_bmJ6f-OowVdKRUdQij03c8lT42vdqlIzIxlozxVeHsTeeDKld6q_tUd3LYuT2aA-7cBl_KQtXcK07gGG-A8Q1SA4h4gl2-TwQZ7vlc59QJdjCkBA1kSOMoIAblYT-73pOaVK9z4Icaktlq6RvireayGmw1QLnKQLy5kONb8HP_5geHOGYq5b_lZ8AKAEYeEjKGZERzilAB-7iiZkK0FL3hmoWmcsWy5dqONFYzsUB-_XAgtYz2IQeuhaZ7B9vCW96oXg-S0sVYPncp2AUhz4giuFR4bT9Daxu937qBIBDePGNye8XB4jaVByqgMK538sAPRjAUePqnDdWUq1SVeB--ICcJQ4ySsiG4KnmQ14yGdSOVX9nMhN6ugLl5k5BWyZS-zKxSOdvGGDhRDXdDq2iwNPSGxGrkRU06Cxma5RglygkK4bt7Ru_dmy35yet0jSML50xgUxaFlfO8tOBK6Tp9JYjzvWZ91dWIXQ_PkFNLmRUw_dwEh17LLYefbP2LcGkC5wUED8m-C4cwUSGY3hl8WXdW9wDKVYBxbrCTxDMHXcL1o4q61pyMbjr3kaYC50wpp1r97gkP03PszAglyFVeMCk4yvX3FgzEUdVFrIsMcgddi_1pu3OEBAOu75L-hLpe4vOJXJfU7haxM6LF48X2NURzRSFqgyXYSNZVzoRo4H-WjAIS1jAQ9RRq6YfO_BSK1SD4jIQn_kFRNrDVqfUUclXC-oQEkEEkCMmECY7Xy8HexwHhB7YG1Y042NfAqVmdSV-TYGOKyMopGrBUYLPTvn1ZZFFB7FP-eigC1e9coR3rouFnSMUbfeyMAaTlR8UpC-x6tmQHSBIaIQNS8K-sJuWcLZfQ0KDNDLS2OsKqwQ54MN_SToFPWkwjDQ5e1p_EUk0CDbVF9SzlqRlFokAzpvncF_7PTK1nRLDEPPuxlDYMhRHJDzPnuwP0Fww8q3yIc-rP-3Yxz0",
+        "id" : "rs_027acd9c6d5b99b6016b04e07e392087d0a0ac90104937f19f",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"You can change your plan once in a billing month. A switch to a cheaper plan takes effect at the start of your next billing month.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_027acd9c6d5b99b6016b04e07e599887d083312a3b843f1e5c",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 461,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 80,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 31
+        },
+        "total_tokens" : 541
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
