@@ -130,7 +130,7 @@ public class PolicyAnswers {
     }
 
     /** The message for the model: the pieces, numbered, and then the question. */
-    static String withSources(String question, List<Hit> hits) {
+    public static String withSources(String question, List<Hit> hits) {
         var text = new StringBuilder("Sources:\n");
         for (int i = 0; i < hits.size(); i++) {
             Hit hit = hits.get(i);

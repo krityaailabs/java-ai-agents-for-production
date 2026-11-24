@@ -18,8 +18,11 @@ public class EvalController {
 
     private final EvalRun run;
 
-    public EvalController(EvalRun run) {
+    private final JudgeCalibration calibration;
+
+    public EvalController(EvalRun run, JudgeCalibration calibration) {
         this.run = run;
+        this.calibration = calibration;
     }
 
     /**
@@ -49,6 +52,27 @@ public class EvalController {
                     text.append("  %s: %s%n".formatted(finding.check(), finding.detail()));
                 }
             }
+        }
+        return text.toString();
+    }
+
+    /** Measures a judge against the answers that a person has labelled. */
+    @GetMapping(path = "/internal/eval/judge", produces = TEXT)
+    public String judge(@RequestParam(defaultValue = "v1") String judge) {
+        JudgeCalibration.Result result = this.calibration.run(judge);
+        long bad = result.lines().stream().filter(line -> !line.label().supported()).count();
+        var text = new StringBuilder("judge %s against %d labelled answers: agrees on %d%n".formatted(result.judge(),
+                result.lines().size(), result.agreed()));
+        text.append("  of %d answers the person failed, the judge passed %d%n".formatted(bad, result.wronglyPassed().size()));
+        text.append("  of %d answers the person passed, the judge failed %d%n".formatted(result.lines().size() - bad,
+                result.wronglyFailed().size()));
+        for (JudgeCalibration.Line line : result.wronglyPassed()) {
+            text.append("%nwrongly passed: %s%n  answer: %s%n  person: %s%n  judge:  %s%n".formatted(line.label().id(),
+                    line.label().answer(), line.label().why(), line.verdict().reason()));
+        }
+        for (JudgeCalibration.Line line : result.wronglyFailed()) {
+            text.append("%nwrongly failed: %s%n  answer: %s%n  person: %s%n  judge:  %s%n".formatted(line.label().id(),
+                    line.label().answer(), line.label().why(), line.verdict().reason()));
         }
         return text.toString();
     }
