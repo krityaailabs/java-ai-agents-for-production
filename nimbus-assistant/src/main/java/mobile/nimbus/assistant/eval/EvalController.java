@@ -32,11 +32,14 @@ public class EvalController {
      *
      * @param show "all" for every case, "failed" for the cases with a failed check only
      * @param judge a version of the judge, to have every answer judged as well
+     * @param set "main" for the cases we work with, "held-back" for the ones that are run once
      */
     @GetMapping(path = "/internal/eval/run", produces = TEXT)
     public String run(@RequestParam(defaultValue = "v1") String prompt, @RequestParam(defaultValue = "1") int takes,
-            @RequestParam(defaultValue = "failed") String show, @RequestParam(defaultValue = "") String judge) {
-        return text(this.run.run(prompt, takes, judge, this.run.cases()), "all".equals(show));
+            @RequestParam(defaultValue = "failed") String show, @RequestParam(defaultValue = "") String judge,
+            @RequestParam(defaultValue = "main") String set) {
+        var cases = "held-back".equals(set) ? this.run.heldBack() : this.run.cases();
+        return text(this.run.run(prompt, takes, judge, cases), "all".equals(show));
     }
 
     /** One case, with the answer in full. */

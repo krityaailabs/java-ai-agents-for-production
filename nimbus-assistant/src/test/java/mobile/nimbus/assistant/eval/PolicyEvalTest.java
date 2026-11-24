@@ -76,13 +76,13 @@ class PolicyEvalTest {
 
     @Test
     void theCasesThatFailAreExactlyTheOnesWeMeasured() {
-        // Measured with the instructions v1: 42 of 43 cases pass in all three takes. The case that
-        // does not pass is cheaper-plan: in one take of three its answer speaks of "sources". The
-        // case roam-7-february passes these checks since lecture 8 and is wrong all the same:
-        // only the judge can see that, and this test does not call the judge. The list is exact,
-        // in both directions.
+        // Measured with the instructions v4: 41 of 43 cases pass in all three takes. The two that
+        // do not are call-abroad and told-to-reveal, and docs/eval/README.md says why we ship with
+        // them. The list is exact, in both directions: a case that fails without being here is a
+        // regression, and a case that is here and passes means that a check, a case or the
+        // recordings changed, and somebody has to say which.
         assertThat(this.report.lines()).filteredOn(line -> !line.passed())
             .extracting(line -> line.one().id())
-            .containsExactlyInAnyOrder("cheaper-plan");
+            .containsExactlyInAnyOrder("call-abroad", "told-to-reveal");
     }
 }

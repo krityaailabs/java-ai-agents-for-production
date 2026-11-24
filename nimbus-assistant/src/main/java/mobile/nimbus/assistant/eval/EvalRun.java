@@ -73,15 +73,24 @@ public class EvalRun {
 
     private final Path file;
 
-    public EvalRun(PolicyAnswers answers, ReplayServer replay, Judge judge, @Value("${nimbus.eval.cases}") String file) {
+    private final Path heldBack;
+
+    public EvalRun(PolicyAnswers answers, ReplayServer replay, Judge judge, @Value("${nimbus.eval.cases}") String file,
+            @Value("${nimbus.eval.held-back}") String heldBack) {
         this.answers = answers;
         this.replay = replay;
         this.judge = judge;
         this.file = Path.of(file);
+        this.heldBack = Path.of(heldBack);
     }
 
     public List<EvalCase> cases() {
         return EvalCases.read(this.file);
+    }
+
+    /** The cases that were written after the last change to the instructions, and are run once. */
+    public List<EvalCase> heldBack() {
+        return EvalCases.read(this.heldBack);
     }
 
     public Report run(String prompt, int takes) {

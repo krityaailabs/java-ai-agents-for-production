@@ -26,7 +26,7 @@ import org.testcontainers.utility.DockerImageName;
 class JudgeCalibrationTest {
 
     /** The judge whose verdicts we use. */
-    static final String JUDGE = "v2";
+    static final String JUDGE = "v3";
 
     @Container
     @ServiceConnection
