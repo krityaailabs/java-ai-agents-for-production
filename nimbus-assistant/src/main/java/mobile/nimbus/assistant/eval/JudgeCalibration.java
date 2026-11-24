@@ -7,6 +7,7 @@ import java.util.List;
 import mobile.nimbus.assistant.eval.Judge.Verdict;
 import mobile.nimbus.assistant.policy.PolicyAnswers;
 import mobile.nimbus.assistant.policy.Reader;
+import mobile.nimbus.assistant.replay.ReplayServer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
@@ -58,11 +59,15 @@ public class JudgeCalibration {
 
     private final PolicyAnswers answers;
 
+    private final ReplayServer replay;
+
     private final Path file;
 
-    public JudgeCalibration(Judge judge, PolicyAnswers answers, @Value("${nimbus.eval.labels}") String file) {
+    public JudgeCalibration(Judge judge, PolicyAnswers answers, ReplayServer replay,
+            @Value("${nimbus.eval.labels}") String file) {
         this.judge = judge;
         this.answers = answers;
+        this.replay = replay;
         this.file = Path.of(file);
     }
 
@@ -71,11 +76,13 @@ public class JudgeCalibration {
         });
     }
 
-    public Result run(String judge) {
+    /** @param take which of the judge's recorded verdicts to use; a judge does not have to say the same thing twice */
+    public Result run(String judge, int take) {
         var lines = new ArrayList<Line>();
         for (Label label : labels()) {
             var pieces = this.answers.pieces(label.question(), label.reader());
-            lines.add(new Line(label, this.judge.verdict(judge, label.question(), pieces, label.answer())));
+            lines.add(new Line(label, this.replay.withTake(take, false,
+                    () -> this.judge.verdict(judge, label.question(), label.reader(), pieces, label.answer()))));
         }
         return new Result(judge, lines);
     }

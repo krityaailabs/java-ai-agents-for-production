@@ -58,8 +58,8 @@ public class EvalController {
 
     /** Measures a judge against the answers that a person has labelled. */
     @GetMapping(path = "/internal/eval/judge", produces = TEXT)
-    public String judge(@RequestParam(defaultValue = "v1") String judge) {
-        JudgeCalibration.Result result = this.calibration.run(judge);
+    public String judge(@RequestParam String judge, @RequestParam(defaultValue = "1") int take) {
+        JudgeCalibration.Result result = this.calibration.run(judge, take);
         long bad = result.lines().stream().filter(line -> !line.label().supported()).count();
         var text = new StringBuilder("judge %s against %d labelled answers: agrees on %d%n".formatted(result.judge(),
                 result.lines().size(), result.agreed()));
