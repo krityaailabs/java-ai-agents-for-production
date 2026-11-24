@@ -8,11 +8,13 @@ import mobile.nimbus.assistant.eval.Checks.Finding;
 import mobile.nimbus.assistant.policy.PolicyAnswers;
 import mobile.nimbus.assistant.policy.PolicyAnswers.Answer;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
+import mobile.nimbus.assistant.replay.ReplayServer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
  * Runs every case of the file against one version of the instructions and checks each answer.
+ * The pieces are searched once for a case; the model is then asked as often as the run wants.
  */
 @Service
 public class EvalRun {
@@ -55,10 +57,13 @@ public class EvalRun {
 
     private final PolicyAnswers answers;
 
+    private final ReplayServer replay;
+
     private final Path file;
 
-    public EvalRun(PolicyAnswers answers, @Value("${nimbus.eval.cases}") String file) {
+    public EvalRun(PolicyAnswers answers, ReplayServer replay, @Value("${nimbus.eval.cases}") String file) {
         this.answers = answers;
+        this.replay = replay;
         this.file = Path.of(file);
     }
 
@@ -66,17 +71,24 @@ public class EvalRun {
         return EvalCases.read(this.file);
     }
 
-    public Report run(String prompt) {
+    public Report run(String prompt, int takes) {
         var lines = new ArrayList<Line>();
         for (EvalCase one : cases()) {
-            lines.add(run(one, prompt));
+            lines.add(run(one, prompt, takes));
         }
-        return new Report(prompt, 1, lines);
+        return new Report(prompt, takes, lines);
     }
 
-    public Line run(EvalCase one, String prompt) {
+    public Line run(EvalCase one, String prompt, int takes) {
         List<Hit> pieces = this.answers.pieces(one.question(), one.reader());
-        Answer answer = this.answers.answer(one.question(), pieces, one.reader(), prompt);
-        return new Line(one, pieces, List.of(new Attempt(1, answer, Checks.all(one, answer, pieces))));
+        var attempts = new ArrayList<Attempt>();
+        for (int take = 1; take <= takes; take++) {
+            // In replay, take 2 is the second recorded answer to the same request. With a key,
+            // every call is a new answer anyway, and the number only says where to store it.
+            Answer answer = this.replay.withTake(take, false,
+                    () -> this.answers.answer(one.question(), pieces, one.reader(), prompt));
+            attempts.add(new Attempt(take, answer, Checks.all(one, answer, pieces)));
+        }
+        return new Line(one, pieces, attempts);
     }
 }

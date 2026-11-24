@@ -28,17 +28,18 @@ public class EvalController {
      * @param show "all" for every case, "failed" for the cases with a failed check only
      */
     @GetMapping(path = "/internal/eval/run", produces = TEXT)
-    public String run(@RequestParam(defaultValue = "v1") String prompt,
+    public String run(@RequestParam(defaultValue = "v1") String prompt, @RequestParam(defaultValue = "1") int takes,
             @RequestParam(defaultValue = "failed") String show) {
-        return text(this.run.run(prompt), "all".equals(show));
+        return text(this.run.run(prompt, takes), "all".equals(show));
     }
 
     /** One case, with the answer in full. */
     @GetMapping(path = "/internal/eval/case", produces = TEXT)
-    public String one(@RequestParam String id, @RequestParam(defaultValue = "v1") String prompt) {
+    public String one(@RequestParam String id, @RequestParam(defaultValue = "v1") String prompt,
+            @RequestParam(defaultValue = "1") int takes) {
         EvalCase one = this.run.cases().stream().filter(c -> c.id().equals(id)).findFirst()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no case called " + id));
-        Line line = this.run.run(one, prompt);
+        Line line = this.run.run(one, prompt, takes);
         var text = new StringBuilder("%s, %s: %s%n".formatted(one.id(), one.reader().name().toLowerCase(), one.question()));
         for (Attempt attempt : line.attempts()) {
             text.append("%ntake %d: %s%n  %s%n".formatted(attempt.take(), attempt.passed() ? "pass" : "FAIL",

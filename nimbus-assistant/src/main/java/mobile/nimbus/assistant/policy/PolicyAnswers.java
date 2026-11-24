@@ -3,6 +3,7 @@ package mobile.nimbus.assistant.policy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
@@ -61,9 +62,13 @@ public class PolicyAnswers {
 
     private final String prompt;
 
+    private final boolean withoutSourceNumbers;
+
     public PolicyAnswers(ChatClient.Builder builder, PolicyIndex index, PromptFiles prompts,
             @Value("${nimbus.policies.search}") String how, @Value("${nimbus.policies.pieces}") int pieces,
-            @Value("${nimbus.policies.prompt}") String prompt) {
+            @Value("${nimbus.policies.prompt}") String prompt,
+            @Value("${nimbus.policies.without-source-numbers}") boolean withoutSourceNumbers) {
+        this.withoutSourceNumbers = withoutSourceNumbers;
         this.chatClient = builder.build();
         this.index = index;
         this.prompts = prompts;
@@ -110,7 +115,18 @@ public class PolicyAnswers {
             log.info("POLICY the answer named no source that was given; it was not passed on");
             return new Answer(NOT_FOUND, false, List.of());
         }
-        return new Answer(reply.answer(), true, sources);
+        return new Answer(this.withoutSourceNumbers ? withoutSourceNumbers(reply.answer()) : reply.answer(), true, sources);
+    }
+
+    private static final Pattern SOURCE_NUMBERS = Pattern.compile("\\s*\\[\\d+\\]");
+
+    /**
+     * The model sometimes puts the numbers of its sources into the text as well, as "[1]". They
+     * belong in the field for them, and a customer has never seen a numbered source. What code
+     * can take out for certain does not need a sentence in the instructions and a hope.
+     */
+    static String withoutSourceNumbers(String answer) {
+        return SOURCE_NUMBERS.matcher(answer).replaceAll("").strip();
     }
 
     /** The message for the model: the pieces, numbered, and then the question. */
