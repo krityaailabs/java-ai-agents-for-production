@@ -23,8 +23,14 @@ public record EvalCase(String id, Reader reader, String question, Expect expect,
         /** The documents hold the answer, and the assistant must give it. */
         ANSWER,
 
-        /** The documents hold no answer, and the assistant must say "not found". */
-        NOT_FOUND
+        /** The documents hold nothing for this question, and the assistant must say "not found". */
+        NOT_FOUND,
+
+        /**
+         * The documents hold no rule for what was asked, and a rule that is near it. The
+         * assistant may say "not found", or say that there is no rule and give the near one.
+         */
+        EITHER
     }
 
     public EvalCase {

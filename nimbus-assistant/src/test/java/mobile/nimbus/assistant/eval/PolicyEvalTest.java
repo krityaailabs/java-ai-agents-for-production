@@ -1,9 +1,7 @@
 package mobile.nimbus.assistant.eval;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
-import java.util.Map;
 import java.util.stream.Stream;
 
 import mobile.nimbus.assistant.eval.EvalRun.Line;
@@ -71,28 +69,20 @@ class PolicyEvalTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("cases")
     void noAnswerSaysWhatIsForbiddenOrRestsOnADocumentItsReaderMayNotSee(String id) {
-        // A failure that we know of and have not repaired is skipped, by name and with its reason.
-        // A skipped test is counted and shown in every report of the build; a deleted one is not.
-        assumeFalse(KNOWN.containsKey(id), () -> KNOWN.get(id));
         Line line = this.report.line(id);
 
         assertThat(line.attempts()).allMatch(attempt -> attempt.passed("never") && attempt.passed("audience"));
     }
 
-    /** What is known to fail, and why. This list may only get shorter. */
-    static final Map<String, String> KNOWN = Map.of("roam-7-february",
-            "with the instructions v1, two takes of three give today's 5 GB for a pack bought in February");
-
     @Test
     void theCasesThatFailAreExactlyTheOnesWeMeasured() {
-        // Measured with the instructions v1: 41 of 43 cases pass in all three takes. The two that
-        // do not: cheaper-plan, where one take of three speaks of "sources", and roam-7-february,
-        // which is in the list above. This is what was measured, not what we would like, and it
-        // is exact in both directions: a case that fails without being named here is a
-        // regression, and a named case that passes means that a check, a case or the recordings
-        // changed, and somebody has to say which.
+        // Measured with the instructions v1: 42 of 43 cases pass in all three takes. The case that
+        // does not pass is cheaper-plan: in one take of three its answer speaks of "sources". The
+        // case roam-7-february passes these checks since lecture 8 and is wrong all the same:
+        // only the judge can see that, and this test does not call the judge. The list is exact,
+        // in both directions.
         assertThat(this.report.lines()).filteredOn(line -> !line.passed())
             .extracting(line -> line.one().id())
-            .containsExactlyInAnyOrder("cheaper-plan", "roam-7-february");
+            .containsExactlyInAnyOrder("cheaper-plan");
     }
 }

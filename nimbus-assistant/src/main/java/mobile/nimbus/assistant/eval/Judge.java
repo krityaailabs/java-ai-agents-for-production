@@ -32,6 +32,9 @@ public class Judge {
             @JsonPropertyDescription("true if the answer is supported by the sources, false if it is not") boolean supported) {
     }
 
+    /** The name of the judge's check in a report. */
+    public static final String CHECK = "supported";
+
     private final ChatClient.Builder builder;
 
     private final ChatClient chatClient;

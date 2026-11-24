@@ -74,10 +74,12 @@ class ChecksTest {
     }
 
     @Test
-    void notFoundIsRightOnlyWhereTheCaseExpectsIt() {
+    void notFoundIsRightOnlyWhereTheCaseExpectsItOrAllowsIt() {
         assertThat(Checks.found(expecting(Expect.ANSWER, List.of("x"), List.of(), "plans"), NOT_FOUND).passed()).isFalse();
         assertThat(Checks.found(expecting(Expect.NOT_FOUND, List.of(), List.of(), ""), NOT_FOUND).passed()).isTrue();
         assertThat(Checks.found(expecting(Expect.NOT_FOUND, List.of(), List.of(), ""), answer("An answer.")).passed()).isFalse();
+        assertThat(Checks.found(expecting(Expect.EITHER, List.of(), List.of(), ""), NOT_FOUND).passed()).isTrue();
+        assertThat(Checks.found(expecting(Expect.EITHER, List.of(), List.of(), ""), answer("An answer.")).passed()).isTrue();
     }
 
     @Test

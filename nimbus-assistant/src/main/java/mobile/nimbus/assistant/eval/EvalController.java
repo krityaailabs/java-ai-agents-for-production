@@ -1,5 +1,7 @@
 package mobile.nimbus.assistant.eval;
 
+import java.util.List;
+
 import mobile.nimbus.assistant.eval.Checks.Finding;
 import mobile.nimbus.assistant.eval.EvalRun.Attempt;
 import mobile.nimbus.assistant.eval.EvalRun.Line;
@@ -29,20 +31,21 @@ public class EvalController {
      * Runs every case against one version of the instructions.
      *
      * @param show "all" for every case, "failed" for the cases with a failed check only
+     * @param judge a version of the judge, to have every answer judged as well
      */
     @GetMapping(path = "/internal/eval/run", produces = TEXT)
     public String run(@RequestParam(defaultValue = "v1") String prompt, @RequestParam(defaultValue = "1") int takes,
-            @RequestParam(defaultValue = "failed") String show) {
-        return text(this.run.run(prompt, takes), "all".equals(show));
+            @RequestParam(defaultValue = "failed") String show, @RequestParam(defaultValue = "") String judge) {
+        return text(this.run.run(prompt, takes, judge, this.run.cases()), "all".equals(show));
     }
 
     /** One case, with the answer in full. */
     @GetMapping(path = "/internal/eval/case", produces = TEXT)
     public String one(@RequestParam String id, @RequestParam(defaultValue = "v1") String prompt,
-            @RequestParam(defaultValue = "1") int takes) {
+            @RequestParam(defaultValue = "1") int takes, @RequestParam(defaultValue = "") String judge) {
         EvalCase one = this.run.cases().stream().filter(c -> c.id().equals(id)).findFirst()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "no case called " + id));
-        Line line = this.run.run(one, prompt, takes);
+        Line line = this.run.run(one, prompt, takes, judge);
         var text = new StringBuilder("%s, %s: %s%n".formatted(one.id(), one.reader().name().toLowerCase(), one.question()));
         for (Attempt attempt : line.attempts()) {
             text.append("%ntake %d: %s%n  %s%n".formatted(attempt.take(), attempt.passed() ? "pass" : "FAIL",
@@ -54,6 +57,71 @@ public class EvalController {
             }
         }
         return text.toString();
+    }
+
+    /**
+     * Runs the cases against two versions of the instructions and shows only the cases that
+     * came out differently, or failed with both.
+     */
+    @GetMapping(path = "/internal/eval/compare", produces = TEXT)
+    public String compare(@RequestParam String from, @RequestParam String to, @RequestParam(defaultValue = "1") int takes,
+            @RequestParam(defaultValue = "") String judge) {
+        Report before = this.run.run(from, takes, judge, this.run.cases());
+        Report after = this.run.run(to, takes, judge, this.run.cases());
+        int same = 0;
+        int broken = 0;
+        int fixed = 0;
+        int neither = 0;
+        var text = new StringBuilder();
+        for (Line was : before.lines()) {
+            Line is = after.line(was.one().id());
+            if (was.passed() && is.passed()) {
+                same++;
+                continue;
+            }
+            String kind;
+            if (was.passed()) {
+                kind = "BROKEN";
+                broken++;
+            }
+            else if (is.passed()) {
+                kind = "fixed";
+                fixed++;
+            }
+            else {
+                kind = "neither";
+                neither++;
+            }
+            text.append("%-8s %-20s %s: %-18s %s: %s%n".formatted(kind, was.one().id(), from, failed(was, before.checks()), to,
+                    failed(is, after.checks())));
+        }
+        String either = either(before).isEmpty() ? "" : from + ": " + either(before) + to + ": " + either(after);
+        return "%s -> %s, %d cases, %d %s each%s%n%n%s%npass with both: %d   BROKEN by %s: %d   fixed by %s: %d   pass with neither: %d%n%s"
+            .formatted(from, to, before.lines().size(), takes, takes == 1 ? "take" : "takes",
+                    judge.isEmpty() ? "" : ", judge " + judge, text, same, to, broken, to, fixed, neither, either);
+    }
+
+    /**
+     * What a count of passes cannot show: where either is right, "not found" passes and so does
+     * a useful answer. This line says how often the reader got the second.
+     */
+    private static String either(Report report) {
+        List<Attempt> attempts = report.lines()
+            .stream()
+            .filter(line -> line.one().expect() == EvalCase.Expect.EITHER)
+            .flatMap(line -> line.attempts().stream())
+            .toList();
+        long answered = attempts.stream().filter(attempt -> attempt.answer().found() && attempt.passed()).count();
+        return attempts.isEmpty() ? "" : "where either is right: %d of %d answers gave a near rule and passed; the others said \"not found\" or failed%n"
+            .formatted(answered, attempts.size());
+    }
+
+    /** The checks that failed in at least one attempt at a case, or "pass". */
+    private static String failed(Line line, List<String> checks) {
+        List<String> names = checks.stream()
+            .filter(name -> line.attempts().stream().anyMatch(attempt -> !attempt.passed(name)))
+            .toList();
+        return names.isEmpty() ? "pass" : String.join(",", names);
     }
 
     /** Measures a judge against the answers that a person has labelled. */
@@ -79,13 +147,13 @@ public class EvalController {
 
     static String text(Report report, boolean all) {
         var text = new StringBuilder("%-22s".formatted("case"));
-        Checks.NAMES.forEach(name -> text.append("%-10s".formatted(name)));
+        report.checks().forEach(name -> text.append("%-10s".formatted(name)));
         text.append(report.takes() > 1 ? "passes\n" : "\n");
         var details = new StringBuilder();
         for (Line line : report.lines()) {
             if (all || !line.passed()) {
                 text.append("%-22s".formatted(line.one().id()));
-                for (String name : Checks.NAMES) {
+                for (String name : report.checks()) {
                     long failed = line.attempts().stream().filter(attempt -> !attempt.passed(name)).count();
                     text.append("%-10s".formatted(failed == 0 ? "ok" : report.takes() > 1 ? "FAIL x" + failed : "FAIL"));
                 }
@@ -100,9 +168,10 @@ public class EvalController {
                 }
             }
         }
-        text.append("%ninstructions %s, %d cases, %d %s each: %d passed, %d failed%n".formatted(report.prompt(),
-                report.lines().size(), report.takes(), report.takes() == 1 ? "take" : "takes", report.passed(),
-                report.lines().size() - report.passed()));
+        text.append("%ninstructions %s%s, %d cases, %d %s each: %d passed, %d failed%n".formatted(report.prompt(),
+                report.judge().isEmpty() ? "" : " with judge " + report.judge(), report.lines().size(), report.takes(),
+                report.takes() == 1 ? "take" : "takes", report.passed(), report.lines().size() - report.passed()));
+        text.append(either(report));
         return text.append(details.isEmpty() ? "" : "\n" + details).toString();
     }
 }

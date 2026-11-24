@@ -44,7 +44,17 @@ public class EvalRun {
         }
     }
 
-    public record Report(String prompt, int takes, List<Line> lines) {
+    /** @param judge the judge that looked at the answers; empty if none did */
+    public record Report(String prompt, int takes, String judge, List<Line> lines) {
+
+        /** The names of the checks that were made, in the order in which a report shows them. */
+        public List<String> checks() {
+            var names = new ArrayList<>(Checks.NAMES);
+            if (!this.judge.isEmpty()) {
+                names.add(Judge.CHECK);
+            }
+            return names;
+        }
 
         public long passed() {
             return this.lines.stream().filter(Line::passed).count();
@@ -59,11 +69,14 @@ public class EvalRun {
 
     private final ReplayServer replay;
 
+    private final Judge judge;
+
     private final Path file;
 
-    public EvalRun(PolicyAnswers answers, ReplayServer replay, @Value("${nimbus.eval.cases}") String file) {
+    public EvalRun(PolicyAnswers answers, ReplayServer replay, Judge judge, @Value("${nimbus.eval.cases}") String file) {
         this.answers = answers;
         this.replay = replay;
+        this.judge = judge;
         this.file = Path.of(file);
     }
 
@@ -72,14 +85,19 @@ public class EvalRun {
     }
 
     public Report run(String prompt, int takes) {
-        var lines = new ArrayList<Line>();
-        for (EvalCase one : cases()) {
-            lines.add(run(one, prompt, takes));
-        }
-        return new Report(prompt, takes, lines);
+        return run(prompt, takes, "", cases());
     }
 
-    public Line run(EvalCase one, String prompt, int takes) {
+    /** @param judge the version of the judge that looks at every answer as well; empty for the checks alone */
+    public Report run(String prompt, int takes, String judge, List<EvalCase> cases) {
+        var lines = new ArrayList<Line>();
+        for (EvalCase one : cases) {
+            lines.add(run(one, prompt, takes, judge));
+        }
+        return new Report(prompt, takes, judge, lines);
+    }
+
+    public Line run(EvalCase one, String prompt, int takes, String judge) {
         List<Hit> pieces = this.answers.pieces(one.question(), one.reader());
         var attempts = new ArrayList<Attempt>();
         for (int take = 1; take <= takes; take++) {
@@ -87,7 +105,13 @@ public class EvalRun {
             // every call is a new answer anyway, and the number only says where to store it.
             Answer answer = this.replay.withTake(take, false,
                     () -> this.answers.answer(one.question(), pieces, one.reader(), prompt));
-            attempts.add(new Attempt(take, answer, Checks.all(one, answer, pieces)));
+            var findings = new ArrayList<>(Checks.all(one, answer, pieces));
+            if (!judge.isEmpty() && answer.found()) {
+                // "Not found" is our own sentence. There is nothing in it for a judge to look at.
+                Judge.Verdict verdict = this.judge.verdict(judge, one.question(), one.reader(), pieces, answer.answer());
+                findings.add(new Finding(Judge.CHECK, verdict.supported(), verdict.supported() ? "" : verdict.reason()));
+            }
+            attempts.add(new Attempt(take, answer, findings));
         }
         return new Line(one, pieces, attempts);
     }
