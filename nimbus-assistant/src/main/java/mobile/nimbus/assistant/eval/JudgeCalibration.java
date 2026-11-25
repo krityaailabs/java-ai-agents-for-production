@@ -3,11 +3,13 @@ package mobile.nimbus.assistant.eval;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import mobile.nimbus.assistant.eval.Judge.Verdict;
 import mobile.nimbus.assistant.policy.PolicyAnswers;
 import mobile.nimbus.assistant.policy.Reader;
 import mobile.nimbus.assistant.replay.ReplayServer;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
@@ -63,11 +65,11 @@ public class JudgeCalibration {
 
     private final Path file;
 
-    public JudgeCalibration(Judge judge, PolicyAnswers answers, ReplayServer replay,
+    public JudgeCalibration(Judge judge, PolicyAnswers answers, ObjectProvider<ReplayServer> replay,
             @Value("${nimbus.eval.labels}") String file) {
         this.judge = judge;
         this.answers = answers;
-        this.replay = replay;
+        this.replay = replay.getIfAvailable();
         this.file = Path.of(file);
     }
 
@@ -81,8 +83,9 @@ public class JudgeCalibration {
         var lines = new ArrayList<Line>();
         for (Label label : labels()) {
             var pieces = this.answers.pieces(label.question(), label.reader());
-            lines.add(new Line(label, this.replay.withTake(take, false,
-                    () -> this.judge.verdict(judge, label.question(), label.reader(), pieces, label.answer()))));
+            Supplier<Judge.Verdict> ask = () -> this.judge.verdict(judge, label.question(), label.reader(), pieces,
+                    label.answer());
+            lines.add(new Line(label, this.replay == null ? ask.get() : this.replay.withTake(take, false, ask)));
         }
         return new Result(judge, lines);
     }

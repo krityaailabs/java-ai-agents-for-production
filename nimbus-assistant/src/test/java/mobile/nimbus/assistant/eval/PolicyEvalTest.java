@@ -1,6 +1,7 @@
 package mobile.nimbus.assistant.eval;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.file.Path;
 import java.util.stream.Stream;
@@ -59,6 +60,9 @@ class PolicyEvalTest {
     @Value("${nimbus.eval.judge}")
     String judge;
 
+    @Value("${nimbus.replay.mode}")
+    String mode;
+
     Report report;
 
     @BeforeAll
@@ -94,6 +98,8 @@ class PolicyEvalTest {
      */
     @Test
     void theBaselineOfThisBranchSaysWhatThisRunFound() {
+        assumeTrue("replay".equals(this.mode), "with a key every run is new, and only the gate can judge it");
+
         assertThat(this.report.scores().text())
             .as("docs/eval/baseline.tsv differs from this run. If this run is what you mean to ship, copy "
                     + "nimbus-assistant/target/eval/scores.tsv over it, and say why in the pull request")

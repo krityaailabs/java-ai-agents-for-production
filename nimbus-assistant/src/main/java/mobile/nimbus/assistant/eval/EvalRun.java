@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Supplier;
 
 import mobile.nimbus.assistant.eval.Checks.Finding;
 import mobile.nimbus.assistant.eval.gate.Scores;
@@ -11,6 +12,7 @@ import mobile.nimbus.assistant.policy.PolicyAnswers;
 import mobile.nimbus.assistant.policy.PolicyAnswers.Answer;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
 import mobile.nimbus.assistant.replay.ReplayServer;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -89,10 +91,11 @@ public class EvalRun {
 
     private final Path heldBack;
 
-    public EvalRun(PolicyAnswers answers, ReplayServer replay, Judge judge, @Value("${nimbus.eval.cases}") String file,
+    public EvalRun(PolicyAnswers answers, ObjectProvider<ReplayServer> replay, Judge judge, @Value("${nimbus.eval.cases}") String file,
             @Value("${nimbus.eval.held-back}") String heldBack) {
         this.answers = answers;
-        this.replay = replay;
+        // There is no replay server in the live profile: every call is then a new answer.
+        this.replay = replay.getIfAvailable();
         this.judge = judge;
         this.file = Path.of(file);
         this.heldBack = Path.of(heldBack);
@@ -126,8 +129,8 @@ public class EvalRun {
         for (int take = 1; take <= takes; take++) {
             // In replay, take 2 is the second recorded answer to the same request. With a key,
             // every call is a new answer anyway, and the number only says where to store it.
-            Answer answer = this.replay.withTake(take, false,
-                    () -> this.answers.answer(one.question(), pieces, one.reader(), prompt));
+            Supplier<Answer> ask = () -> this.answers.answer(one.question(), pieces, one.reader(), prompt);
+            Answer answer = this.replay == null ? ask.get() : this.replay.withTake(take, false, ask);
             var findings = new ArrayList<>(Checks.all(one, answer, pieces));
             if (!judge.isEmpty() && answer.found()) {
                 // "Not found" is our own sentence. There is nothing in it for a judge to look at.
