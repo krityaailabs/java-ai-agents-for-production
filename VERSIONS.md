@@ -59,6 +59,19 @@ Pinned on 2026-11-23, replacing `gpt-5-mini`, which the provider shuts down on 2
 | `rabbitmq` | `4.2-management` | Broker |
 | `eclipse-temurin` | `21-jre` | Runtime for the three inherited services |
 
+## The pipeline (s10)
+
+Pinned on 2026-11-24. None of this is needed to build or run the capstone; it is the optional
+forge of `ci/forge` and the two workflows in `.github/workflows`.
+
+| Piece | Version | How it was confirmed |
+|---|---|---|
+| Forge: `docker.gitea.com/gitea` | `28.4.0` | The release in the forge's installation guide on the pin date; run in this course |
+| Runner: `gitea/runner` | `5-dind` (reported itself as v5.4.1) | The tag the runner's Docker guide recommends |
+| Job image | `docker.gitea.com/runner-images:ubuntu-latest` | The runner's default label for `ubuntu-latest` |
+| `actions/checkout`, `actions/setup-java` | `v5` | Run on the forge above. `setup-java@v4` printed a deprecation warning |
+| Maven Surefire | 3.6.1 | Managed by Spring Boot 4.2.0. Its `rerunFailingTestsCount` is shown in lecture 10.5, and is not switched on |
+
 ## Things that differ from older Spring Boot habits
 
 - The web starter is `spring-boot-starter-webmvc`.

@@ -1,0 +1,36 @@
+# A git forge with a pipeline runner, on your own machine. Nothing here leaves it.
+# Start it with ci/forge/forge.sh up, not with docker compose directly: the runner needs a
+# token that the script asks the forge for.
+name: nimbus-forge
+services:
+  forge:
+    image: docker.gitea.com/gitea:28.4.0
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__server__ROOT_URL: http://forge:3000/
+      GITEA__server__OFFLINE_MODE: "true"
+      GITEA__service__DISABLE_REGISTRATION: "true"
+    volumes:
+      - forge-data:/data
+    ports:
+      # Only this machine can reach it.
+      - "127.0.0.1:3300:3000"
+  runner:
+    image: docker.io/gitea/runner:5-dind
+    # The runner starts a Docker daemon of its own, inside its container. Jobs run in that
+    # daemon, and so do the PostgreSQL containers that our tests start.
+    privileged: true
+    depends_on: [forge]
+    environment:
+      GITEA_INSTANCE_URL: http://forge:3000
+      GITEA_RUNNER_REGISTRATION_TOKEN: ${RUNNER_TOKEN:-}
+      GITEA_RUNNER_NAME: local
+      CONFIG_FILE: /config.yaml
+    volumes:
+      - ./runner.yaml:/config.yaml:ro
+      - runner-data:/data
+      - runner-docker:/var/lib/docker
+volumes:
+  forge-data:
+  runner-data:
+  runner-docker:
