@@ -42,6 +42,28 @@ public class EvalController {
         return text(this.run.run(prompt, takes, judge, cases), "all".equals(show));
     }
 
+    /**
+     * The same run as lines that a program can compare: one line for a case, one column for a
+     * take. After the lines, as comments, what every failed check found.
+     */
+    @GetMapping(path = "/internal/eval/scores", produces = TEXT)
+    public String scores(@RequestParam(defaultValue = "v1") String prompt, @RequestParam(defaultValue = "3") int takes,
+            @RequestParam(defaultValue = "") String judge) {
+        Report report = this.run.run(prompt, takes, judge, this.run.cases());
+        var text = new StringBuilder(report.scores().text());
+        for (Line line : report.lines()) {
+            for (Attempt attempt : line.attempts()) {
+                for (Finding finding : attempt.findings()) {
+                    if (!finding.passed()) {
+                        text.append("# %s take %d, %s: %s | answer: %s%n".formatted(line.one().id(), attempt.take(),
+                                finding.check(), finding.detail(), attempt.answer().answer().replaceAll("\\s+", " ")));
+                    }
+                }
+            }
+        }
+        return text.toString();
+    }
+
     /** One case, with the answer in full. */
     @GetMapping(path = "/internal/eval/case", produces = TEXT)
     public String one(@RequestParam String id, @RequestParam(defaultValue = "v1") String prompt,

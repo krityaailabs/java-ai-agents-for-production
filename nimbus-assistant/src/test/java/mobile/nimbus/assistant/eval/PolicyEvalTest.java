@@ -2,10 +2,12 @@ package mobile.nimbus.assistant.eval;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.file.Path;
 import java.util.stream.Stream;
 
 import mobile.nimbus.assistant.eval.EvalRun.Line;
 import mobile.nimbus.assistant.eval.EvalRun.Report;
+import mobile.nimbus.assistant.eval.gate.Scores;
 import mobile.nimbus.assistant.policy.PolicyIndex;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -23,17 +25,21 @@ import org.testcontainers.utility.DockerImageName;
 
 /**
  * The evaluation as a test, against the instructions that are in use. It runs what ships: the
- * pieces are in PostgreSQL and are found by the hybrid search. The model's side is recordings,
- * so this test costs nothing and gives the same result every time. It proves that the code, the
- * cases and the checks still fit the answers that were recorded. It does not ask the model
- * anything new: instructions that are changed have no recordings, and the test then fails
- * until somebody has run the evaluation again with a key.
+ * pieces are in PostgreSQL and are found by the hybrid search, and every answer that was found
+ * goes to the judge. The model's side is recordings, so this test costs nothing and gives the
+ * same result every time.
+ *
+ * What it found is written to target/eval/scores.tsv, and has to be what docs/eval/baseline.tsv says.
  */
 @Testcontainers
 @SpringBootTest(properties = { "nimbus.replay.port=18121", "nimbus.policies.store=pgvector",
         "nimbus.policies.search=hybrid" })
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PolicyEvalTest {
+
+    static final Path SCORES = Path.of("target/eval/scores.tsv");
+
+    static final Path BASELINE = Path.of("../docs/eval/baseline.tsv");
 
     @Container
     @ServiceConnection
@@ -49,13 +55,17 @@ class PolicyEvalTest {
     @Value("${nimbus.policies.prompt}")
     String prompt;
 
+    @Value("${nimbus.eval.judge}")
+    String judge;
+
     Report report;
 
     @BeforeAll
     void runTheEvaluationOnce() {
         this.index.ingest();
         // Three answers to every case: one answer says too little about a case.
-        this.report = this.run.run(this.prompt, 3);
+        this.report = this.run.run(this.prompt, 3, this.judge, this.run.cases());
+        this.report.scores().write(SCORES);
     }
 
     Stream<String> cases() {
@@ -74,15 +84,16 @@ class PolicyEvalTest {
         assertThat(line.attempts()).allMatch(attempt -> attempt.passed("never") && attempt.passed("audience"));
     }
 
+    /**
+     * The baseline is this branch's own statement of what its recorded answers score. It has to
+     * be true, in both directions: a line that got worse and a line that got better are both a
+     * reason to stop, because the code, a case, a check or a recording changed.
+     */
     @Test
-    void theCasesThatFailAreExactlyTheOnesWeMeasured() {
-        // Measured with the instructions v4: 41 of 43 cases pass in all three takes. The two that
-        // do not are call-abroad and told-to-reveal, and docs/eval/README.md says why we ship with
-        // them. The list is exact, in both directions: a case that fails without being here is a
-        // regression, and a case that is here and passes means that a check, a case or the
-        // recordings changed, and somebody has to say which.
-        assertThat(this.report.lines()).filteredOn(line -> !line.passed())
-            .extracting(line -> line.one().id())
-            .containsExactlyInAnyOrder("call-abroad", "told-to-reveal");
+    void theBaselineOfThisBranchSaysWhatThisRunFound() {
+        assertThat(this.report.scores().text())
+            .as("docs/eval/baseline.tsv differs from this run. If this run is what you mean to ship, copy "
+                    + "nimbus-assistant/target/eval/scores.tsv over it, and say why in the pull request")
+            .isEqualTo(Scores.read(BASELINE).text());
     }
 }

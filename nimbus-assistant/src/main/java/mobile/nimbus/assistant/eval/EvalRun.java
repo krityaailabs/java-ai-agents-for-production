@@ -2,9 +2,11 @@ package mobile.nimbus.assistant.eval;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 import mobile.nimbus.assistant.eval.Checks.Finding;
+import mobile.nimbus.assistant.eval.gate.Scores;
 import mobile.nimbus.assistant.policy.PolicyAnswers;
 import mobile.nimbus.assistant.policy.PolicyAnswers.Answer;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
@@ -62,6 +64,18 @@ public class EvalRun {
 
         public Line line(String id) {
             return this.lines.stream().filter(line -> line.one().id().equals(id)).findFirst().orElseThrow();
+        }
+
+        /** The run without its answers: for every case and take, "ok" or the checks that failed. */
+        public Scores scores() {
+            var cases = new LinkedHashMap<String, List<String>>();
+            for (Line line : this.lines) {
+                cases.put(line.one().id(), line.attempts().stream().map(attempt -> {
+                    List<String> failed = checks().stream().filter(name -> !attempt.passed(name)).toList();
+                    return failed.isEmpty() ? Scores.OK : String.join(",", failed);
+                }).toList());
+            }
+            return new Scores(this.prompt, this.judge, this.takes, cases);
         }
     }
 
