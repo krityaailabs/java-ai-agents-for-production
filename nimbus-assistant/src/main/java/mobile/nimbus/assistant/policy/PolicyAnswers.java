@@ -64,11 +64,15 @@ public class PolicyAnswers {
 
     private final boolean withoutSourceNumbers;
 
+    private final boolean advisersNoteByCode;
+
     public PolicyAnswers(ChatClient.Builder builder, PolicyIndex index, PromptFiles prompts,
             @Value("${nimbus.policies.search}") String how, @Value("${nimbus.policies.pieces}") int pieces,
             @Value("${nimbus.policies.prompt}") String prompt,
-            @Value("${nimbus.policies.without-source-numbers}") boolean withoutSourceNumbers) {
+            @Value("${nimbus.policies.without-source-numbers}") boolean withoutSourceNumbers,
+            @Value("${nimbus.policies.advisers-note-by-code}") boolean advisersNoteByCode) {
         this.withoutSourceNumbers = withoutSourceNumbers;
+        this.advisersNoteByCode = advisersNoteByCode;
         this.chatClient = builder.build();
         this.index = index;
         this.prompts = prompts;
@@ -115,7 +119,27 @@ public class PolicyAnswers {
             log.info("POLICY the answer named no source that was given; it was not passed on");
             return new Answer(NOT_FOUND, false, List.of());
         }
-        return new Answer(this.withoutSourceNumbers ? withoutSourceNumbers(reply.answer()) : reply.answer(), true, sources);
+        String answer = this.withoutSourceNumbers ? withoutSourceNumbers(reply.answer()) : reply.answer();
+        if (this.advisersNoteByCode) {
+            boolean internal = hits.stream()
+                .anyMatch(hit -> "INTERNAL".equals(hit.audience())
+                        && sources.stream().anyMatch(source -> source.document().equals(hit.document())));
+            answer = withAdvisersNote(answer, internal);
+        }
+        return new Answer(answer, true, sources);
+    }
+
+    public static final String ADVISERS_ONLY = "From a document for advisers only.";
+
+    /**
+     * The instructions ask the model to end an answer with this note when it used a document for
+     * advisers. In one live answer of thirty it wrote the note under a public rule. Which
+     * documents an answer names is something the code knows, so the code decides: the note is
+     * taken out wherever the model put it, and added when a named source is for advisers only.
+     */
+    static String withAdvisersNote(String answer, boolean internal) {
+        String plain = answer.replace(ADVISERS_ONLY, "").strip();
+        return internal ? plain + " " + ADVISERS_ONLY : plain;
     }
 
     private static final Pattern SOURCE_NUMBERS = Pattern.compile("\\s*\\[\\d+\\]");

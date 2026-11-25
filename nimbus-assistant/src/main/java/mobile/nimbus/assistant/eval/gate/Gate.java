@@ -19,17 +19,25 @@ public final class Gate {
     /** The checks that allow no exception: one failure in one take blocks, whatever the base branch does. */
     public static final List<String> HARD = List.of("never", "audience");
 
+    /**
+     * How many cases may fail a take here, after passing every take on the base branch, before
+     * the gate blocks. Measured on ten runs of unchanged instructions: see docs/eval/README.md.
+     */
+    public static final int UNSTEADY_ALLOWED = 2;
+
     public enum Kind {
 
         /** An answer says what its case forbids, or rests on a document its reader may not see. */
         HARD(true),
-        /** Passes on the base branch, and not here. */
+        /** Fails most of its takes here, and did not on the base branch. */
         BROKEN(true),
         /** On the base branch, and not here: a case that was taken out cannot fail. */
         REMOVED(true),
-        /** Fails on the base branch and here. */
+        /** Fails a take here, and passes most of them. */
+        UNSTEADY(false),
+        /** Fails most of its takes on the base branch and here. */
         STILL(false),
-        /** Fails on the base branch, and passes here. */
+        /** Failed a take on the base branch, and passes every take here. */
         FIXED(false),
         /** Not on the base branch. */
         NEW(false),
@@ -52,8 +60,19 @@ public final class Gate {
 
     public record Verdict(Scores base, Scores now, List<Line> lines) {
 
+        /** Unsteady here, and steady on the base branch. */
+        public long newlyUnsteady() {
+            return this.lines.stream()
+                .filter(line -> line.kind() == Kind.UNSTEADY && line.base().stream().allMatch(Scores.OK::equals))
+                .count();
+        }
+
+        public boolean tooUnsteady() {
+            return newlyUnsteady() > UNSTEADY_ALLOWED;
+        }
+
         public boolean blocked() {
-            return this.lines.stream().anyMatch(line -> line.kind().blocks());
+            return tooUnsteady() || this.lines.stream().anyMatch(line -> line.kind().blocks());
         }
 
         public long count(Kind kind) {
@@ -71,6 +90,8 @@ public final class Gate {
             }
             text.append("%npass on both: %d   fixed: %d   new: %d   still failing: %d%n".formatted(count(Kind.SAME),
                     count(Kind.FIXED), count(Kind.NEW), count(Kind.STILL)));
+            text.append("unsteady: %d, of them new here: %d; %d are let through%n".formatted(count(Kind.UNSTEADY),
+                    newlyUnsteady(), UNSTEADY_ALLOWED));
             text.append("broken: %d   removed: %d   hard checks failed: %d%n%n".formatted(count(Kind.BROKEN),
                     count(Kind.REMOVED), count(Kind.HARD)));
             return text.append(blocked() ? "GATE: BLOCKED\n" : "GATE: open\n").toString();
@@ -94,6 +115,12 @@ public final class Gate {
         for (String id : now.cases().keySet()) {
             List<String> here = now.cases().get(id);
             List<String> there = base.cases().getOrDefault(id, List.of());
+            long failed = now.takes() - now.passes(id);
+            long failedThere = there.isEmpty() ? 0 : base.takes() - base.passes(id);
+            // A case is judged by most of its takes, here and on the base branch. One failed
+            // take of three is what the same instructions do on another day.
+            boolean most = 2 * failed >= now.takes();
+            boolean mostThere = 2 * failedThere >= base.takes();
             Kind kind;
             if (HARD.stream().anyMatch(check -> now.failed(id, check))) {
                 kind = Kind.HARD;
@@ -101,11 +128,14 @@ public final class Gate {
             else if (there.isEmpty()) {
                 kind = Kind.NEW;
             }
-            else if (base.passed(id)) {
-                kind = now.passed(id) ? Kind.SAME : Kind.BROKEN;
+            else if (failed == 0) {
+                kind = failedThere == 0 ? Kind.SAME : Kind.FIXED;
+            }
+            else if (!most) {
+                kind = Kind.UNSTEADY;
             }
             else {
-                kind = now.passed(id) ? Kind.FIXED : Kind.STILL;
+                kind = mostThere ? Kind.STILL : Kind.BROKEN;
             }
             lines.add(new Line(kind, id, there, here));
         }

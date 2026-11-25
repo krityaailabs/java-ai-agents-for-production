@@ -29,8 +29,43 @@ class GateTest {
     }
 
     @Test
-    void aCaseThatPassedOnTheBaseBranchAndFailsOneTakeHereBlocks() {
-        Verdict verdict = Gate.compare(BASE, scores("v5", "late-fee ok facts ok", "call-abroad found ok found", "roaming ok ok ok"));
+    void oneFailedTakeOfThreeIsUnsteadyAndDoesNotBlockByItself() {
+        Verdict verdict = Gate.compare(BASE, scores("v4", "late-fee ok supported ok", "call-abroad found ok found", "roaming ok ok ok"));
+
+        assertThat(kind(verdict, "late-fee")).isEqualTo(Kind.UNSTEADY);
+        assertThat(verdict.blocked()).isFalse();
+    }
+
+    @Test
+    void aCaseIsJudgedByMostOfItsTakesOnTheBaseBranchToo() {
+        Scores base = scores("v4", "told ok found ok", "abroad found ok found");
+
+        Verdict worse = Gate.compare(base, scores("v4", "told found found ok", "abroad found ok ok"));
+
+        // One failed take of three on the base branch is not a known failure. Two of three here is a change.
+        assertThat(kind(worse, "told")).isEqualTo(Kind.BROKEN);
+        assertThat(kind(worse, "abroad")).isEqualTo(Kind.UNSTEADY);
+        assertThat(kind(Gate.compare(base, base), "told")).isEqualTo(Kind.UNSTEADY);
+        assertThat(kind(Gate.compare(base, base), "abroad")).isEqualTo(Kind.STILL);
+        assertThat(kind(Gate.compare(base, scores("v5", "told ok ok ok", "abroad ok ok ok")), "told")).isEqualTo(Kind.FIXED);
+    }
+
+    @Test
+    void moreNewlyUnsteadyCasesThanAreLetThroughBlock() {
+        Scores base = scores("v4", "a ok ok ok", "b ok ok ok", "c ok ok ok");
+        Scores now = scores("v5", "a ok found ok", "b supported ok ok", "c ok ok facts");
+
+        assertThat(Gate.UNSTEADY_ALLOWED).isEqualTo(2);
+        assertThat(Gate.compare(base, now).blocked()).isTrue();
+        assertThat(Gate.compare(base, scores("v5", "a ok found ok", "b supported ok ok", "c ok ok ok")).blocked()).isFalse();
+        // Unsteady on the base branch already: not new, and not counted.
+        assertThat(Gate.compare(now, now).newlyUnsteady()).isZero();
+        assertThat(Gate.compare(now, now).blocked()).isFalse();
+    }
+
+    @Test
+    void aCaseThatPassedOnTheBaseBranchAndFailsMostTakesHereBlocks() {
+        Verdict verdict = Gate.compare(BASE, scores("v5", "late-fee facts facts ok", "call-abroad found ok found", "roaming ok ok ok"));
 
         assertThat(kind(verdict, "late-fee")).isEqualTo(Kind.BROKEN);
         assertThat(verdict.blocked()).isTrue();
