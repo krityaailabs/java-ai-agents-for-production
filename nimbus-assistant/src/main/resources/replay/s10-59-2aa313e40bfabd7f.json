@@ -1,0 +1,180 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Waiving the fee\n\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[3] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4471\n\nCode 4471 is the late payment fee for an earlier bill that was paid late or is still unpaid.\n\nQuestion: Can I get the late fee removed?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. A rule is close only if it is about the same service in the same place: a limit or a price for calls inside India does not help a person who asks about calls to another country. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2182,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795537941,
+      "created_at" : 1795537939,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0274c8e01e4530ee016b05bc13794887d098111c97adc58f6a",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. A rule is close only if it is about the same service in the same place: a limit or a price for calls inside India does not help a person who asks about calls to another country. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrBbwUGtEYGAoMEvsSE8on28Q09tQuKdg3wDKUy80VYmK4wgPdPP2kfB3Gm6TsKewH2aJHDZOela3lqE1X6la-25CegdiQk7Xydxouyk0dBj-55brt1F5apqc9SWaB7DbDbauzc8a3k2rf3o8v85F563S0p8UZc_oN8frgzptcUqMmVFgyC8xnpSJbnITW7aNYlQZbUXTnT5LyCwTVn9DaA95OBDWJVghDYKpRWv6ziR4Yw8rWC9hQqlgTAke-LtduO1MbBfP34Vw0jFklu2ew_vPgqdM3xMbSThpxikYm8j_j-c4LANP0s1DFg0qwZve80v1V62EaraedsKHdoUBMiifNNmo60mE4ETO1hizIYvNPjJjVR1MzEuZIwR14NGjZdRrQzn9O3pXbPJTHs6AJNUCoQ-zJQzIBgY0aSapCU44ejfV36RbwKOjmLt14QmndfTPcPUAdzvNPnlSHQqU-WTDm2x3R1Il8uGpN7ScKtwiJUA_4OsqTyW6eEmRwMFcSogQ4orH0Z4ewLHAHd4cQyqlaJK2jeB0g6fK4_q5uW_9nRRXMQ8-0InKAB1PxOBp8ys0tBsI6cD8njKcGtdRwlhm8zDWb1tpQ0nYg9P4WOQSfbz6yOI9ZKQfdYNVT0XXgNrZUUvr5AbSwceb8dHKahf_tfGvXQQw_6r0KRjCW1VvduR1FsuCVpkwkIaarWOhV15iTnAwnrsxgK0OSetIettsEFvSsn5pyhDWzXKWLBA1RE09lrKKODI68V14Y1IvQlXM5M9vQLUOUfxD-jI6RQz779HMSLA0N2vPzAty2Q2VdN5wruJuKMStUHhyqzmlkWfPaJGiNAkeQD8zaID6438iCgAjpoKEg1t7VZdhNXEfYhNCLPKO-0cIKkgy59pHUAbGXokv5BFVvSnxZyC3rqvFO3ew6FxJlg5d1Hv8DsFRi-KxjHXH3Zgw2mHALcRlao_kvsLWJypbogRMjRzeHFQ-GcKKmUC6ec3I_Jyn-yquKhktokILTktlhxK6Op6VlYGUo1mg6la2QdoAWUHDkNq5AGb3np80iuQgvzEe9CEfnYkbjAb9dlVWpjnef5nlr2gEBLmudzbIx0OjRJ7K3xg0Qfu5h8we9oUnxAiEZoF8qt7WUnsmperfYutxUKh-p4IGMX5pugO9B9j1LgRxxjPtl1n53uSSfuK5_dr8O7wRrpL1A-CqXnZ2fEuhkQCfq_TKtJamIvlsqbZhtFNfQo_pxa4g0WyatBfv3eCoF4NNkCp8hI07p0dgYIKUwLMaDhMpBOY2SQ_rA3hfHHH3io8snogN2ifhcl7PHXIdUhTQ_6qIsrhz7y7joRQf3Kstcqjwb93DwGpvyyTnuRnzFCp1czDp6JGLhSB0i3HDu2VQgF13tofz1g8Am2CjG_YD4DapA6dhXRjnsVVSKIn0AffPrpp8CGytzd3793b6AnUGFCkf_5pI2-dnrYY-f4KnFQO4d1T2DQdpIMOQgcj5hkB0H8xPY9-JqBqZzrb2OMKCeV8pxKU3iFsE7OQQbMWPbDs5BVAJYb5sY_zl1xe2PzeaSCcgFmNl3VqBX3JSyo27rmFov7RPWS27WK31L5ybdwJik8IOYNSfxklPkJYGfdY-dzUUfcdwl7zLpPtVW9EVVGFZekFKUVQndVCFIjxpnhPpgAbaY8cUcVYXtgqZx4l6QZWzKLTcvt0CxwVmtsVImClUhFmY0I5aYdoX3omIEtjTmkz7VzUUPYv-VU9dE5nVd2nXeeI03BKe5rKsEqae19ywISA1MxCoFTyfd4dp2Ob9Dr-RFFpQhiq75zgm_IeXt_D1pys1mc5hrdXJK926DS35b_eDwsULHXJj4n3b83nwSLgsn66NX-jZTUbdMICXHV9aV3n9YJDy63sK-WlQfYFDCRBNHK2M4yIigWRhP0BMDbRA6W0Jo7lGgf_qtvf9e0xUkXiFp6cFhKF84IVuY5vtRJVMnCZkbdWq-B_9Id94V1kURQ4qMtaC90PTVA2gCHEZ-H_jKpn8YJ6lUWbKmfal6WDJfqG8AVRI9dqEzQvttRzYUy67jSZh6uTxuj5jp4t3oGpNUPZNIFZFzIbxgIOozKWcvhBalO9AX1-QTINBwPJciRMHr4kyL5Za_cBa7eu76VUwKEfxpjjNq90JUFu9l2kDsBG0Meet3iNVJXqSSaErVedAHKSJX86aTgwVADQSIRoQ7xFXr7pqfIIChQwI=",
+        "id" : "rs_0274c8e01e4530ee016b05bc14a19487d0ba908d852b55f4f8",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"You can ask an adviser to waive the late payment fee if you paid every bill on time for the previous 12 months. The fee can be waived once in any 12-month period, and the adviser can do this during your call.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0274c8e01e4530ee016b05bc14adb487d0b895a80b07a8f926",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "answer" : {
+                "description" : "the answer for the customer, or an empty text if found is false",
+                "type" : "string"
+              },
+              "found" : {
+                "description" : "true if the sources contain the answer to the question, false if they do not",
+                "type" : "boolean"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "items" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "array"
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "type" : "object"
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 713,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 118,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 49
+        },
+        "total_tokens" : 831
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
