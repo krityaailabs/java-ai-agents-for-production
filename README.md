@@ -49,3 +49,11 @@ Replay answers only the requests that were recorded. The recorded questions are 
 
 Each lecture that changes code has two branches: `sNN-lN-start` is where the lecture begins and
 `sNN-lN-done` is where it ends. Every `-done` branch passes `./mvnw -q verify`.
+
+## The pipeline
+
+`.github/workflows/build.yml` runs the build for every pull request, and then the quality gate:
+the scores of the pull request's answers against the scores of `main`. `eval-live.yml` does the
+same against the real model, for changes to what the model is sent, and every night.
+`ci/forge` starts a forge on your own machine that runs both: see `ci/forge/README.md`.
+What the gate blocks, and who may accept a failure, is in `docs/eval/README.md`.

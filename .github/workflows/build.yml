@@ -30,7 +30,7 @@ jobs:
           git fetch -q origin "${{ github.base_ref }}"
           git show FETCH_HEAD:docs/eval/baseline.tsv > base.tsv
           java -cp nimbus-assistant/target/classes mobile.nimbus.assistant.eval.gate.Gate \
-              base.tsv nimbus-assistant/target/eval/scores.tsv | tee gate.txt
+              base.tsv nimbus-assistant/target/eval/scores.tsv docs/eval/accepted.tsv | tee gate.txt
       # What the gate found, where the author of the pull request will look for it.
       - name: Say it on the pull request
         if: always() && github.event_name == 'pull_request' && hashFiles('gate.txt') != ''

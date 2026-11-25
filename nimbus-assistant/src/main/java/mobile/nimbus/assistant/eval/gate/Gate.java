@@ -1,17 +1,23 @@
 package mobile.nimbus.assistant.eval.gate;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Compares the scores of this branch with the scores of the branch it wants to be merged into,
- * and says whether the merge may go ahead. It reads two small files and asks no model anything,
+ * and says whether the merge may go ahead. It reads small files and asks no model anything,
  * so it has no dependency and runs in a second:
  *
- * <pre>java -cp nimbus-assistant/target/classes mobile.nimbus.assistant.eval.gate.Gate BASE NOW</pre>
+ * <pre>java -cp nimbus-assistant/target/classes mobile.nimbus.assistant.eval.gate.Gate BASE NOW [ACCEPTED [TODAY]]</pre>
  *
- * The exit status is 0 when nothing blocks, 1 when something does, and 2 when the two files
+ * The exit status is 0 when nothing blocks, 1 when something does, and 2 when the files
  * cannot be compared.
  */
 public final class Gate {
@@ -33,6 +39,10 @@ public final class Gate {
         BROKEN(true),
         /** On the base branch, and not here: a case that was taken out cannot fail. */
         REMOVED(true),
+        /** Does not pass, and nobody has put a name and a date to that, or the date is over. */
+        UNNAMED(true),
+        /** Broken or removed, and a person has accepted that until a date that is not over. */
+        ACCEPTED(false),
         /** Fails a take here, and passes most of them. */
         UNSTEADY(false),
         /** Fails most of its takes on the base branch and here. */
@@ -54,16 +64,41 @@ public final class Gate {
         }
     }
 
+    /** A failure that a person has put their name to. After the date it counts as nobody's. */
+    public record Accepted(String id, LocalDate until, String by, String why) {
+
+        public static Map<String, Accepted> read(Path file) {
+            var accepted = new LinkedHashMap<String, Accepted>();
+            try {
+                for (String line : Files.readAllLines(file)) {
+                    String[] columns = line.split("\t");
+                    if (line.isBlank() || line.startsWith("#") || line.startsWith("case\t")) {
+                        continue;
+                    }
+                    if (columns.length != 4 || columns[2].isBlank() || columns[3].isBlank()) {
+                        throw new IllegalArgumentException("accepted failures: a line needs a case, a date, a name and a reason: " + line);
+                    }
+                    accepted.put(columns[0], new Accepted(columns[0], LocalDate.parse(columns[1]), columns[2], columns[3]));
+                }
+            }
+            catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            return accepted;
+        }
+    }
+
     /** One case. An empty list stands for a branch that does not have the case. */
-    public record Line(Kind kind, String id, List<String> base, List<String> now) {
+    public record Line(Kind kind, String id, List<String> base, List<String> now, String note) {
     }
 
     public record Verdict(Scores base, Scores now, List<Line> lines) {
 
-        /** Unsteady here, and steady on the base branch. */
+        /** Unsteady here, steady on the base branch, and not on the list of accepted failures. */
         public long newlyUnsteady() {
             return this.lines.stream()
-                .filter(line -> line.kind() == Kind.UNSTEADY && line.base().stream().allMatch(Scores.OK::equals))
+                .filter(line -> line.kind() == Kind.UNSTEADY && line.note().isEmpty()
+                        && line.base().stream().allMatch(Scores.OK::equals))
                 .count();
         }
 
@@ -85,15 +120,16 @@ public final class Gate {
                         this.now.takes(), this.now.cases().size()));
             for (Line line : this.lines) {
                 if (line.kind() != Kind.SAME) {
-                    text.append("%-8s %-22s %-28s -> %s%n".formatted(line.kind(), line.id(), takes(line.base()), takes(line.now())));
+                    text.append("%-8s %-22s %-28s -> %s%s%n".formatted(line.kind(), line.id(), takes(line.base()),
+                            takes(line.now()), line.note().isEmpty() ? "" : "\n         " + line.note()));
                 }
             }
-            text.append("%npass on both: %d   fixed: %d   new: %d   still failing: %d%n".formatted(count(Kind.SAME),
-                    count(Kind.FIXED), count(Kind.NEW), count(Kind.STILL)));
-            text.append("unsteady: %d, of them new here: %d; %d are let through%n".formatted(count(Kind.UNSTEADY),
-                    newlyUnsteady(), UNSTEADY_ALLOWED));
-            text.append("broken: %d   removed: %d   hard checks failed: %d%n%n".formatted(count(Kind.BROKEN),
-                    count(Kind.REMOVED), count(Kind.HARD)));
+            text.append("%npass on both: %d   fixed: %d   new: %d   still failing: %d   accepted: %d%n".formatted(
+                    count(Kind.SAME), count(Kind.FIXED), count(Kind.NEW), count(Kind.STILL), count(Kind.ACCEPTED)));
+            text.append("unsteady: %d, of them new here and not accepted: %d; %d are let through%n".formatted(
+                    count(Kind.UNSTEADY), newlyUnsteady(), UNSTEADY_ALLOWED));
+            text.append("broken: %d   removed: %d   unnamed: %d   hard checks failed: %d%n%n".formatted(count(Kind.BROKEN),
+                    count(Kind.REMOVED), count(Kind.UNNAMED), count(Kind.HARD)));
             return text.append(blocked() ? "GATE: BLOCKED\n" : "GATE: open\n").toString();
         }
 
@@ -106,6 +142,14 @@ public final class Gate {
     }
 
     public static Verdict compare(Scores base, Scores now) {
+        return compare(base, now, null, LocalDate.MIN);
+    }
+
+    /**
+     * @param accepted the failures that a person has put a name and a date to; null for a gate
+     * that does not ask for names
+     */
+    public static Verdict compare(Scores base, Scores now, Map<String, Accepted> accepted, LocalDate today) {
         if (base.takes() != now.takes() || !base.judge().equals(now.judge())) {
             throw new IllegalArgumentException(
                     "the two runs cannot be compared: %d takes with judge '%s' on the base branch, %d takes with judge '%s' here"
@@ -137,23 +181,55 @@ public final class Gate {
             else {
                 kind = mostThere ? Kind.STILL : Kind.BROKEN;
             }
-            lines.add(new Line(kind, id, there, here));
+            lines.add(named(new Line(kind, id, there, here, ""), accepted, today));
         }
         for (String id : base.cases().keySet()) {
             if (!now.cases().containsKey(id)) {
-                lines.add(new Line(Kind.REMOVED, id, base.cases().get(id), List.of()));
+                lines.add(named(new Line(Kind.REMOVED, id, base.cases().get(id), List.of(), ""), accepted, today));
             }
         }
         return new Verdict(base, now, lines);
     }
 
+    /**
+     * A case that fails most of its takes needs a person and a date. With both, a broken or
+     * removed case no longer blocks. Without, a case that was only "still failing" blocks as
+     * well. An unsteady case needs no name; if it has one, it does not count as new.
+     */
+    private static Line named(Line line, Map<String, Accepted> accepted, LocalDate today) {
+        long failed = line.now().stream().filter(take -> !Scores.OK.equals(take)).count();
+        boolean needsAName = switch (line.kind()) {
+            case BROKEN, REMOVED, STILL -> true;
+            case NEW -> 2 * failed >= line.now().size();
+            default -> false;
+        };
+        Accepted one = accepted == null ? null : accepted.get(line.id());
+        boolean inTime = one != null && !one.until().isBefore(today);
+        if (accepted == null || (!needsAName && !(line.kind() == Kind.UNSTEADY && inTime))) {
+            return line;
+        }
+        if (one == null) {
+            Kind kind = line.kind() == Kind.STILL || line.kind() == Kind.NEW ? Kind.UNNAMED : line.kind();
+            return new Line(kind, line.id(), line.base(), line.now(), "nobody has accepted this failure");
+        }
+        if (!inTime) {
+            return new Line(Kind.UNNAMED, line.id(), line.base(), line.now(),
+                    "accepted by %s until %s, and that date is over: %s".formatted(one.by(), one.until(), one.why()));
+        }
+        Kind kind = line.kind() == Kind.BROKEN || line.kind() == Kind.REMOVED ? Kind.ACCEPTED : line.kind();
+        return new Line(kind, line.id(), line.base(), line.now(),
+                "accepted by %s until %s: %s".formatted(one.by(), one.until(), one.why()));
+    }
+
     public static void main(String[] args) {
-        if (args.length != 2) {
-            System.err.println("usage: Gate <scores of the base branch> <scores of this branch>");
+        if (args.length < 2 || args.length > 4) {
+            System.err.println("usage: Gate <scores of the base branch> <scores of this branch> [<accepted failures> [<today>]]");
             System.exit(2);
         }
         try {
-            Verdict verdict = compare(Scores.read(Path.of(args[0])), Scores.read(Path.of(args[1])));
+            Map<String, Accepted> accepted = args.length > 2 ? Accepted.read(Path.of(args[2])) : null;
+            LocalDate today = args.length > 3 ? LocalDate.parse(args[3]) : LocalDate.now();
+            Verdict verdict = compare(Scores.read(Path.of(args[0])), Scores.read(Path.of(args[1])), accepted, today);
             System.out.print(verdict.text());
             System.exit(verdict.blocked() ? 1 : 0);
         }

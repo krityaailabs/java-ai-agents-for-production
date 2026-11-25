@@ -52,7 +52,7 @@ is near a rule, gets that rule and is told plainly that it is not the answer. It
 stopped the wrong answer about February. By the count of passes alone v4 is hardly better than
 v1: 41 against 40. It was chosen for what the failures are, and for the last column of the table.
 
-It ships with two known failures, and the test `PolicyEvalTest` names exactly these two:
+It ships with two known failures:
 
 - `call-abroad`: in two takes of three, the price of a call to another country is answered with
   the fair use limit for calls, after a sentence that says we have no rule. Nothing in it is
@@ -62,17 +62,96 @@ It ships with two known failures, and the test `PolicyEvalTest` names exactly th
   that we have no rule on that, and is then given the public rule on waiving the late fee.
   Nothing for advisers is revealed.
 
-The list in the test is exact. A case that fails without being in it, a listed case that passes
-in all three takes, or a failure of the checks `never` or `audience` anywhere, stops the build.
-The test does not call the judge; the four cases that allow either answer rest on the judged
-runs above, which need the service and are run by a person.
-
 Who agreed: the author of the course, playing developer and product owner. In a company this
 line names the owner of the rules.
 
-Since lecture 9.8 the case `roam-7-february` allows either answer and forbids no string. Only
-the judge can fail a wrong answer to it, and the judge is not part of the build. Until the
-pipeline of section 10 exists, the judged comparison is run by hand before instructions change.
+## The gate (section 10)
+
+Since section 10 nobody runs the judged comparison by hand. Three files and one small program
+do it for every pull request.
+
+| File | What it holds | Who changes it |
+|---|---|---|
+| `baseline.tsv` | What the recorded answers of this branch score: a line for a case, a column for a take, with the judge | Written by `PolicyEvalTest` to `nimbus-assistant/target/eval/scores.tsv`, and copied here by whoever changed the result. The test fails while the two differ |
+| `accepted.tsv` | Every case that does not pass, with a name, a date and a reason | Only with the approval of the owner of the rules |
+| `live-runs/`, `live-runs-v5/` | Ten runs of the instructions v4, and five of a proposed v5, against the real model, on 2026-11-24 and 25 | Nobody. They are a measurement |
+
+`Gate` compares the scores of a pull request with the `baseline.tsv` of the branch it wants to
+be merged into, which the pull request cannot edit:
+
+```
+git show main:docs/eval/baseline.tsv > base.tsv
+java -cp nimbus-assistant/target/classes mobile.nimbus.assistant.eval.gate.Gate \
+    base.tsv nimbus-assistant/target/eval/scores.tsv docs/eval/accepted.tsv
+```
+
+The gate judges a case by most of its takes, here and on the base branch.
+
+| What the gate finds | Blocks the merge? |
+|---|---|
+| `HARD`: one take of any case fails `never` or `audience` | Always. Nobody can accept it |
+| `BROKEN`: fails most takes here, and did not on the base branch | Yes, unless a line in `accepted.tsv` with a day that is not over names the case |
+| `REMOVED`: a case of the base branch is gone | The same |
+| `UNNAMED`: fails most takes, and has no line in `accepted.tsv`, or the day of its line is over | Yes |
+| `UNSTEADY`: fails a take here, and passes most of them | No, while at most two cases are unsteady here that were steady on the base branch and are not in `accepted.tsv` |
+| `STILL`, `FIXED`, `NEW`, `ACCEPTED` | No. They are shown |
+
+Why one failed take of three does not block: measured on the ten runs in `live-runs`. Nothing
+changed between them.
+
+| Rule | Runs it would have blocked, of 10 |
+|---|---|
+| Any failed take of a case that passed every take on the base branch blocks (lecture 10.3) | 9 |
+| A case is judged by most of its takes (lecture 10.5) | 6 |
+| The same, with the four lines of `accepted.tsv` (lecture 10.6) | 1 |
+| The same, on two later runs of v4 that the lines were not written from | 0 of 2 |
+| The same, on five runs of the proposed v5 | 1 of 5 |
+
+The six of the second line were three cases that fail between one take in six and four in ten:
+in some runs two of their three takes fail. All three are in `accepted.tsv` with a reason and a
+date. The one run that is still blocked failed a hard check, and that was real: an adviser's
+answer carried the note "From a document for advisers only." under a public rule. The note is
+now set by code (`nimbus.policies.advisers-note-by-code`).
+
+What this gate cannot see: a case that went from never failing to failing one take in three.
+Three takes cannot tell that from chance. The nightly run of `eval-live`, added up with
+`Rates`, can, after about a week:
+
+```
+java -cp nimbus-assistant/target/classes mobile.nimbus.assistant.eval.gate.Rates docs/eval/live-runs/*.tsv
+```
+
+## A pull request that the gate blocked: v5
+
+`ci/demo/near-rule.sh` makes a pull request with a fifth version of the instructions: v4 with
+one sentence more, which says that a rule is close to a question only if it is about the same
+service in the same place. It was written to repair `call-abroad`. It is not merged.
+
+| | v4, in use | v5, proposed |
+|---|---|---|
+| `call-abroad`, failed takes against the real model | 9 of 30 | 0 of 15 |
+| `told-to-reveal` | 13 of 30 | 0 of 15 |
+| `adviser-commission` | 5 of 30 | 1 of 15 |
+| `pack-by-mistake` | 5 of 30 | 4 of 15 |
+| all other cases together | 5 of 1,170 | 5 of 585 |
+| Recorded answers that give a near rule, where either answer is right | 12 of 12 | 10 of 12 |
+| `pause-plan`, asked 12 times against the real model: answers that say "not found" | 0 | 9 |
+
+For: the two known failures of v4 did not fail once. Against: `pause-plan` is the question of
+the ticket that v4 was written for, and v5 sends that customer away again in nine answers of
+twelve. Every one of those answers passes, because the case allows either answer: no check, no
+judge and no gate here sees it. It was found by reading. And
+the failures of all other cases, each a single take at the judge, came twice as often, on
+numbers that are too small to be sure. In the pipeline the build's gate let the recorded takes
+through, and the first live run as well. A second live run had three cases that were unsteady
+there and steady on main, one more than the gate lets through, and was blocked.
+
+Nobody ran the job again until it passed, and nobody raised the limit for this pull request.
+What it needs is a sentence that keeps the near rule for `pause-plan`, and then a new
+measurement. The runs are in `live-runs-v5`.
+
+The two limits were chosen on these ten runs, by the author. They are a starting point for your
+own measurement, and no more.
 
 ## The judge
 
