@@ -29,7 +29,8 @@ import org.testcontainers.utility.DockerImageName;
  * goes to the judge. The model's side is recordings, so this test costs nothing and gives the
  * same result every time.
  *
- * What it found is written to target/eval/scores.tsv, and has to be what docs/eval/baseline.tsv says.
+ * What it found is written to target/eval/scores.tsv. The pipeline compares that file with the
+ * baseline of the branch that a pull request wants to be merged into.
  */
 @Testcontainers
 @SpringBootTest(properties = { "nimbus.replay.port=18121", "nimbus.policies.store=pgvector",
@@ -88,6 +89,8 @@ class PolicyEvalTest {
      * The baseline is this branch's own statement of what its recorded answers score. It has to
      * be true, in both directions: a line that got worse and a line that got better are both a
      * reason to stop, because the code, a case, a check or a recording changed.
+     * Whether the change may be merged is not decided here. The gate decides that, against the
+     * baseline of the base branch, which a pull request cannot edit.
      */
     @Test
     void theBaselineOfThisBranchSaysWhatThisRunFound() {
