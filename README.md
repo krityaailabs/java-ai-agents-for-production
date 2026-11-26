@@ -13,6 +13,7 @@ fictional telecom operator. All data is synthetic.
 | `nimbus-assistant` | 8080 | The part the course builds. Talks to a language model. |
 | `nimbus-tools` | 8085 | The tools that more than one assistant uses, offered over MCP. Built from section 11. |
 | `nimbus-gateway` | 8088 | One MCP address in front of the tools servers, with a list of tools for each host. Built in section 12. |
+| `nimbus-auth` | 9000 | The authorization server: it gives each host a token for the tools server. Built in section 13. |
 | `starters/mcp-server` | 8085 | A standalone MCP server project to copy. It is built with the rest, and belongs to none of it. |
 
 Postgres (5432) and RabbitMQ (5672, console on 15672) come from `docker-compose.yml`.
@@ -22,6 +23,13 @@ The tools server is started the same way, in a terminal of its own, when a secti
 
 ```
 ./mvnw -q -pl nimbus-tools spring-boot:run
+```
+
+From section 13 the tools server answers nobody without a token. Start the authorization server
+too, in a terminal of its own. The client ids and secrets in its properties are for a laptop.
+
+```
+./mvnw -q -pl nimbus-auth spring-boot:run
 ```
 
 ## Run it

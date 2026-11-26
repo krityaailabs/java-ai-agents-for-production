@@ -83,6 +83,19 @@ Pinned on 2026-11-25.
 | With no `protocol` property | Spring AI 2.1.0 starts `SSE`, the oldest transport | Seen on a server started without the property; the reference lists `STREAMABLE` in one place and `SSE` in another |
 | Stability | The SDK's notes for 2.2.0 say its API for the 2026-07-28 revision "may still change in minor releases until 3.0" | MCP Java SDK release notes |
 
+## Security (s13)
+
+Pinned on 2026-11-27. Nothing here has a version of its own in this repository's POMs.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| Spring Security | 7.2.0 | Managed by Spring Boot 4.2.0 |
+| Resource server | `spring-boot-starter-security-oauth2-resource-server` | The starter's name in Spring Boot 4.2.0. With it and an issuer, a request without a token gets 401 and `WWW-Authenticate: Bearer resource_metadata=...` (RFC 9728) with no code of ours: run in lecture 13.2 |
+| Authorization server | `spring-boot-starter-security-oauth2-authorization-server` | Part of Spring Security since 7.0. Run in lecture 13.2. It ignores the `resource` parameter (RFC 8707) until a token customizer reads it: lecture 13.3 |
+| Authorization in MCP | Revision 2026-07-28: OAuth 2.1, protected resource metadata, resource indicators, audience validation | The specification's pages on authorization, read 2026-11-27 |
+| Hosts without a person | The client credentials grant, which the specification lists as an extension | The page on authorization extensions, read 2026-11-27 |
+| Not used | `org.springaicommunity:mcp-security` 0.1.14 | The Spring AI reference points to it and says it is not endorsed. Its README says that 0.1.x works with Spring AI 2.0.x and lists the older transports, not `MODERN` |
+
 ## Things that differ from older Spring Boot habits
 
 - The web starter is `spring-boot-starter-webmvc`.

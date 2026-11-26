@@ -79,6 +79,16 @@ class TokensTest {
         assertThat(answer.body()).contains("invalid_target").doesNotContain("access_token");
     }
 
+    @Test
+    void theGatewayIsAHostOfTheServersBehindItAndNotOfItself() throws Exception {
+        assertThat(claims(ask("nimbus-gateway", "nimbus-local",
+                "scope=bills%3Aread&resource=" + URLEncoder.encode(TOOLS_SERVER, StandardCharsets.UTF_8))))
+            .contains("\"sub\":\"nimbus-gateway\"", "\"aud\":\"" + TOOLS_SERVER + "\"");
+        assertThat(ask("nimbus-gateway", "nimbus-local",
+                "resource=" + URLEncoder.encode("http://localhost:8088/mcp", StandardCharsets.UTF_8)).statusCode())
+            .isEqualTo(400);
+    }
+
     private HttpResponse<String> ask(String client, String secret, String form) throws Exception {
         String basic = Base64.getEncoder().encodeToString((client + ":" + secret).getBytes(StandardCharsets.UTF_8));
         return this.http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/oauth2/token"))

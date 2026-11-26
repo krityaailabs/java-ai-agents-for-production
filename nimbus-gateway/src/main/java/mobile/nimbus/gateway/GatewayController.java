@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -28,8 +28,7 @@ import tools.jackson.databind.node.ObjectNode;
  * as it came and is never read. Only the list of tools is put together here, from the lists of
  * the servers behind.
  *
- * The name in the path is a claim. Until section 13 puts a login in front, anybody can use any
- * host's path.
+ * Which host is asking is read from its token: the name the authorization server knows it by.
  */
 @RestController
 public class GatewayController {
@@ -44,16 +43,21 @@ public class GatewayController {
 
     private final Duration timeout;
 
-    public GatewayController(Routes routes, @Value("${nimbus.gateway.timeout:5s}") Duration timeout) {
+    private final OwnTokens ownTokens;
+
+    public GatewayController(Routes routes, OwnTokens ownTokens,
+            @Value("${nimbus.gateway.timeout:5s}") Duration timeout) {
         this.routes = routes;
+        this.ownTokens = ownTokens;
         this.timeout = timeout;
     }
 
-    @PostMapping("/hosts/{host}/mcp")
-    public ResponseEntity<String> mcp(@PathVariable String host, @RequestHeader("Mcp-Method") String method,
+    @PostMapping("/mcp")
+    public ResponseEntity<String> mcp(Authentication token, @RequestHeader("Mcp-Method") String method,
             @RequestHeader(name = "Mcp-Name", required = false) String name,
             @RequestHeader("MCP-Protocol-Version") String version, @RequestBody String body) throws Exception {
         long started = System.nanoTime();
+        String host = token.getName();
         ResponseEntity<String> answer = switch (method) {
             case "tools/call" -> call(host, name, version, body);
             case "tools/list" -> list(host, version, body);
@@ -74,6 +78,12 @@ public class GatewayController {
         }
         try {
             HttpResponse<String> from = forward(server, "tools/call", tool, version, body);
+            if (from.statusCode() == 401 || from.statusCode() == 403) {
+                // The server behind turned the gateway itself away. That is our fault, and not the host's to read.
+                log.error("GATEWAY the server of {} refused the gateway: HTTP {} {}", tool, from.statusCode(),
+                        from.headers().firstValue("WWW-Authenticate").orElse(""));
+                return refuse(body, 502, -32603, "The gateway is not allowed to call this tool");
+            }
             return ResponseEntity.status(from.statusCode()).contentType(MediaType.APPLICATION_JSON).body(from.body());
         }
         catch (IOException down) {
@@ -92,7 +102,11 @@ public class GatewayController {
         for (String server : this.routes.serversFor(host)) {
             JsonNode listed;
             try {
-                listed = JSON.readTree(forward(server, "tools/list", null, version, body).body()).path("result");
+                HttpResponse<String> from = forward(server, "tools/list", null, version, body);
+                if (from.statusCode() != 200) {
+                    throw new IOException("HTTP " + from.statusCode());
+                }
+                listed = JSON.readTree(from.body()).path("result");
             }
             catch (IOException down) {
                 // A server that is down takes its own tools out of the list, and nobody else's.
@@ -114,8 +128,18 @@ public class GatewayController {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(answer.toString());
     }
 
+    /** Sends a request on with the gateway's own token. When the server wants a newer one, it is fetched, once. */
     private HttpResponse<String> forward(String server, String method, String tool, String version, String body)
             throws IOException, InterruptedException {
+        HttpResponse<String> answer = send(server, method, tool, version, body, this.ownTokens.heldFor(server));
+        if (answer.statusCode() == 401) {
+            answer = send(server, method, tool, version, body, this.ownTokens.newFor(server));
+        }
+        return answer;
+    }
+
+    private HttpResponse<String> send(String server, String method, String tool, String version, String body,
+            String ownToken) throws IOException, InterruptedException {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(server))
             .timeout(this.timeout)
             .header("Content-Type", "application/json")
@@ -125,6 +149,10 @@ public class GatewayController {
             .POST(HttpRequest.BodyPublishers.ofString(body));
         if (tool != null) {
             request.header("Mcp-Name", tool);
+        }
+        if (ownToken != null) {
+            // Never the token of the host: that one was issued for the gateway, and stops here.
+            request.header("Authorization", "Bearer " + ownToken);
         }
         return this.http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
