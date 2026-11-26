@@ -3,9 +3,14 @@ package mobile.nimbus.assistant.assist;
 import java.util.Map;
 import java.util.Set;
 
+import io.modelcontextprotocol.modern.client.transport.McpHttpAuthorizationErrorHandler;
+import io.modelcontextprotocol.modern.client.transport.McpHttpRequestCustomizer;
+import mobile.nimbus.assistant.access.AccessTokens;
+
 import org.springframework.ai.mcp.ToolContextToMcpMetaConverter;
 import org.springframework.ai.mcp.modern.client.McpModernToolFilter;
 import org.springframework.ai.mcp.modern.client.McpModernToolNamePrefixGenerator;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -32,6 +37,24 @@ public class ServerBillTools {
     @Bean
     McpModernToolNamePrefixGenerator theServersOwnNames() {
         return McpModernToolNamePrefixGenerator.noPrefix();
+    }
+
+    /** A request of the framework's client carries the token that this host holds for the server it goes to. */
+    @Bean
+    McpHttpRequestCustomizer theHostsToken(@Qualifier("adviserTokens") AccessTokens tokens) {
+        return McpHttpRequestCustomizer.fromSync((request, headers, context) -> {
+            String token = tokens.heldFor(request.uri());
+            if (token != null) {
+                headers.set("Authorization", "Bearer " + token);
+            }
+        });
+    }
+
+    /** When the server answers 401, the host gets a token and the client asks again. After a 403 it does not. */
+    @Bean
+    McpHttpAuthorizationErrorHandler aTokenWhenTheServerAsksForOne(@Qualifier("adviserTokens") AccessTokens tokens) {
+        return McpHttpAuthorizationErrorHandler.fromSync((request, response, context) -> tokens.after(request.uri(),
+                response.statusCode(), response.headers().firstValue("WWW-Authenticate").orElse(null)));
     }
 
     /**

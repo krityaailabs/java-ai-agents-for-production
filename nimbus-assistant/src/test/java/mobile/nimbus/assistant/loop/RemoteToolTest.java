@@ -1,5 +1,6 @@
 package mobile.nimbus.assistant.loop;
 
+import mobile.nimbus.assistant.access.AccessTokens;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -36,7 +37,7 @@ class RemoteToolTest {
     }
 
     private RemoteTool toolCalled(String name) {
-        return new RemoteTool(new McpWire(this.server.url(), Duration.ofSeconds(2)), name);
+        return new RemoteTool(new McpWire(this.server.url(), Duration.ofSeconds(2), new AccessTokens("a-test-host", "not-used", "bills:read", "http://localhost:9000")), name);
     }
 
     @Test

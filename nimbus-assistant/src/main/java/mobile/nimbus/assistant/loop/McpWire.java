@@ -7,6 +7,9 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.stream.Collectors;
 
+import mobile.nimbus.assistant.access.AccessTokens;
+
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -37,10 +40,14 @@ public class McpWire {
 
     private final Duration timeout;
 
+    private final AccessTokens tokens;
+
     public McpWire(@Value("${nimbus.tools.url:http://localhost:8085/mcp}") String url,
-            @Value("${nimbus.tools.timeout:3s}") Duration timeout) {
+            @Value("${nimbus.tools.timeout:3s}") Duration timeout,
+            @Qualifier("selfServiceTokens") AccessTokens tokens) {
         this.url = URI.create(url);
         this.timeout = timeout;
+        this.tokens = tokens;
     }
 
     /** The entry of a request's _meta that says whose data is meant. The tools server reads it. */
@@ -74,6 +81,26 @@ public class McpWire {
         ObjectNode body = ModelWire.JSON.createObjectNode().put("jsonrpc", "2.0").put("id", 1).put("method", method);
         body.set("params", params);
 
+        HttpResponse<String> response = post(method, name, body);
+        if (response.statusCode() == 401 || response.statusCode() == 403) {
+            // The server wants a token, or a newer one. Get it, and ask once more: not in a loop.
+            String challenge = response.headers().firstValue("WWW-Authenticate").orElse(null);
+            if (this.tokens.after(this.url, response.statusCode(), challenge)) {
+                response = post(method, name, body);
+            }
+            if (response.statusCode() == 401 || response.statusCode() == 403) {
+                throw new McpFailure(method + " was refused with HTTP " + response.statusCode() + ": "
+                        + response.headers().firstValue("WWW-Authenticate").orElse("no reason given"));
+            }
+        }
+        JsonNode answer = ModelWire.JSON.readTree(json(response));
+        if (answer.has("error")) {
+            throw new McpFailure(method + " failed with HTTP " + response.statusCode() + ": " + answer.get("error"));
+        }
+        return answer.path("result");
+    }
+
+    private HttpResponse<String> post(String method, String name, ObjectNode body) {
         HttpRequest.Builder post = HttpRequest.newBuilder(this.url)
             .timeout(this.timeout)
             .header("Content-Type", "application/json")
@@ -84,9 +111,12 @@ public class McpWire {
         if (name != null) {
             post.header("Mcp-Name", name);
         }
-        HttpResponse<String> response;
+        String token = this.tokens.heldFor(this.url);
+        if (token != null) {
+            post.header("Authorization", "Bearer " + token);
+        }
         try {
-            response = this.http.send(post.build(), HttpResponse.BodyHandlers.ofString());
+            return this.http.send(post.build(), HttpResponse.BodyHandlers.ofString());
         }
         catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
@@ -95,11 +125,6 @@ public class McpWire {
         catch (java.io.IOException unreachable) {
             throw new IllegalStateException("The tools server at " + this.url + " did not answer: " + unreachable, unreachable);
         }
-        JsonNode answer = ModelWire.JSON.readTree(json(response));
-        if (answer.has("error")) {
-            throw new McpFailure(method + " failed with HTTP " + response.statusCode() + ": " + answer.get("error"));
-        }
-        return answer.path("result");
     }
 
     /** A server may answer with plain JSON, or with an event stream that carries the JSON as an event. This assumes one event. */
