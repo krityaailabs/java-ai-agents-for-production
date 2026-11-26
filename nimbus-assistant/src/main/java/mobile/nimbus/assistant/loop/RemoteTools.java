@@ -1,20 +1,22 @@
 package mobile.nimbus.assistant.loop;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * With nimbus.loop.tools=remote the self-service assistant takes its bill tool from the tools
- * server. Which of the server's tools it uses is still decided here, by name.
+ * The tools of the self-service assistant. All of them live on the tools server. Which of the
+ * server's tools this assistant offers its model is decided here, by name: a tool that is not
+ * named in nimbus.loop.offered-tools does not exist for it, whatever the server lists.
  */
 @Configuration
-@ConditionalOnProperty(name = "nimbus.loop.tools", havingValue = "remote")
 public class RemoteTools {
 
     @Bean
-    Tool recentBills(McpWire wire) {
-        return new RemoteTool(wire, "recentBills");
+    List<Tool> offeredTools(McpWire wire, @Value("${nimbus.loop.offered-tools}") List<String> names) {
+        return names.stream().<Tool>map(name -> new RemoteTool(wire, name)).toList();
     }
 
 }
