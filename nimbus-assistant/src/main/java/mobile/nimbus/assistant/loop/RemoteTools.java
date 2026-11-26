@@ -15,8 +15,8 @@ import org.springframework.context.annotation.Configuration;
 public class RemoteTools {
 
     @Bean
-    List<Tool> offeredTools(McpWire wire, @Value("${nimbus.loop.offered-tools}") List<String> names) {
-        return names.stream().<Tool>map(name -> new RemoteTool(wire, name)).toList();
+    List<Tool> offeredTools(McpWire wire, ToolPins pins, @Value("${nimbus.loop.offered-tools}") List<String> names) {
+        return names.stream().<Tool>map(name -> new RemoteTool(wire, name, pins.of(name))).toList();
     }
 
 }

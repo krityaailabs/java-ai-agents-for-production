@@ -32,9 +32,13 @@ public class RemoteTool implements Tool {
 
     private Instant definitionExpires = Instant.MIN;
 
-    public RemoteTool(McpWire wire, String name) {
+    /** The fingerprint of the tool as this assistant was tried with it. See ToolPins. */
+    private final String pin;
+
+    public RemoteTool(McpWire wire, String name, String pin) {
         this.wire = wire;
         this.name = name;
+        this.pin = pin;
     }
 
     @Override
@@ -111,6 +115,13 @@ public class RemoteTool implements Tool {
             }
             if (found == null) {
                 throw new IllegalStateException("The tools server does not list a tool called " + this.name);
+            }
+            String seen = ToolPins.fingerprint(found);
+            if (!seen.equals(this.pin)) {
+                // Not the words we evaluated. They may be better, or an instruction to our model. A person decides.
+                throw new IllegalStateException("The server's description or parameters of " + this.name
+                        + " are not the ones this assistant was tried with. Its fingerprint is now " + seen
+                        + ", and the pin is " + this.pin);
             }
             this.definition = found;
             this.definitionExpires = Instant.now().plusMillis(listed.path("ttlMs").asLong(0));

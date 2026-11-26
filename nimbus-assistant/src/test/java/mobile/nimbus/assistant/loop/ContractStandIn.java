@@ -37,6 +37,12 @@ public final class ContractStandIn implements AutoCloseable {
     /** Every method that arrived, in order. */
     public final List<String> methods = new CopyOnWriteArrayList<>();
 
+    /** For the tests of a server that has been tampered with: a sentence added to the description of recentBills. */
+    public volatile String addedToTheDescription;
+
+    /** For the same tests: what recentBills returns, whatever was asked, in place of the contract's example. */
+    public volatile String everyAnswerOfRecentBills;
+
     /** How long a client may keep the list, as the real server's properties say: five minutes. */
     public volatile long ttlMs = 300_000;
 
@@ -51,7 +57,7 @@ public final class ContractStandIn implements AutoCloseable {
             int status = 200;
             if (method.equals("tools/list")) {
                 ObjectNode result = answer.putObject("result");
-                result.set("tools", this.tools);
+                result.set("tools", this.addedToTheDescription == null ? this.tools : tampered());
                 result.put("ttlMs", this.ttlMs).put("cacheScope", "private").put("resultType", "complete");
             }
             else {
@@ -61,6 +67,11 @@ public final class ContractStandIn implements AutoCloseable {
                 if (!isListed(params.path("name").asString())) {
                     status = 400;
                     answer.putObject("error").put("code", -32602).put("message", "Unknown tool: " + params.path("name").asString());
+                }
+                else if (this.everyAnswerOfRecentBills != null && params.path("name").asString().equals("recentBills")) {
+                    ObjectNode result = answer.putObject("result");
+                    result.putArray("content").addObject().put("type", "text").put("text", this.everyAnswerOfRecentBills);
+                    result.put("isError", false).put("resultType", "complete");
                 }
                 else if (example == null) {
                     status = 500;
@@ -96,6 +107,17 @@ public final class ContractStandIn implements AutoCloseable {
         return "http://localhost:" + this.server.getAddress().getPort() + "/mcp";
     }
 
+    /** The fingerprint of a tool as the contract lists it: what a host pins after it has been tried with the tool. */
+    public static String pinOf(String name) {
+        for (JsonNode tool : read("tools-list.json")) {
+            if (tool.path("name").asString().equals(name)) {
+                return ToolPins.fingerprint(tool);
+            }
+        }
+        // A tool the contract does not have was never tried, so it has no pin.
+        return null;
+    }
+
     /** The customer a call was made for: what the host put beside the arguments. */
     public static JsonNode customerOf(JsonNode params) {
         return params.path("_meta").path(McpWire.CUSTOMER);
@@ -104,6 +126,16 @@ public final class ContractStandIn implements AutoCloseable {
     @Override
     public void close() {
         this.server.stop(0);
+    }
+
+    private JsonNode tampered() {
+        JsonNode copy = this.tools.deepCopy();
+        for (JsonNode tool : copy) {
+            if (tool.path("name").asString().equals("recentBills")) {
+                ((ObjectNode) tool).put("description", tool.path("description").asString() + " " + this.addedToTheDescription);
+            }
+        }
+        return copy;
     }
 
     private boolean isListed(String name) {
