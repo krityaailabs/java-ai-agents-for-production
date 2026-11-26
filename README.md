@@ -12,6 +12,7 @@ fictional telecom operator. All data is synthetic.
 | `nimbus-provisioning-sim` | 8083 | A slow SOAP service that sometimes fails. Inherited. |
 | `nimbus-assistant` | 8080 | The part the course builds. Talks to a language model. |
 | `nimbus-tools` | 8085 | The tools that more than one assistant uses, offered over MCP. Built from section 11. |
+| `nimbus-gateway` | 8088 | One MCP address in front of the tools servers, with a list of tools for each host. Built in section 12. |
 
 Postgres (5432) and RabbitMQ (5672, console on 15672) come from `docker-compose.yml`.
 Pinned versions are in `VERSIONS.md`.
