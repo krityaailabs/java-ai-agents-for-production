@@ -15,8 +15,10 @@ import java.util.List;
  *   java nimbus-tools/Wire.java tools/call recentBills customerId=1042 count=1
  *   java nimbus-tools/Wire.java forget        forgets the session it keeps in .mcp-session
  *
- * Two environment variables: MCP_URL is the server (default http://localhost:8085/mcp), and
- * MCP_VERSION is the revision of the protocol to speak (default 2026-07-28).
+ * Environment variables: MCP_URL is the server (default http://localhost:8085/mcp), and
+ * MCP_VERSION is the revision of the protocol to speak (default 2026-07-28). With MCP_COMMAND
+ * set, no URL is used: the command is started as a child process and spoken to over its
+ * standard input and output.
  */
 public class Wire {
 
@@ -26,6 +28,9 @@ public class Wire {
 
     /** Revisions before 2026-07-28 open with a handshake and then carry a session id. */
     static final boolean HANDSHAKE = VERSION.compareTo("2026-07-28") < 0;
+
+    /** For the stdio transport: the command that starts the server. */
+    static final String COMMAND = System.getenv("MCP_COMMAND");
 
     static final Path SESSION = Path.of(".mcp-session");
 
@@ -45,7 +50,7 @@ public class Wire {
         String method = args[0];
         String name = args.length > 1 ? args[1] : null;
         String session = null;
-        if (HANDSHAKE) {
+        if (HANDSHAKE && COMMAND == null) {
             session = Files.exists(SESSION) ? Files.readString(SESSION).trim() : handshake();
         }
         List<String> params = new ArrayList<>();
@@ -61,7 +66,37 @@ public class Wire {
         }
         String body = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"" + method + "\""
                 + (params.isEmpty() ? "" : ",\"params\":{" + String.join(",", params) + "}") + "}";
+        if (COMMAND != null) {
+            overStdio(body);
+            return;
+        }
         send(method, name, session, body, true);
+    }
+
+    /** The stdio transport: start the server, write one line to it, read one line back, stop it. */
+    static void overStdio(String body) throws Exception {
+        Process server = new ProcessBuilder(COMMAND.split(" ")).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        try (var toServer = server.outputWriter(); var fromServer = server.inputReader()) {
+            System.out.println("> (started: " + COMMAND + ")");
+            System.out.println("> " + body);
+            toServer.write(body + "\n");
+            toServer.flush();
+            String line = fromServer.readLine();
+            while (line != null && line.isBlank()) {
+                line = fromServer.readLine();
+            }
+            if (line != null && line.startsWith("{")) {
+                System.out.println("< " + pretty(line));
+            }
+            else {
+                System.out.println("< NOT A JSON-RPC MESSAGE. The first line on the server's standard output was:");
+                System.out.println("< [" + line + "]");
+            }
+        }
+        finally {
+            // A stdio server lives as long as its host wants it.
+            server.destroy();
+        }
     }
 
     /** The two messages that open a session. Returns the id the server gave it, or null if it gave none. */
