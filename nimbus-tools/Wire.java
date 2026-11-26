@@ -16,13 +16,16 @@ import java.util.List;
  *   java nimbus-tools/Wire.java forget        forgets the session it keeps in .mcp-session
  *
  * Two environment variables: MCP_URL is the server (default http://localhost:8085/mcp), and
- * MCP_VERSION is the revision of the protocol to speak (default 2025-11-25).
+ * MCP_VERSION is the revision of the protocol to speak (default 2026-07-28).
  */
 public class Wire {
 
     static final String URL = System.getenv().getOrDefault("MCP_URL", "http://localhost:8085/mcp");
 
-    static final String VERSION = System.getenv().getOrDefault("MCP_VERSION", "2025-11-25");
+    static final String VERSION = System.getenv().getOrDefault("MCP_VERSION", "2026-07-28");
+
+    /** Revisions before 2026-07-28 open with a handshake and then carry a session id. */
+    static final boolean HANDSHAKE = VERSION.compareTo("2026-07-28") < 0;
 
     static final Path SESSION = Path.of(".mcp-session");
 
@@ -41,11 +44,20 @@ public class Wire {
         }
         String method = args[0];
         String name = args.length > 1 ? args[1] : null;
-        String session = Files.exists(SESSION) ? Files.readString(SESSION).trim() : handshake();
+        String session = null;
+        if (HANDSHAKE) {
+            session = Files.exists(SESSION) ? Files.readString(SESSION).trim() : handshake();
+        }
         List<String> params = new ArrayList<>();
         if (name != null) {
             params.add("\"name\":\"" + name + "\"");
             params.add("\"arguments\":{" + arguments(args) + "}");
+        }
+        if (!HANDSHAKE) {
+            // No handshake: every request says which revision it speaks and what the client can do.
+            params.add("\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"" + VERSION + "\","
+                    + "\"io.modelcontextprotocol/clientCapabilities\":{},"
+                    + "\"io.modelcontextprotocol/clientInfo\":" + WHO + "}");
         }
         String body = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"" + method + "\""
                 + (params.isEmpty() ? "" : ",\"params\":{" + String.join(",", params) + "}") + "}";
@@ -89,6 +101,15 @@ public class Wire {
         if (session != null) {
             request.header("Mcp-Session-Id", session);
             shown.add("Mcp-Session-Id: " + session);
+        }
+        if (!HANDSHAKE) {
+            // The method and the tool's name again, as headers, for whatever sits in front of the server.
+            request.header("Mcp-Method", method);
+            shown.add("Mcp-Method: " + method);
+            if (name != null) {
+                request.header("Mcp-Name", name);
+                shown.add("Mcp-Name: " + name);
+            }
         }
         HttpResponse<String> response = HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
         if (print) {

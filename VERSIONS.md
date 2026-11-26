@@ -72,6 +72,17 @@ forge of `ci/forge` and the two workflows in `.github/workflows`.
 | `actions/checkout`, `actions/setup-java` | `v5` | Run on the forge above. `setup-java@v4` printed a deprecation warning |
 | Maven Surefire | 3.6.1 | Managed by Spring Boot 4.2.0. Its `rerunFailingTestsCount` is shown in lecture 10.5, and is not switched on |
 
+## MCP (s11)
+
+Pinned on 2026-11-25.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| Revision of the protocol the tools server speaks | 2026-07-28, with `spring.ai.mcp.server.protocol=MODERN` | The revision the specification names as current, read 2026-11-25; run in lecture 11.5 |
+| Earlier revisions | 2025-11-25 and older open with a handshake: `STREAMABLE`, `STATELESS` and `SSE` in Spring AI 2.1.0 | Run in lectures 11.3 and 11.4. A client of one generation cannot talk to a server of the other |
+| With no `protocol` property | Spring AI 2.1.0 starts `SSE`, the oldest transport | Seen on a server started without the property; the reference lists `STREAMABLE` in one place and `SSE` in another |
+| Stability | The SDK's notes for 2.2.0 say its API for the 2026-07-28 revision "may still change in minor releases until 3.0" | MCP Java SDK release notes |
+
 ## Things that differ from older Spring Boot habits
 
 - The web starter is `spring-boot-starter-webmvc`.
