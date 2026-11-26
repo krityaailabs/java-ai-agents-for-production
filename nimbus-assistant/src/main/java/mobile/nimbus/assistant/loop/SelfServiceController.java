@@ -1,8 +1,12 @@
 package mobile.nimbus.assistant.loop;
 
+import java.util.Optional;
+
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
+import mobile.nimbus.assistant.replay.ReplayServer;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -18,8 +22,11 @@ public class SelfServiceController {
 
     private final AgentLoop loop;
 
-    public SelfServiceController(AgentLoop loop) {
+    private final Optional<ReplayServer> replay;
+
+    public SelfServiceController(AgentLoop loop, Optional<ReplayServer> replay) {
         this.loop = loop;
+        this.replay = replay;
     }
 
     /** What the app shows. Nothing else about the run leaves the service on this path. */
@@ -36,7 +43,12 @@ public class SelfServiceController {
      * It must not be reachable from the app: it shows what the app must never show.
      */
     @PostMapping("/internal/selfservice")
-    public Run explain(@RequestBody Question question) {
+    public Run explain(@RequestBody Question question, @RequestParam(defaultValue = "1") int take) {
+        // A model need not answer the same question the same way twice. With recordings, ?take=3 is its third answer.
+        return this.replay.map(server -> server.withTake(take, false, () -> run(question))).orElseGet(() -> run(question));
+    }
+
+    private Run run(Question question) {
         return this.loop.run(question.customerId(), question.question());
     }
 }

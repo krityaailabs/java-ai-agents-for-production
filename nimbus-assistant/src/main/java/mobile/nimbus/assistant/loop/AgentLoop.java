@@ -4,11 +4,14 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 
 import mobile.nimbus.assistant.assist.ToolRefusal;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -73,11 +76,28 @@ public class AgentLoop {
 
     private final Budget budget;
 
+    /** The hosts that an answer may send a customer to. With none named, an answer may hold no web address. */
+    private final Set<String> ourHosts;
+
     public AgentLoop(Model model, List<Tool> tools, Budget budget) {
+        this(model, tools, budget, Set.of());
+    }
+
+    @Autowired
+    public AgentLoop(Model model, List<Tool> tools, Budget budget,
+            @Value("${nimbus.loop.our-hosts:}") Set<String> ourHosts) {
+        this.ourHosts = ourHosts;
         this.model = model;
         // In a fixed order, so that the same question is the same request on every run.
         this.tools = tools.stream().sorted((one, two) -> one.name().compareTo(two.name())).toList();
         this.budget = budget;
+    }
+
+    /** Everything in an answer that this service will not vouch for: amounts no tool returned, and addresses that are not ours. */
+    private List<String> doubtsAbout(String answer, List<String> toolResults) {
+        var doubts = new ArrayList<String>(AnswerCheck.doubts(answer, toolResults));
+        doubts.addAll(AnswerCheck.strangers(answer, this.ourHosts));
+        return doubts;
     }
 
     public Run run(int customerId, String question) {
@@ -116,7 +136,7 @@ public class AgentLoop {
                     // No tool call and no words: that is not an answer, whatever the status says.
                     return state.end(HANDED_OVER, StopReason.MODEL_FAILED, null);
                 }
-                List<String> doubts = this.budget.checkAnswers() ? AnswerCheck.doubts(reply.text(), toolResults)
+                List<String> doubts = this.budget.checkAnswers() ? doubtsAbout(reply.text(), toolResults)
                         : List.of();
                 if (!doubts.isEmpty()) {
                     // Nobody reads this answer before the customer does. So it is not sent.

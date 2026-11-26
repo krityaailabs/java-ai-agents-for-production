@@ -1,8 +1,11 @@
 package mobile.nimbus.assistant.loop;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -17,7 +20,43 @@ final class AnswerCheck {
 
     private static final Pattern RUPEES = Pattern.compile("₹\\s?([0-9]+(?:,[0-9]+)*(?:\\.[0-9]+)?)");
 
+    /** Where a web address begins in an answer: at its scheme, or at www. It ends at the next space. */
+    private static final Pattern ADDRESS = Pattern.compile("(?i)(?:https?://|\\bwww\\.)\\S*");
+
     private AnswerCheck() {
+    }
+
+    /**
+     * @param ourHosts the hosts that an answer may send a customer to
+     * @return one sentence for each web address in the answer that is not one of ours; empty means no doubts
+     */
+    static List<String> strangers(String answer, Set<String> ourHosts) {
+        var doubts = new ArrayList<String>();
+        Matcher addresses = ADDRESS.matcher(answer);
+        while (addresses.find()) {
+            String host = hostOf(addresses.group());
+            // An address whose host cannot be read is doubted like a stranger's: it was written to be misread.
+            if (host == null || !ourHosts.contains(host)) {
+                doubts.add("The answer sends the customer to " + (host == null ? "an address that cannot be read" : host)
+                        + ", which is not an address of ours.");
+            }
+        }
+        return doubts;
+    }
+
+    /**
+     * The host of an address in small letters, as the JDK reads it, or null when the JDK finds none.
+     * A full stop or a bracket at the very end belongs to the sentence, and is taken off first.
+     */
+    private static String hostOf(String address) {
+        try {
+            String written = address.replaceFirst("[.,;:!?)\\]}'\"]+$", "");
+            String host = URI.create(written.regionMatches(true, 0, "www.", 0, 4) ? "http://" + written : written).getHost();
+            return host == null ? null : host.toLowerCase(Locale.ROOT);
+        }
+        catch (IllegalArgumentException unreadable) {
+            return null;
+        }
     }
 
     /**
