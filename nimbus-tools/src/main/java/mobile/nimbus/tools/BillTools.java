@@ -6,10 +6,10 @@ import mobile.nimbus.tools.Billing.Bill;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
+import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 
 /**
  * The bill tools, written once for every assistant at Nimbus. The name, the description and
@@ -29,25 +29,21 @@ public class BillTools {
         this.billing = billing;
     }
 
-    @Tool(description = "List the most recent bills of one customer, with every charge line. "
-            + "Bills come back oldest first. Amounts are in Indian rupees.")
+    @McpTool(name = "recentBills", title = "Recent bills",
+            description = "List the most recent bills of the customer, with every charge line. "
+                    + "Bills come back oldest first. Amounts are in Indian rupees.",
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
     public List<Bill> recentBills(
-            @ToolParam(description = "The customer's number, four digits such as 1042") int customerId,
-            @ToolParam(description = "How many bills, counting back from the newest. Billing keeps three. "
+            @McpToolParam(description = "The customer's number, four digits such as 1042") int customerId,
+            @McpToolParam(description = "How many bills, counting back from the newest. Billing keeps three. "
                     + "Use 1 for the latest bill only.") int count) {
-        log.info("TOOL recentBills(customerId={}, count={})", customerId, count);
+        log.info("TOOL recentBills(count={}) for customer {}", count, customerId);
         if (count < 1 || count > MAX_BILLS) {
             // The message goes back to the caller's model, so it says what would have been accepted.
-            throw new IllegalArgumentException("count must be between 1 and " + MAX_BILLS + ", but was " + count);
+            throw new Refusal("count must be between 1 and " + MAX_BILLS + ", but was " + count);
         }
-        try {
-            return this.billing.lastBills(customerId, count);
-        }
-        catch (RestClientException failed) {
-            // The cause names our hosts and ports. It goes to our log, and the caller gets a sentence.
-            log.error("TOOL recentBills could not reach billing: {}", failed.toString());
-            throw new IllegalStateException("Billing cannot be reached at the moment. Try again later.");
-        }
+        return this.billing.lastBills(customerId, count);
     }
 
 }
