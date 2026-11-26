@@ -1,6 +1,8 @@
 package mobile.nimbus.tools;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.function.Supplier;
 
 import mobile.nimbus.tools.Billing.Bill;
 
@@ -46,7 +48,63 @@ public class BillTools {
             // The message goes back to the caller's model, so it says what would have been accepted.
             throw new Refusal("count must be between 1 and " + MAX_BILLS + ", but was " + count);
         }
-        return this.billing.lastBills(customerId, count);
+        return guarded("recentBills", () -> this.billing.lastBills(customerId, count));
+    }
+
+    /** What a customer owes on the newest bill. No charge lines: most questions do not need them. */
+    public record AmountDue(int billId, String period, BigDecimal amountDue, String dueDate, String status) {
+    }
+
+    @McpTool(name = "amountDue", title = "Amount due",
+            description = "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date "
+                    + "and whether the bill is paid. It returns no charge lines.",
+            generateOutputSchema = true,
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
+    public AmountDue amountDue(McpMeta meta) {
+        int customerId = Caller.customer(meta);
+        log.info("TOOL amountDue() for customer {}", customerId);
+        List<Bill> newest = guarded("amountDue", () -> this.billing.lastBills(customerId, 1));
+        if (newest.isEmpty()) {
+            // An empty result would leave the model to guess. A sentence tells it what is the case.
+            throw new Refusal("This customer has no bill.");
+        }
+        Bill bill = newest.getFirst();
+        return new AmountDue(bill.billId(), bill.period(), bill.amountDue(), bill.dueDate(), bill.status());
+    }
+
+    @McpTool(name = "bill", title = "One bill",
+            description = "Get one bill of the customer with every charge line, by its bill id. "
+                    + "Use this only when a bill id is named.",
+            generateOutputSchema = true,
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
+    public Bill bill(@McpToolParam(description = "The bill id, a five-digit number such as 90311") int billId,
+            McpMeta meta) {
+        int customerId = Caller.customer(meta);
+        log.info("TOOL bill(billId={}) for customer {}", billId, customerId);
+        // A bill of somebody else gets the same answer as a bill that does not exist.
+        return guarded("bill", () -> this.billing.billById(billId))
+            .filter(owned -> owned.customerId() == customerId)
+            .map(Billing.OwnedBill::bill)
+            .orElseThrow(() -> new Refusal("This customer has no bill with id " + billId));
+    }
+
+    /** What a caller is told when a tool breaks. Nothing of the failure itself is in it. */
+    static final String UNAVAILABLE = "This information cannot be fetched at the moment. Do not guess it.";
+
+    /**
+     * Runs the part of a tool that can fail for reasons the caller must not read: a backend that
+     * is down, a time limit, a bug of ours. The cause goes to our log. The caller gets a sentence.
+     */
+    private <T> T guarded(String tool, Supplier<T> work) {
+        try {
+            return work.get();
+        }
+        catch (RuntimeException failed) {
+            log.error("TOOL {} failed", tool, failed);
+            throw new Refusal(UNAVAILABLE);
+        }
     }
 
 }

@@ -2,10 +2,12 @@ package mobile.nimbus.tools;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 /** Calls the billing service over REST and turns its column-shaped answer into something readable. */
@@ -18,6 +20,10 @@ public class Billing {
 
     /** A whole bill with its charges. Period is YYYY-MM, amounts are in rupees. */
     public record Bill(int billId, String period, BigDecimal amountDue, String dueDate, String status, List<Line> lines) {
+    }
+
+    /** A bill together with the customer it belongs to. */
+    public record OwnedBill(int customerId, Bill bill) {
     }
 
     /** The billing service's own shape: amtDue in paise, stat as one letter. */
@@ -51,6 +57,17 @@ public class Billing {
             .map(header -> toBill(this.http.get().uri("/bills/{blId}", header.blId()).retrieve().body(RawDetail.class)))
             .toList()
             .reversed();
+    }
+
+    /** One bill with its lines, whoever it belongs to. Empty when there is no such bill. */
+    public Optional<OwnedBill> billById(int billId) {
+        try {
+            RawDetail detail = this.http.get().uri("/bills/{blId}", billId).retrieve().body(RawDetail.class);
+            return Optional.of(new OwnedBill(detail.hdr().custId(), toBill(detail)));
+        }
+        catch (HttpClientErrorException.NotFound notThere) {
+            return Optional.empty();
+        }
     }
 
     private static Bill toBill(RawDetail detail) {

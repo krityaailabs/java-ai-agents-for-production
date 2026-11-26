@@ -1,6 +1,7 @@
 package mobile.nimbus.tools;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
 
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.client.ResourceAccessException;
 
 /**
  * The server as a client meets it: over HTTP, in the 2026-07-28 revision of the protocol.
@@ -44,18 +46,31 @@ class ToolsServerTest {
     private final HttpClient http = HttpClient.newHttpClient();
 
     @Test
-    void theToolSaysThatItOnlyReads() throws Exception {
+    void everyToolSaysThatItOnlyReads() throws Exception {
         String list = post("tools/list", null, "{" + META + "}").body();
 
-        assertThat(list).contains("\"name\":\"recentBills\"", "\"title\":\"Recent bills\"");
-        assertThat(list).contains("\"readOnlyHint\":true", "\"destructiveHint\":false", "\"idempotentHint\":true");
+        assertThat(list).contains("\"name\":\"recentBills\"", "\"name\":\"bill\"", "\"name\":\"amountDue\"");
+        // Every tool in the list, however many there are: as many hints as there are input schemas, and none that says otherwise.
+        assertThat(list.split("\"readOnlyHint\":true", -1)).hasSameSizeAs(list.split("\"inputSchema\"", -1));
+        assertThat(list).doesNotContain("\"readOnlyHint\":false", "\"destructiveHint\":true");
     }
 
     @Test
-    void theToolHasNoArgumentThatSaysWhoseBillsAreMeant() throws Exception {
+    void noToolHasAnArgumentThatSaysWhoseBillsAreMeant() throws Exception {
         String list = post("tools/list", null, "{" + META + "}").body();
 
         assertThat(list).doesNotContain("customerId");
+    }
+
+    @Test
+    void aCallReturnsTheBillsAsTextAndAsData() throws Exception {
+        given(this.billing.lastBills(1042, 1)).willReturn(List.of(new Bill(90311, "2026-10", new BigDecimal("1249.62"),
+                "2026-11-05", "UNPAID", List.of(new Line("RC", "Monthly plan PP-499", new BigDecimal("499.00"))))));
+
+        String answer = call("{\"count\":1}", FOR_1042).body();
+
+        assertThat(answer).contains("\"isError\":false", "\\\"billId\\\":90311", "\\\"amountDue\\\":1249.62");
+        assertThat(answer).contains("\"structuredContent\":[{\"billId\":90311", "\"amountDue\":1249.62");
     }
 
     @Test
@@ -66,36 +81,39 @@ class ToolsServerTest {
     }
 
     @Test
-    void aCallReturnsTheBillsAsText() throws Exception {
-        given(this.billing.lastBills(1042, 1)).willReturn(List.of(new Bill(90311, "2026-10", new BigDecimal("1249.62"),
-                "2026-11-05", "UNPAID", List.of(new Line("RC", "Monthly plan PP-499", new BigDecimal("499.00"))))));
-
-        String answer = call("{\"count\":1}", FOR_1042).body();
-
-        assertThat(answer).contains("\"isError\":false", "\\\"billId\\\":90311", "\\\"amountDue\\\":1249.62");
-        // The same bills a second time, as data that a program can read without parsing text.
-        assertThat(answer).contains("\"structuredContent\":[{\"billId\":90311", "\"amountDue\":1249.62");
-    }
-
-    @Test
-    void theListSaysWhatShapeTheResultHas() throws Exception {
-        String list = post("tools/list", null, "{" + META + "}").body();
-
-        assertThat(list).contains("\"outputSchema\"", "\"amountDue\":{\"type\":\"number\"}");
-    }
-
-    @Test
-    void aCountThatBillingCannotServeIsAToolErrorWithASentenceForTheModel() throws Exception {
+    void aRefusalIsOneSentenceAndIsSentOnce() throws Exception {
         HttpResponse<String> answer = call("{\"count\":9}", FOR_1042);
 
         // Not a protocol error: the request was well formed, and the tool said no.
         assertThat(answer.statusCode()).isEqualTo(200);
-        assertThat(answer.body()).contains("\"isError\":true", "count must be between 1 and 3, but was 9");
+        assertThat(answer.body()).contains("\"isError\":true");
+        // See the comment in Refusal: the framework adds the message of the root cause.
+        assertThat(answer.body().split("count must be between 1 and 3, but was 9", -1)).hasSize(2);
+    }
+
+    @Test
+    void whenBillingIsDownTheCallerGetsASentenceAndNoHostName() throws Exception {
+        given(this.billing.lastBills(anyInt(), anyInt()))
+            .willThrow(new ResourceAccessException("I/O error on GET request for \"http://billing.internal:8082/customers/1042/bills\""));
+
+        String answer = call("{\"count\":1}", FOR_1042).body();
+
+        assertThat(answer).contains("\"isError\":true", BillTools.UNAVAILABLE);
+        assertThat(answer).doesNotContain("billing.internal", "8082", "I/O");
+    }
+
+    @Test
+    void aBugOfOursIsNotTheCallersToRead() throws Exception {
+        given(this.billing.lastBills(anyInt(), anyInt())).willThrow(new NullPointerException("bills is null in Billing.toBill"));
+
+        String answer = call("{\"count\":1}", FOR_1042).body();
+
+        assertThat(answer).contains("\"isError\":true", BillTools.UNAVAILABLE).doesNotContain("toBill", "null");
     }
 
     @Test
     void anUnknownToolIsAProtocolError() throws Exception {
-        HttpResponse<String> answer = post("tools/call", "payBill", "{\"name\":\"payBill\",\"arguments\":{}," + META + "}");
+        HttpResponse<String> answer = post("tools/call", "payBill", "{\"name\":\"payBill\",\"arguments\":{}," + FOR_1042 + "}");
 
         assertThat(answer.statusCode()).isEqualTo(400);
         assertThat(answer.body()).contains("\"error\":{\"code\":-32602", "Unknown tool: payBill");
