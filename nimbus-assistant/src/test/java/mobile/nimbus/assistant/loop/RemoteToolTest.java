@@ -19,12 +19,13 @@ import tools.jackson.databind.JsonNode;
 /**
  * The remote tool against a stand-in for the tools server. The stand-in answers with JSON that
  * was copied from the real server by hand, so this test proves what our side does with such
- * answers. It cannot notice the real server changing.
+ * answers. It cannot notice the real server changing: when the server's tool lost its customer
+ * argument in section 12, the copy below was changed by hand.
  */
 class RemoteToolTest {
 
     static final String LIST = """
-            {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"recentBills","description":"List the most recent bills of one customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.","inputSchema":{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"type":"object","properties":{"customerId":{"type":"integer","description":"The customer's number, four digits such as 1042"},"count":{"type":"integer","description":"How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."}},"required":["customerId","count"]}}],"ttlMs":%d,"cacheScope":"private","resultType":"complete"}}""";
+            {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"recentBills","description":"List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.","inputSchema":{"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"type":"object","properties":{"count":{"type":"integer","description":"How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."}},"required":["count"]}}],"ttlMs":%d,"cacheScope":"private","resultType":"complete"}}""";
 
     static final String BILLS = """
             {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"[{\\"billId\\":90311,\\"status\\":\\"UNPAID\\"}]"}],"isError":false,"resultType":"complete"}}""";
@@ -75,7 +76,7 @@ class RemoteToolTest {
 
     @Test
     void theDescriptionIsTheServersAndTheModelIsNotOfferedTheCustomer() {
-        assertThat(this.tool.description()).startsWith("List the most recent bills of one customer");
+        assertThat(this.tool.description()).startsWith("List the most recent bills of the customer");
 
         JsonNode schema = ModelWire.JSON.readTree(this.tool.parameters());
         assertThat(schema.path("properties").has("count")).isTrue();
@@ -85,14 +86,13 @@ class RemoteToolTest {
     }
 
     @Test
-    void theHostSaysWhoTheCustomerIsEvenIfTheModelNamedAnother() {
-        JsonNode fromTheModel = ModelWire.JSON.readTree("{\"count\":1,\"customerId\":1001}");
-
-        String result = this.tool.call(fromTheModel, 1042);
+    void theCustomerTravelsBesideTheArgumentsAndIsTheHosts() {
+        String result = this.tool.call(ModelWire.JSON.readTree("{\"count\":1}"), 1042);
 
         assertThat(result).contains("\"billId\":90311");
         JsonNode sent = ModelWire.JSON.readTree(this.received.getLast()).path("params");
-        assertThat(sent.path("arguments").path("customerId").asInt()).isEqualTo(1042);
+        assertThat(sent.path("_meta").path("mobile.nimbus/customerId").asInt()).isEqualTo(1042);
+        assertThat(sent.path("arguments").has("customerId")).isFalse();
         assertThat(sent.path("_meta").path("io.modelcontextprotocol/protocolVersion").asString()).isEqualTo("2026-07-28");
     }
 

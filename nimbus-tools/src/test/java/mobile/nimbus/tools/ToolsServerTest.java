@@ -32,6 +32,9 @@ class ToolsServerTest {
     /** The _meta of a request that says nothing about a customer. */
     static final String META = "\"_meta\":{" + PROTOCOL + "}";
 
+    /** The _meta of a request for customer 1042, as a host writes it. */
+    static final String FOR_1042 = "\"_meta\":{\"mobile.nimbus/customerId\":1042," + PROTOCOL + "}";
+
     @LocalServerPort
     int port;
 
@@ -49,18 +52,32 @@ class ToolsServerTest {
     }
 
     @Test
+    void theToolHasNoArgumentThatSaysWhoseBillsAreMeant() throws Exception {
+        String list = post("tools/list", null, "{" + META + "}").body();
+
+        assertThat(list).doesNotContain("customerId");
+    }
+
+    @Test
+    void aRequestThatDoesNotSayWhichCustomerIsRefusedBeforeBillingIsAsked() throws Exception {
+        String answer = call("{\"count\":1}", META).body();
+
+        assertThat(answer).contains("\"isError\":true", "This request does not say which customer it is for.");
+    }
+
+    @Test
     void aCallReturnsTheBillsAsText() throws Exception {
         given(this.billing.lastBills(1042, 1)).willReturn(List.of(new Bill(90311, "2026-10", new BigDecimal("1249.62"),
                 "2026-11-05", "UNPAID", List.of(new Line("RC", "Monthly plan PP-499", new BigDecimal("499.00"))))));
 
-        String answer = call("{\"customerId\":1042,\"count\":1}", META).body();
+        String answer = call("{\"count\":1}", FOR_1042).body();
 
         assertThat(answer).contains("\"isError\":false", "\\\"billId\\\":90311", "\\\"amountDue\\\":1249.62");
     }
 
     @Test
     void aCountThatBillingCannotServeIsAToolErrorWithASentenceForTheModel() throws Exception {
-        HttpResponse<String> answer = call("{\"customerId\":1042,\"count\":9}", META);
+        HttpResponse<String> answer = call("{\"count\":9}", FOR_1042);
 
         // Not a protocol error: the request was well formed, and the tool said no.
         assertThat(answer.statusCode()).isEqualTo(200);

@@ -32,6 +32,9 @@ public class Wire {
     /** For the stdio transport: the command that starts the server. */
     static final String COMMAND = System.getenv("MCP_COMMAND");
 
+    /** Whose data a request is for. A host knows it from its own request; here it is typed. */
+    static final String CUSTOMER = System.getenv("MCP_CUSTOMER");
+
     static final Path SESSION = Path.of(".mcp-session");
 
     static final String WHO = "{\"name\":\"wire\",\"version\":\"0.1.0\"}";
@@ -60,7 +63,8 @@ public class Wire {
         }
         if (!HANDSHAKE) {
             // No handshake: every request says which revision it speaks and what the client can do.
-            params.add("\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"" + VERSION + "\","
+            params.add("\"_meta\":{" + (CUSTOMER == null ? "" : "\"mobile.nimbus/customerId\":" + CUSTOMER + ",")
+                    + "\"io.modelcontextprotocol/protocolVersion\":\"" + VERSION + "\","
                     + "\"io.modelcontextprotocol/clientCapabilities\":{},"
                     + "\"io.modelcontextprotocol/clientInfo\":" + WHO + "}");
         }
@@ -154,7 +158,8 @@ public class Wire {
             System.out.println("< HTTP " + response.statusCode() + "  "
                     + response.headers().firstValue("Content-Type").orElse("no body"));
             String answer = pretty(json(response));
-            System.out.println(answer.length() <= 3000 ? answer
+            // An answer is printed whole, unless it is somebody's stack trace.
+            System.out.println(!answer.contains("\"stackTrace\"") ? answer
                     : answer.substring(0, 700) + "\n... and " + (answer.length() - 700) + " more characters");
         }
         return response;

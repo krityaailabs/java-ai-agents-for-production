@@ -6,7 +6,6 @@ import mobile.nimbus.assistant.assist.ToolRefusal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -15,9 +14,6 @@ import tools.jackson.databind.node.ObjectNode;
  * come from the server, and so does the result.
  */
 public class RemoteTool implements Tool {
-
-    /** The argument that says whose data is wanted. The host fills it in; the model never sees it. */
-    static final String CUSTOMER = "customerId";
 
     private static final Logger log = LoggerFactory.getLogger(RemoteTool.class);
 
@@ -57,32 +53,24 @@ public class RemoteTool implements Tool {
         return definition().path("description").asString();
     }
 
-    /** The server's schema, without the argument that the model must not choose. */
+    /** The server's schema, in the form our provider accepts: closed, and without the line that names the dialect. */
     @Override
     public String parameters() {
         ObjectNode schema = (ObjectNode) definition().path("inputSchema").deepCopy();
         schema.remove("$schema");
-        ((ObjectNode) schema.path("properties")).remove(CUSTOMER);
-        ArrayNode required = schema.putArray("required");
-        definition().path("inputSchema").path("required").forEach(one -> {
-            if (!CUSTOMER.equals(one.asString())) {
-                required.add(one.asString());
-            }
-        });
+        schema.put("additionalProperties", false);
         return schema.toString();
     }
 
     @Override
     public String call(JsonNode arguments, int customerId) {
-        ObjectNode sent = (ObjectNode) arguments.deepCopy();
-        // Whatever the model wrote here, the customer is the one who is signed in.
-        sent.put(CUSTOMER, customerId);
-        JsonNode result = this.wire.callTool(this.name, sent);
+        // The arguments are the model's. Who is asking is ours, and goes beside them.
+        JsonNode result = this.wire.callTool(this.name, arguments, customerId);
         StringBuilder text = new StringBuilder();
         result.path("content").forEach(part -> text.append(part.path("text").asString("")));
         if (result.path("isError").asBoolean(false)) {
             // The tool ran and said no. Its sentence is written for a model to read.
-            throw new ToolRefusal(text.toString());
+            throw new ToolRefusal(text.toString().strip());
         }
         return text.toString();
     }

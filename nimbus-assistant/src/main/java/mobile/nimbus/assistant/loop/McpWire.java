@@ -43,21 +43,31 @@ public class McpWire {
         this.timeout = timeout;
     }
 
+    /** The entry of a request's _meta that says whose data is meant. The tools server reads it. */
+    static final String CUSTOMER = "mobile.nimbus/customerId";
+
     /** What the server offers: the result of tools/list. */
     public JsonNode listTools() {
-        return request("tools/list", null, ModelWire.JSON.createObjectNode());
+        return request("tools/list", null, ModelWire.JSON.createObjectNode(), null);
     }
 
-    /** Runs one tool on the server: the result of tools/call. */
-    public JsonNode callTool(String name, JsonNode arguments) {
+    /**
+     * Runs one tool on the server: the result of tools/call.
+     *
+     * @param customerId who is asking. It travels beside the arguments, where no model writes.
+     */
+    public JsonNode callTool(String name, JsonNode arguments, int customerId) {
         ObjectNode params = ModelWire.JSON.createObjectNode().put("name", name);
         params.set("arguments", arguments);
-        return request("tools/call", name, params);
+        return request("tools/call", name, params, customerId);
     }
 
-    private JsonNode request(String method, String name, ObjectNode params) {
+    private JsonNode request(String method, String name, ObjectNode params, Integer customerId) {
         // No handshake: every request says which revision it speaks and what this client can do.
         ObjectNode meta = params.putObject("_meta");
+        if (customerId != null) {
+            meta.put(CUSTOMER, customerId);
+        }
         meta.put("io.modelcontextprotocol/protocolVersion", VERSION);
         meta.putObject("io.modelcontextprotocol/clientCapabilities");
         meta.putObject("io.modelcontextprotocol/clientInfo").put("name", "nimbus-selfservice").put("version", "0.1.0");
