@@ -73,6 +73,15 @@ class ToolsServerTest {
         String answer = call("{\"count\":1}", FOR_1042).body();
 
         assertThat(answer).contains("\"isError\":false", "\\\"billId\\\":90311", "\\\"amountDue\\\":1249.62");
+        // The same bills a second time, as data that a program can read without parsing text.
+        assertThat(answer).contains("\"structuredContent\":[{\"billId\":90311", "\"amountDue\":1249.62");
+    }
+
+    @Test
+    void theListSaysWhatShapeTheResultHas() throws Exception {
+        String list = post("tools/list", null, "{" + META + "}").body();
+
+        assertThat(list).contains("\"outputSchema\"", "\"amountDue\":{\"type\":\"number\"}");
     }
 
     @Test

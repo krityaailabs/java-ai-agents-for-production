@@ -33,6 +33,7 @@ public class BillTools {
     @McpTool(name = "recentBills", title = "Recent bills",
             description = "List the most recent bills of the customer, with every charge line. "
                     + "Bills come back oldest first. Amounts are in Indian rupees.",
+            generateOutputSchema = true,
             annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
                     openWorldHint = false))
     public List<Bill> recentBills(
