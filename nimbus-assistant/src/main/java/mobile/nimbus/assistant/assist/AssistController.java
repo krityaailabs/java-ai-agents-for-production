@@ -1,5 +1,8 @@
 package mobile.nimbus.assistant.assist;
 
+import java.util.stream.Stream;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -94,11 +97,17 @@ public class AssistController {
 
     private final ToolCallback[] tools;
 
+    /** Null while the assistant uses its own bill tools. */
+    private final SyncMcpToolCallbackProvider serverTools;
+
+    private final ToolCallback[] paymentTools;
+
     private final String model;
 
     public AssistController(ChatModel chatModel, ToolCallingManager toolCalls, PendingDecisions pending,
             Conversations conversations, JsonMapper json, BillingTools tools, LeanBillingTools leanTools, PaymentTools payments,
             @Value("${nimbus.assist.lean-tools:false}") boolean lean,
+            @Value("${nimbus.assist.bill-tools:own}") String billTools, ObjectProvider<SyncMcpToolCallbackProvider> serverTools,
             @Value("${nimbus.assist.memory.summarise:false}") boolean summarise,
             @Value("${nimbus.assist.memory.explain-summaries:true}") boolean explainSummaries,
             @Value("${spring.ai.openai.responses.model}") String model) {
@@ -112,6 +121,22 @@ public class AssistController {
         // The JVM returns a class's methods in no promised order. We sort the tools by name, so that
         // the same question is the same request, byte for byte, on every run and every machine.
         this.tools = Arrays.stream(ToolCallbacks.from(lean ? leanTools : tools, payments))
+            .sorted(Comparator.comparing(tool -> tool.getToolDefinition().name()))
+            .toArray(ToolCallback[]::new);
+        this.paymentTools = ToolCallbacks.from(payments);
+        this.serverTools = billTools.equals("server") ? serverTools.getObject() : null;
+    }
+
+    /**
+     * The tools of one request. With nimbus.assist.bill-tools=server the bill tools are the tools
+     * server's, asked for through Spring AI's MCP client for this request, and the payment tool is
+     * still our own.
+     */
+    private ToolCallback[] toolsOfThisRequest() {
+        if (this.serverTools == null) {
+            return this.tools;
+        }
+        return Stream.concat(Arrays.stream(this.serverTools.getToolCallbacks()), Arrays.stream(this.paymentTools))
             .sorted(Comparator.comparing(tool -> tool.getToolDefinition().name()))
             .toArray(ToolCallback[]::new);
     }
@@ -146,7 +171,7 @@ public class AssistController {
         return OpenAiResponsesChatOptions.builder()
             .model(this.model)
             .reasoningEffort("low")
-            .toolCallbacks(this.tools)
+            .toolCallbacks(toolsOfThisRequest())
             // The customer comes from our own request. The model never sees this map and cannot change it.
             .toolContext(Map.of(BillingTools.CUSTOMER_ID, customerId))
             .build();
