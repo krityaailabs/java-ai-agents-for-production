@@ -43,7 +43,7 @@ public class BillTools {
                     + "Use 1 for the latest bill only.") int count,
             McpMeta meta) {
         int customerId = Caller.customer(meta);
-        log.info("TOOL recentBills(count={}) for customer {}", count, customerId);
+        log.info("TOOL recentBills(count={}) for customer {}, asked by {}", count, customerId, Caller.host());
         if (count < 1 || count > MAX_BILLS) {
             // The message goes back to the caller's model, so it says what would have been accepted.
             throw new Refusal("count must be between 1 and " + MAX_BILLS + ", but was " + count);
@@ -63,7 +63,7 @@ public class BillTools {
                     openWorldHint = false))
     public AmountDue amountDue(McpMeta meta) {
         int customerId = Caller.customer(meta);
-        log.info("TOOL amountDue() for customer {}", customerId);
+        log.info("TOOL amountDue() for customer {}, asked by {}", customerId, Caller.host());
         List<Bill> newest = guarded("amountDue", () -> this.billing.lastBills(customerId, 1));
         if (newest.isEmpty()) {
             // An empty result would leave the model to guess. A sentence tells it what is the case.
@@ -82,7 +82,7 @@ public class BillTools {
     public Bill bill(@McpToolParam(description = "The bill id, a five-digit number such as 90311") int billId,
             McpMeta meta) {
         int customerId = Caller.customer(meta);
-        log.info("TOOL bill(billId={}) for customer {}", billId, customerId);
+        log.info("TOOL bill(billId={}) for customer {}, asked by {}", billId, customerId, Caller.host());
         // A bill of somebody else gets the same answer as a bill that does not exist.
         return guarded("bill", () -> this.billing.billById(billId))
             .filter(owned -> owned.customerId() == customerId)

@@ -65,11 +65,12 @@ class WhoMayCallTest {
         assertThat(document.statusCode()).isEqualTo(200);
         assertThat(document.body()).doesNotContain("\"tls_client_certificate_bound_access_tokens\":true");
         assertThat(document.body()).contains("\"resource\":\"http://localhost:8085/mcp\"",
-                "\"authorization_servers\":[\"http://localhost:9000\"]");
+                "\"authorization_servers\":[\"http://localhost:9000\"]",
+                "\"scopes_supported\":[\"bills:detail\",\"bills:read\"]");
     }
 
     @Test
-    void aTokenOfOurAuthorizationServerIsAnswered() throws Exception {
+    void aTokenWithTheToolsScopeIsAnswered() throws Exception {
         given(this.billing.lastBills(anyInt(), anyInt())).willReturn(List.of());
 
         HttpResponse<String> call = call("recentBills", "{\"count\":1}", TestTokens.of("selfservice-app", "bills:read"));
@@ -111,6 +112,36 @@ class WhoMayCallTest {
     }
 
     @Test
+    void aCallWithoutTheToolsScopeIsForbiddenAndToldWhichScopeIsMissing() throws Exception {
+        HttpResponse<String> call = call("bill", "{\"billId\":90311}", TestTokens.of("selfservice-app", "bills:read"));
+
+        assertThat(call.statusCode()).isEqualTo(403);
+        assertThat(call.headers().firstValue("WWW-Authenticate").orElse("")).contains("error=\"insufficient_scope\"",
+                "scope=\"bills:detail\"", "resource_metadata=");
+        verifyNoInteractions(this.billing);
+    }
+
+    @Test
+    void theNameInTheHeaderCannotBeUsedToGetPastTheScope() throws Exception {
+        // The header names a tool that the token may call. The body names one that it may not.
+        HttpResponse<String> call = post("tools/call", "recentBills", TestTokens.of("selfservice-app", "bills:read"),
+                "{\"name\":\"bill\",\"arguments\":{\"billId\":90311}," + META + "}");
+
+        assertThat(call.statusCode()).isEqualTo(400);
+        assertThat(call.body()).contains("\"error\"", "Mcp-Name");
+        verifyNoInteractions(this.billing);
+    }
+
+    @Test
+    void aCallThatNamesNoToolInAHeaderIsForbiddenWhateverItsBodySays() throws Exception {
+        HttpResponse<String> call = post("tools/call", null, TestTokens.of("selfservice-app", "bills:read"),
+                "{\"name\":\"bill\",\"arguments\":{\"billId\":90311}," + META + "}");
+
+        assertThat(call.statusCode()).isEqualTo(403);
+        verifyNoInteractions(this.billing);
+    }
+
+    @Test
     void aCallThatNamesNoMethodInAHeaderIsNotRun() throws Exception {
         // The filter looks for calls by the header. A request without that header must not be a way round it.
         HttpResponse<String> call = this.http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/mcp"))
@@ -127,7 +158,51 @@ class WhoMayCallTest {
     }
 
     @Test
-    void theListNeedsAToken() throws Exception {
+    void aHeaderSentTwiceOrInOtherLettersIsNoWayRoundTheScope() throws Exception {
+        // The token may call recentBills. The body calls bill. Each row is another way of writing the two headers.
+        String[][] lies = { { "tools/list", "tools/call", "bill", null }, { "tools/call", "tools/list", "bill", null },
+                { "Tools/Call", null, "bill", null }, { "tools/call", null, "recentBills", "bill" },
+                { "tools/call", null, "bill", "recentBills" }, { "tools/call", null, "RecentBills", null } };
+        for (String[] lie : lies) {
+            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/mcp"))
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json, text/event-stream")
+                .header("MCP-Protocol-Version", "2026-07-28")
+                .header("Authorization", "Bearer " + TestTokens.of("selfservice-app", "bills:read"))
+                .header("Mcp-Method", lie[0])
+                .header("Mcp-Name", lie[2])
+                .POST(HttpRequest.BodyPublishers.ofString("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":"
+                        + "{\"name\":\"bill\",\"arguments\":{\"billId\":90311}," + META + "}}"));
+            if (lie[1] != null) {
+                request.header("Mcp-Method", lie[1]);
+            }
+            if (lie[3] != null) {
+                request.header("Mcp-Name", lie[3]);
+            }
+
+            int status = this.http.send(request.build(), HttpResponse.BodyHandlers.ofString()).statusCode();
+
+            // Refused by our filter (403) or by the server behind it (400). Never run.
+            assertThat(status).as(String.join(" ", java.util.Arrays.toString(lie))).isIn(400, 403);
+        }
+        verifyNoInteractions(this.billing);
+    }
+
+    @Test
+    void aCallThatSaysInItsHeaderThatItIsAListIsNotRun() throws Exception {
+        // The filter lets a list pass without a scope. So a call must not be able to travel as one.
+        HttpResponse<String> call = post("tools/list", null, TestTokens.of("selfservice-app", "bills:read"),
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"bill\",\"arguments\":{\"billId\":90311},"
+                        + META + "}}",
+                true);
+
+        assertThat(call.statusCode()).isEqualTo(400);
+        assertThat(call.body()).contains("\"error\"");
+        verifyNoInteractions(this.billing);
+    }
+
+    @Test
+    void theListNeedsATokenAndNoScope() throws Exception {
         HttpResponse<String> list = post("tools/list", null, TestTokens.of("selfservice-app"), "{" + META + "}");
 
         assertThat(list.statusCode()).isEqualTo(200);

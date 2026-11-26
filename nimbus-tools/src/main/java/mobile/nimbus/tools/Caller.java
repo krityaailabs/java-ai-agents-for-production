@@ -1,6 +1,8 @@
 package mobile.nimbus.tools;
 
 import org.springframework.ai.mcp.annotation.McpMeta;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
  * Who a request is for. A tools server has no conversation and no signed-in customer, so the
@@ -13,6 +15,12 @@ final class Caller {
     static final String CUSTOMER = "mobile.nimbus/customerId";
 
     private Caller() {
+    }
+
+    /** Which host is calling: the name in its token. Over stdio there is no token, and the host is the parent process. */
+    static String host() {
+        Authentication token = SecurityContextHolder.getContext().getAuthentication();
+        return token == null ? "the parent process" : token.getName();
     }
 
     static int customer(McpMeta meta) {

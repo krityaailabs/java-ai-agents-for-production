@@ -119,11 +119,14 @@ class ToolsServerTest {
     }
 
     @Test
-    void anUnknownToolIsAProtocolError() throws Exception {
+    void aToolThatHasNoScopeCanBeCalledByNobodyAndThatIncludesAToolThatDoesNotExist() throws Exception {
         HttpResponse<String> answer = post("tools/call", "payBill", "{\"name\":\"payBill\",\"arguments\":{}," + FOR_1042 + "}");
 
-        assertThat(answer.statusCode()).isEqualTo(400);
-        assertThat(answer.body()).contains("\"error\":{\"code\":-32602", "Unknown tool: payBill");
+        // Before the server had tokens this was a protocol error, "Unknown tool". Now the caller cannot tell
+        // a tool that is missing from one that is forbidden, and that is intended.
+        assertThat(answer.statusCode()).isEqualTo(403);
+        assertThat(answer.headers().firstValue("WWW-Authenticate").orElse("")).contains("insufficient_scope");
+        assertThat(answer.body()).isEmpty();
     }
 
     @Test
