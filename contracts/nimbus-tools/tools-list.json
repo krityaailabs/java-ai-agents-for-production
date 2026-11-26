@@ -1,0 +1,172 @@
+[ {
+  "name" : "amountDue",
+  "title" : "Amount due",
+  "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : { },
+    "required" : [ ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "amountDue" : {
+        "type" : "number"
+      },
+      "billId" : {
+        "type" : "integer",
+        "format" : "int32"
+      },
+      "dueDate" : {
+        "type" : "string"
+      },
+      "period" : {
+        "type" : "string"
+      },
+      "status" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "amountDue", "billId", "dueDate", "period", "status" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
+  "name" : "bill",
+  "title" : "One bill",
+  "description" : "Get one bill of the customer with every charge line, by its bill id. Use this only when a bill id is named.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "billId" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The bill id, a five-digit number such as 90311"
+      }
+    },
+    "required" : [ "billId" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "amountDue" : {
+        "type" : "number"
+      },
+      "billId" : {
+        "type" : "integer",
+        "format" : "int32"
+      },
+      "dueDate" : {
+        "type" : "string"
+      },
+      "lines" : {
+        "type" : "array",
+        "items" : {
+          "type" : "object",
+          "properties" : {
+            "amount" : {
+              "type" : "number"
+            },
+            "code" : {
+              "type" : "string"
+            },
+            "description" : {
+              "type" : "string"
+            }
+          },
+          "required" : [ "amount", "code", "description" ]
+        }
+      },
+      "period" : {
+        "type" : "string"
+      },
+      "status" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "amountDue", "billId", "dueDate", "lines", "period", "status" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
+  "name" : "recentBills",
+  "title" : "Recent bills",
+  "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "count" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+      }
+    },
+    "required" : [ "count" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "array",
+    "items" : {
+      "type" : "object",
+      "properties" : {
+        "amountDue" : {
+          "type" : "number"
+        },
+        "billId" : {
+          "type" : "integer",
+          "format" : "int32"
+        },
+        "dueDate" : {
+          "type" : "string"
+        },
+        "lines" : {
+          "type" : "array",
+          "items" : {
+            "type" : "object",
+            "properties" : {
+              "amount" : {
+                "type" : "number"
+              },
+              "code" : {
+                "type" : "string"
+              },
+              "description" : {
+                "type" : "string"
+              }
+            },
+            "required" : [ "amount", "code", "description" ]
+          }
+        },
+        "period" : {
+          "type" : "string"
+        },
+        "status" : {
+          "type" : "string"
+        }
+      },
+      "required" : [ "amountDue", "billId", "dueDate", "lines", "period", "status" ]
+    }
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+} ]
