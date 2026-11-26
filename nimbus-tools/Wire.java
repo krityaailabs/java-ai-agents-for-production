@@ -1,0 +1,169 @@
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * One MCP request, sent by hand, with everything that crosses the wire printed. No library:
+ * the JDK's HTTP client and strings. Run it from the repository folder.
+ *
+ *   java nimbus-tools/Wire.java tools/list
+ *   java nimbus-tools/Wire.java tools/call recentBills customerId=1042 count=1
+ *   java nimbus-tools/Wire.java forget        forgets the session it keeps in .mcp-session
+ *
+ * Two environment variables: MCP_URL is the server (default http://localhost:8085/mcp), and
+ * MCP_VERSION is the revision of the protocol to speak (default 2025-11-25).
+ */
+public class Wire {
+
+    static final String URL = System.getenv().getOrDefault("MCP_URL", "http://localhost:8085/mcp");
+
+    static final String VERSION = System.getenv().getOrDefault("MCP_VERSION", "2025-11-25");
+
+    static final Path SESSION = Path.of(".mcp-session");
+
+    static final String WHO = "{\"name\":\"wire\",\"version\":\"0.1.0\"}";
+
+    static final HttpClient HTTP = HttpClient.newHttpClient();
+
+    public static void main(String[] args) throws Exception {
+        if (args.length == 0) {
+            System.out.println("usage: java nimbus-tools/Wire.java <method> [<name> [key=value ...]]");
+            return;
+        }
+        if (args[0].equals("forget")) {
+            System.out.println(Files.deleteIfExists(SESSION) ? "Session forgotten." : "There was no session.");
+            return;
+        }
+        String method = args[0];
+        String name = args.length > 1 ? args[1] : null;
+        String session = Files.exists(SESSION) ? Files.readString(SESSION).trim() : handshake();
+        List<String> params = new ArrayList<>();
+        if (name != null) {
+            params.add("\"name\":\"" + name + "\"");
+            params.add("\"arguments\":{" + arguments(args) + "}");
+        }
+        String body = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"" + method + "\""
+                + (params.isEmpty() ? "" : ",\"params\":{" + String.join(",", params) + "}") + "}";
+        send(method, name, session, body, true);
+    }
+
+    /** The two messages that open a session. Returns the id the server gave it, or null if it gave none. */
+    static String handshake() throws Exception {
+        HttpResponse<String> hello = send("initialize", null, null,
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"" + VERSION
+                        + "\",\"capabilities\":{},\"clientInfo\":" + WHO + "}}",
+                false);
+        String session = hello.headers().firstValue("Mcp-Session-Id").orElse(null);
+        if (hello.statusCode() != 200) {
+            System.out.println("The handshake failed with HTTP " + hello.statusCode() + ":");
+            System.out.println(pretty(json(hello)));
+            System.exit(1);
+        }
+        send("notifications/initialized", null, session,
+                "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", false);
+        if (session == null) {
+            System.out.println("(handshake done; this server gave no session id)");
+            return null;
+        }
+        Files.writeString(SESSION, session);
+        System.out.println("(handshake done, session " + session + " kept in " + SESSION + ")");
+        return session;
+    }
+
+    static HttpResponse<String> send(String method, String name, String session, String body, boolean print)
+            throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(URL))
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json, text/event-stream")
+            .POST(HttpRequest.BodyPublishers.ofString(body));
+        List<String> shown = new ArrayList<>();
+        if (!method.equals("initialize")) {
+            request.header("MCP-Protocol-Version", VERSION);
+            shown.add("MCP-Protocol-Version: " + VERSION);
+        }
+        if (session != null) {
+            request.header("Mcp-Session-Id", session);
+            shown.add("Mcp-Session-Id: " + session);
+        }
+        HttpResponse<String> response = HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        if (print) {
+            System.out.println("> POST " + URI.create(URL).getPath());
+            shown.forEach(header -> System.out.println("> " + header));
+            System.out.println("> " + body);
+            System.out.println("< HTTP " + response.statusCode() + "  "
+                    + response.headers().firstValue("Content-Type").orElse("no body"));
+            String answer = pretty(json(response));
+            System.out.println(answer.length() <= 3000 ? answer
+                    : answer.substring(0, 700) + "\n... and " + (answer.length() - 700) + " more characters");
+        }
+        return response;
+    }
+
+    /** The JSON of an answer. A server may send it as it is, or as an event of an event stream. This assumes one event. */
+    static String json(HttpResponse<String> response) {
+        if (!response.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream")) {
+            return response.body();
+        }
+        return response.body().lines().filter(line -> line.startsWith("data:")).map(line -> line.substring(5).trim())
+            .reduce("", (all, line) -> all + line);
+    }
+
+    /** key=value pairs as the members of a JSON object. A value that is a whole number is sent as a number. */
+    static String arguments(String[] args) {
+        List<String> members = new ArrayList<>();
+        for (int i = 2; i < args.length; i++) {
+            String key = args[i].substring(0, args[i].indexOf('='));
+            String value = args[i].substring(args[i].indexOf('=') + 1);
+            members.add("\"" + key + "\":" + (value.matches("-?\\d+") ? value : "\"" + value + "\""));
+        }
+        return String.join(",", members);
+    }
+
+    /** Indents JSON so that a person can read it. It changes white space only. */
+    static String pretty(String json) {
+        StringBuilder out = new StringBuilder();
+        int depth = 0;
+        boolean inString = false;
+        for (int i = 0; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (inString) {
+                out.append(c);
+                if (c == '\\') {
+                    out.append(json.charAt(++i));
+                }
+                else if (c == '"') {
+                    inString = false;
+                }
+            }
+            else if (c == '"') {
+                inString = true;
+                out.append(c);
+            }
+            else if ((c == '{' || c == '[') && i + 1 < json.length() && json.charAt(i + 1) == (c == '{' ? '}' : ']')) {
+                out.append(c).append(json.charAt(++i));
+            }
+            else if (c == '{' || c == '[') {
+                out.append(c).append('\n').append("  ".repeat(++depth));
+            }
+            else if (c == '}' || c == ']') {
+                out.append('\n').append("  ".repeat(--depth)).append(c);
+            }
+            else if (c == ',') {
+                out.append(c).append('\n').append("  ".repeat(depth));
+            }
+            else if (c == ':') {
+                out.append(": ");
+            }
+            else if (!Character.isWhitespace(c)) {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
+}
