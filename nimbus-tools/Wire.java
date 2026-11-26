@@ -14,11 +14,13 @@ import java.util.List;
  *   java nimbus-tools/Wire.java tools/list
  *   java nimbus-tools/Wire.java tools/call recentBills customerId=1042 count=1
  *   java nimbus-tools/Wire.java forget        forgets the session it keeps in .mcp-session
+ *   java nimbus-tools/Wire.java claims        prints what the token in MCP_TOKEN says, and sends nothing
  *
  * Environment variables: MCP_URL is the server (default http://localhost:8085/mcp), and
  * MCP_VERSION is the revision of the protocol to speak (default 2026-07-28). With MCP_COMMAND
  * set, no URL is used: the command is started as a child process and spoken to over its
- * standard input and output.
+ * standard input and output. MCP_CUSTOMER is the customer a request is for, and MCP_TOKEN is the
+ * token that says which host is calling: MCP_TOKEN=$(nimbus-tools/token.sh selfservice-app bills:read)
  */
 public class Wire {
 
@@ -35,6 +37,9 @@ public class Wire {
     /** Whose data a request is for. A host knows it from its own request; here it is typed. */
     static final String CUSTOMER = System.getenv("MCP_CUSTOMER");
 
+    /** The token that says which host is calling, if the server asks for one. See token.sh. */
+    static final String TOKEN = System.getenv("MCP_TOKEN");
+
     static final Path SESSION = Path.of(".mcp-session");
 
     static final String WHO = "{\"name\":\"wire\",\"version\":\"0.1.0\"}";
@@ -48,6 +53,13 @@ public class Wire {
         }
         if (args[0].equals("forget")) {
             System.out.println(Files.deleteIfExists(SESSION) ? "Session forgotten." : "There was no session.");
+            return;
+        }
+        if (args[0].equals("claims")) {
+            // A token is three parts with dots between them. The middle part is JSON, in Base64: anybody can read it.
+            String[] parts = TOKEN == null ? new String[0] : TOKEN.split("\\.");
+            System.out.println(parts.length != 3 ? "MCP_TOKEN holds no token."
+                    : pretty(new String(java.util.Base64.getUrlDecoder().decode(parts[1]))));
             return;
         }
         String method = args[0];
@@ -141,6 +153,11 @@ public class Wire {
             request.header("Mcp-Session-Id", session);
             shown.add("Mcp-Session-Id: " + session);
         }
+        if (TOKEN != null && !TOKEN.isBlank()) {
+            request.header("Authorization", "Bearer " + TOKEN);
+            // A token is a password for as long as it lives. It is sent, and it is not printed.
+            shown.add("Authorization: Bearer (a token of " + TOKEN.length() + " characters)");
+        }
         if (!HANDSHAKE) {
             // The method and the tool's name again, as headers, for whatever sits in front of the server.
             request.header("Mcp-Method", method);
@@ -157,6 +174,9 @@ public class Wire {
             System.out.println("> " + body);
             System.out.println("< HTTP " + response.statusCode() + "  "
                     + response.headers().firstValue("Content-Type").orElse("no body"));
+            // What a server says to a caller that it turns away: where to get a token, or what the token lacks.
+            response.headers().firstValue("WWW-Authenticate")
+                .ifPresent(challenge -> System.out.println("< WWW-Authenticate: " + challenge));
             String answer = pretty(json(response));
             // An answer is printed whole, unless it is somebody's stack trace.
             System.out.println(!answer.contains("\"stackTrace\"") ? answer

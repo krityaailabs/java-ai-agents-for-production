@@ -18,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.ResourceAccessException;
 
@@ -44,6 +46,11 @@ class ToolsServerTest {
     Billing billing;
 
     private final HttpClient http = HttpClient.newHttpClient();
+
+    @DynamicPropertySource
+    static void theServerTrustsTheKeyOfTheTests(DynamicPropertyRegistry registry) {
+        TestTokens.trustedBy(registry);
+    }
 
     @Test
     void everyToolSaysThatItOnlyReads() throws Exception {
@@ -125,6 +132,8 @@ class ToolsServerTest {
         HttpRequest hello = HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/mcp"))
             .header("Content-Type", "application/json")
             .header("Accept", "application/json, text/event-stream")
+            // Without a token the answer would be 401, whatever the client speaks: the token is checked first.
+            .header("Authorization", "Bearer " + TestTokens.of("an-old-host", "bills:read"))
             .POST(HttpRequest.BodyPublishers.ofString("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{"
                     + "\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"old\",\"version\":\"1\"}}}"))
             .build();
@@ -146,6 +155,8 @@ class ToolsServerTest {
             .header("Accept", "application/json, text/event-stream")
             .header("MCP-Protocol-Version", "2026-07-28")
             .header("Mcp-Method", method)
+            // A host that may call every tool. Who may call what is the subject of WhoMayCallTest.
+            .header("Authorization", "Bearer " + TestTokens.of("a-test-host", "bills:read", "bills:detail"))
             .POST(HttpRequest.BodyPublishers
                 .ofString("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"" + method + "\",\"params\":" + params + "}"));
         if (name != null) {

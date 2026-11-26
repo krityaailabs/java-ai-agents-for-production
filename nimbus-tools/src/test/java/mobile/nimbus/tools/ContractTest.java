@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.ResourceAccessException;
 import tools.jackson.core.type.TypeReference;
@@ -54,6 +56,11 @@ class ContractTest {
     Billing billing;
 
     private final HttpClient http = HttpClient.newHttpClient();
+
+    @DynamicPropertySource
+    static void theServerTrustsTheKeyOfTheTests(DynamicPropertyRegistry registry) {
+        TestTokens.trustedBy(registry);
+    }
 
     /** The customer for whom, in the examples, billing does not answer. */
     static final int BILLING_DOWN_FOR = 5000;
@@ -148,6 +155,8 @@ class ContractTest {
             .header("Accept", "application/json, text/event-stream")
             .header("MCP-Protocol-Version", "2026-07-28")
             .header("Mcp-Method", method)
+            // A host that may call every tool. Who may call what is the subject of WhoMayCallTest.
+            .header("Authorization", "Bearer " + TestTokens.of("a-test-host", "bills:read", "bills:detail"))
             .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
         if (params.has("name")) {
             request.header("Mcp-Name", params.get("name").asString());
