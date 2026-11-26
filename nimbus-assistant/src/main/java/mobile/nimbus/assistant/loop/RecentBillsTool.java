@@ -2,11 +2,13 @@ package mobile.nimbus.assistant.loop;
 
 import mobile.nimbus.assistant.BillingClient;
 import mobile.nimbus.assistant.assist.ToolRefusal;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
-/** The customer's most recent bills. It reads, and changes nothing. */
+/** The customer's most recent bills. It reads, and changes nothing. This is the copy the assistant keeps itself. */
 @Component
+@ConditionalOnProperty(name = "nimbus.loop.tools", havingValue = "local", matchIfMissing = true)
 public class RecentBillsTool implements Tool {
 
     static final int MAX_BILLS = 3;

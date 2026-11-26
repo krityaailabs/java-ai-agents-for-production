@@ -24,4 +24,12 @@ public interface Tool {
      * @return what the model is told: the result, as text
      */
     String call(JsonNode arguments, int customerId);
+
+    /**
+     * False when the tool cannot be offered at the moment, for example because the server it
+     * lives on cannot say what it is. The loop then leaves it out of the model call.
+     */
+    default boolean available() {
+        return true;
+    }
 }

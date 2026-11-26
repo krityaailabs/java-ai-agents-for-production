@@ -210,12 +210,14 @@ public class AgentLoop {
         if (!first.isPositive()) {
             return new Reply(0, List.of(), new ModelWire.Usage(0, 0), "no time left for a model call");
         }
-        Reply reply = this.model.call(SYSTEM, conversation, this.tools, first);
+        // A tool that cannot be described cannot be offered. The model is told about the others.
+        List<Tool> offered = this.tools.stream().filter(Tool::available).toList();
+        Reply reply = this.model.call(SYSTEM, conversation, offered, first);
         // The second try gets only the time that is still left, and none if there is none.
         Duration second = left(started);
         if (reply.failed() && mayPass(reply.status()) && second.isPositive()) {
             log.warn("LOOP model call failed ({}: {}), trying once more", reply.status(), reply.error());
-            reply = this.model.call(SYSTEM, conversation, this.tools, second);
+            reply = this.model.call(SYSTEM, conversation, offered, second);
         }
         return reply;
     }
