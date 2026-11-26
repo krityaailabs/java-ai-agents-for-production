@@ -79,6 +79,18 @@ class WhoMayCallTest {
     }
 
     @Test
+    void aTokenThatWasIssuedForAnotherServerIsRefused() throws Exception {
+        String forBilling = TestTokens.token("selfservice-app", "http://localhost:8082", Instant.now().plusSeconds(300),
+                "bills:read");
+
+        HttpResponse<String> call = call("recentBills", "{\"count\":1}", forBilling);
+
+        assertThat(call.statusCode()).isEqualTo(401);
+        assertThat(call.headers().firstValue("WWW-Authenticate").orElse("")).contains("error=\"invalid_token\"", "aud");
+        verifyNoInteractions(this.billing);
+    }
+
+    @Test
     void aTokenThatHasExpiredIsRefused() throws Exception {
         String old = TestTokens.token("selfservice-app", TestTokens.THIS_SERVER, Instant.now().minusSeconds(120),
                 "bills:read");

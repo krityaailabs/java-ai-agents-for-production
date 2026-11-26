@@ -3,6 +3,7 @@ package mobile.nimbus.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -20,6 +21,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class TokensTest {
+
+    static final String TOOLS_SERVER = "http://localhost:8085/mcp";
 
     @LocalServerPort
     int port;
@@ -49,6 +52,31 @@ class TokensTest {
 
         assertThat(answer.statusCode()).isEqualTo(400);
         assertThat(answer.body()).contains("invalid_scope");
+    }
+
+    @Test
+    void aTokenSaysForWhichServerItIsWhenTheHostNamesOne() throws Exception {
+        HttpResponse<String> answer = ask("selfservice-app", "selfservice-local",
+                "scope=bills%3Aread&resource=" + URLEncoder.encode(TOOLS_SERVER, StandardCharsets.UTF_8));
+
+        assertThat(claims(answer)).contains("\"aud\":\"" + TOOLS_SERVER + "\"");
+    }
+
+    @Test
+    void aTokenForNoServerInParticularIsATokenThatNoServerOfOursAccepts() throws Exception {
+        HttpResponse<String> answer = ask("selfservice-app", "selfservice-local", "scope=bills%3Aread");
+
+        // The audience is the host's own name. No tools server has that name.
+        assertThat(claims(answer)).contains("\"aud\":\"selfservice-app\"");
+    }
+
+    @Test
+    void aHostCannotGetATokenForAServerThatIsNotOnItsList() throws Exception {
+        HttpResponse<String> answer = ask("selfservice-app", "selfservice-local",
+                "scope=bills%3Aread&resource=" + URLEncoder.encode("http://localhost:8082", StandardCharsets.UTF_8));
+
+        assertThat(answer.statusCode()).isEqualTo(400);
+        assertThat(answer.body()).contains("invalid_target").doesNotContain("access_token");
     }
 
     private HttpResponse<String> ask(String client, String secret, String form) throws Exception {
