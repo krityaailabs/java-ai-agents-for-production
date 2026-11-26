@@ -33,6 +33,9 @@ class RemoteToolTest {
     static final String REFUSED = """
             {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"count must be between 1 and 3, but was 9"}],"isError":true,"resultType":"complete"}}""";
 
+    static final String COULD_NOT = """
+            {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"This information cannot be fetched at the moment. Do not guess it.\\r\\n"}],"isError":true,"resultType":"complete"}}""";
+
     static final String UNKNOWN = """
             {"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Unknown tool: recentBills"}}""";
 
@@ -103,6 +106,15 @@ class RemoteToolTest {
         assertThatThrownBy(() -> this.tool.call(ModelWire.JSON.readTree("{\"count\":9}"), 1042))
             .isInstanceOf(ToolRefusal.class)
             .hasMessage("count must be between 1 and 3, but was 9");
+    }
+
+    @Test
+    void whenTheServerCouldNotFetchItIsAFailureAndNotARefusal() {
+        this.callAnswer = COULD_NOT;
+
+        assertThatThrownBy(() -> this.tool.call(ModelWire.JSON.readTree("{\"count\":1}"), 1042))
+            .isInstanceOf(IllegalStateException.class)
+            .isNotInstanceOf(ToolRefusal.class);
     }
 
     @Test

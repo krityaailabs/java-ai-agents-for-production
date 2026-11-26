@@ -17,6 +17,13 @@ public class RemoteTool implements Tool {
 
     private static final Logger log = LoggerFactory.getLogger(RemoteTool.class);
 
+    /**
+     * The sentence with which the tools server says that it could not get the data. The protocol
+     * has one flag for every tool error, so "no" and "cannot" are told apart by this sentence. It
+     * is in the server's contract, and a test of ours fails if the server changes it.
+     */
+    static final String COULD_NOT_FETCH = "This information cannot be fetched at the moment. Do not guess it.";
+
     private final McpWire wire;
 
     private final String name;
@@ -69,8 +76,13 @@ public class RemoteTool implements Tool {
         StringBuilder text = new StringBuilder();
         result.path("content").forEach(part -> text.append(part.path("text").asString("")));
         if (result.path("isError").asBoolean(false)) {
+            String said = text.toString().strip();
+            if (said.equals(COULD_NOT_FETCH)) {
+                // Not a no: the server could not get the data. Our loop has its own words for that.
+                throw new IllegalStateException("The tools server could not fetch what " + this.name + " asked for");
+            }
             // The tool ran and said no. Its sentence is written for a model to read.
-            throw new ToolRefusal(text.toString().strip());
+            throw new ToolRefusal(said);
         }
         return text.toString();
     }
