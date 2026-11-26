@@ -11,9 +11,16 @@ fictional telecom operator. All data is synthetic.
 | `nimbus-billing` | 8082 | Bills and payments. Publishes `bill.paid` to RabbitMQ. Inherited. |
 | `nimbus-provisioning-sim` | 8083 | A slow SOAP service that sometimes fails. Inherited. |
 | `nimbus-assistant` | 8080 | The part the course builds. Talks to a language model. |
+| `nimbus-tools` | 8085 | The tools that more than one assistant uses, offered over MCP. Built from section 11. |
 
 Postgres (5432) and RabbitMQ (5672, console on 15672) come from `docker-compose.yml`.
 Pinned versions are in `VERSIONS.md`.
+
+The tools server is started the same way, in a terminal of its own, when a section needs it:
+
+```
+./mvnw -q -pl nimbus-tools spring-boot:run
+```
 
 ## Run it
 
