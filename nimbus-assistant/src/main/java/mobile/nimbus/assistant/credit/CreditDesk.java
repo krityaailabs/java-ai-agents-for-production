@@ -57,7 +57,8 @@ public class CreditDesk {
                 || one.status().equals(Credits.REJECTED);
         if (closed && one.answer() == null) {
             // Whoever gets here first writes the answer down. Anybody else's answer is thrown away.
-            this.credits.answered(reference, answerFor(one), Instant.now());
+            Answer answer = answerFor(one);
+            this.credits.answered(reference, answer.text(), answer.byTheModel(), Instant.now());
             one = this.credits.find(reference).orElseThrow();
         }
         return one;
@@ -75,6 +76,8 @@ public class CreditDesk {
         }
         catch (RuntimeException unknown) {
             log.warn("CREDIT {} is approved and not known to be written: {}", one.reference(), unknown.toString());
+            // The kind of failure goes into the trail. Its message stays in the log: it may name machines of ours.
+            this.credits.notConfirmed(one.reference(), unknown.getClass().getSimpleName(), Instant.now());
             throw new NotYetApplied("Billing did not confirm the credit " + one.reference(), unknown);
         }
         this.credits.settled(one.reference(), Credits.APPLIED, null, Instant.now());
@@ -87,24 +90,30 @@ public class CreditDesk {
      * checked like any answer. If no answer comes of it that may be shown, the customer gets the
      * sentence of ours for this outcome. A credit that was written is never answered with "I could not finish".
      */
-    private String answerFor(Credit one) {
+    private Answer answerFor(Credit one) {
         String run = this.credits.runOf(one.reference()).orElse("");
         // A credit that a person approved and the server then refused is told in our words only. The check on an
         // answer knows amounts, not meaning, and this is the outcome that a model is most likely to put too kindly.
         if (run.isEmpty() || one.status().equals(Credits.REFUSED)) {
-            return Credits.sentence(one);
+            return new Answer(Credits.sentence(one), false);
         }
         try {
             Run after = this.agent.resume(run, told(one), event -> log.debug("EVENT {}", event));
             if (after.stop() == StopReason.ANSWERED) {
-                return after.answer();
+                return new Answer(after.answer(), true);
             }
             log.warn("CREDIT {} was decided and the run ended as {}. The customer gets our own sentence.", one.reference(), after.stop());
         }
         catch (RuntimeException broken) {
             log.error("CREDIT {} was decided and its run could not go on. The customer gets our own sentence.", one.reference(), broken);
         }
-        return Credits.sentence(one);
+        return new Answer(Credits.sentence(one), false);
+    }
+
+    /**
+     * @param byTheModel false when the text is a sentence of ours, because the model's answer could not be shown
+     */
+    private record Answer(String text, boolean byTheModel) {
     }
 
     /**

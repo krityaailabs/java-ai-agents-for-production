@@ -46,11 +46,15 @@ public class CreditController {
 
     private final Credits credits;
 
+    private final CreditAudit audit;
+
     private final CreditDesk desk;
 
     private final Optional<ReplayServer> replay;
 
-    public CreditController(CreditAgent agent, Credits credits, CreditDesk desk, Optional<ReplayServer> replay) {
+    public CreditController(CreditAgent agent, Credits credits, CreditAudit audit, CreditDesk desk,
+            Optional<ReplayServer> replay) {
+        this.audit = audit;
         this.agent = agent;
         this.desk = desk;
         this.credits = credits;
@@ -58,9 +62,13 @@ public class CreditController {
     }
 
     @PostMapping("/credits")
-    public Answer ask(@RequestBody Request request) {
+    public ResponseEntity<Answer> ask(@RequestBody Request request) {
+        if (request.request() == null || request.request().isBlank() || request.request().length() > 2000) {
+            // What the customer wrote is kept, shown to an adviser and sent to the provider. It has an upper limit.
+            return ResponseEntity.unprocessableEntity().build();
+        }
         Handled handled = handle(request);
-        return new Answer(handled.reference(), handled.reference() == null ? ANSWERED : Credits.WAITING, handled.run().answer());
+        return ResponseEntity.ok(new Answer(handled.reference(), handled.reference() == null ? ANSWERED : Credits.WAITING, handled.run().answer()));
     }
 
     /** What has become of a request that waits. Asked by the app, with the reference the customer was given. */
@@ -78,6 +86,23 @@ public class CreditController {
     @GetMapping("/internal/credits")
     public List<Credits.Credit> waiting() {
         return this.credits.waiting();
+    }
+
+    /**
+     * Everything about one proposal: the row, and its audit trail.
+     *
+     * @param chain "intact" when every entry of the trail fits the one before it; otherwise where it stops fitting
+     */
+    public record Story(Credits.Credit credit, List<CreditAudit.Entry> trail, String chain) {
+    }
+
+    /** The story of one proposal, for whoever has to answer for it later. Not for the app. */
+    @GetMapping("/internal/credits/{reference}")
+    public ResponseEntity<Story> story(@PathVariable String reference) {
+        return this.credits.find(reference)
+            .map(one -> ResponseEntity.ok(new Story(one, this.audit.of(reference),
+                    this.audit.firstBroken(reference).map(entry -> "broken at entry " + entry).orElse("intact"))))
+            .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /**

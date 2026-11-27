@@ -101,6 +101,8 @@ class ContractTest {
             return charges;
         });
         given(this.billing.written(anyInt(), org.mockito.ArgumentMatchers.anyString())).willReturn(Optional.empty());
+        // In the examples, billing does not answer for bill 99001, as it does not for customer 5000.
+        given(this.billing.charges(99001)).willThrow(new ResourceAccessException("I/O error on GET request for \"http://billing.internal:8082/bills/99001\""));
     }
 
     @Test

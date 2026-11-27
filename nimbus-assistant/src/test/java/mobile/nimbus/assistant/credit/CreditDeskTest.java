@@ -23,6 +23,7 @@ import mobile.nimbus.assistant.credit.Credits.Credit;
 import mobile.nimbus.assistant.loop.ContractStandIn;
 import mobile.nimbus.assistant.loop.McpWire;
 import org.junit.jupiter.api.AfterEach;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
@@ -36,7 +37,9 @@ class CreditDeskTest {
 
     final Played played = new Played();
 
-    final Credits credits = new Credits(TestDatabase.client(), Duration.ofHours(72));
+    final DriverManagerDataSource database = TestDatabase.fresh();
+
+    final Credits credits = TestDatabase.credits(this.database);
 
     /** Every credit that reached the writer. */
     final List<Credit> written = new CopyOnWriteArrayList<>();
@@ -211,6 +214,10 @@ class CreditDeskTest {
 
         // Asked twice, under one reference. One credit.
         assertThat(this.asked).hasValue(2);
+        // The trail has the attempt that was not confirmed, and then the credit.
+        assertThat(new CreditAudit(org.springframework.jdbc.core.simple.JdbcClient.create(this.database)).of(reference))
+            .extracting(CreditAudit.Entry::event)
+            .containsExactly("PROPOSED", "DECIDED", "NOT_CONFIRMED", "APPLIED", "ANSWERED");
         assertThat(this.billing).hasSize(1);
         assertThat(after.status()).isEqualTo(Credits.APPLIED);
         assertThat(after.answer()).isEqualTo("Your credit of ₹399.00 has been approved.");

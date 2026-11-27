@@ -37,6 +37,8 @@ class CreditsOnPostgresTest {
 
     static Credits credits;
 
+    static CreditAudit audit;
+
     @BeforeAll
     static void theTablesOfTheAssistant() {
         var source = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
@@ -44,7 +46,8 @@ class CreditsOnPostgresTest {
         schema.execute(source);
         // A second start of the service runs the same file again. Nothing in it may fail then.
         schema.execute(source);
-        credits = new Credits(JdbcClient.create(source), Duration.ofHours(72));
+        credits = TestDatabase.credits(source);
+        audit = new CreditAudit(JdbcClient.create(source));
     }
 
     @Test
@@ -69,6 +72,10 @@ class CreditsOnPostgresTest {
                 Credit one = credits.find(reference).orElseThrow();
                 assertThat(one.decidedBy()).isEqualTo(first ? "asha.k" : "ravi.m");
                 assertThat(one.status()).isEqualTo(first ? Credits.APPROVED : Credits.REJECTED);
+                // One decision in the row, and one in the trail: the same one.
+                assertThat(audit.of(reference)).extracting(CreditAudit.Entry::event).containsExactly("PROPOSED", "DECIDED");
+                assertThat(audit.of(reference).getLast().actor()).isEqualTo(one.decidedBy());
+                assertThat(audit.firstBroken(reference)).isEmpty();
             }
         }
     }
@@ -85,7 +92,7 @@ class CreditsOnPostgresTest {
                 for (String answer : List.of("the first answer", "the second answer")) {
                     both.add(callers.submit(() -> {
                         together.await();
-                        return credits.answered(reference, answer, Instant.now());
+                        return credits.answered(reference, answer, true, Instant.now());
                     }));
                 }
                 together.countDown();
@@ -120,9 +127,13 @@ class CreditsOnPostgresTest {
                 });
                 together.countDown();
 
-                String status = decided.get() ? Credits.APPROVED : Credits.EXPIRED;
-                expired.get();
-                assertThat(credits.find(reference).orElseThrow().status()).as(reference).isEqualTo(status);
+                boolean wasDecided = decided.get();
+                int wasExpired = expired.get();
+                assertThat(wasDecided ? 0 : 1).as(reference).isEqualTo(wasExpired);
+                assertThat(credits.find(reference).orElseThrow().status()).isEqualTo(wasDecided ? Credits.APPROVED : Credits.EXPIRED);
+                // One of the two is in the trail, after the proposal, and the trail fits.
+                assertThat(audit.of(reference)).extracting(CreditAudit.Entry::event).containsExactly("PROPOSED", wasDecided ? "DECIDED" : "EXPIRED");
+                assertThat(audit.firstBroken(reference)).isEmpty();
             }
         }
     }

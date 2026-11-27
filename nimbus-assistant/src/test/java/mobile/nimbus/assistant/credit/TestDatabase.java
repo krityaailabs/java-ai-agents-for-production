@@ -1,9 +1,11 @@
 package mobile.nimbus.assistant.credit;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
@@ -25,6 +27,16 @@ final class TestDatabase {
 
     static JdbcClient client() {
         return JdbcClient.create(fresh());
+    }
+
+    /** The proposals and their audit trail on a database of their own, as the service wires them. */
+    static Credits credits() {
+        return credits(fresh());
+    }
+
+    static Credits credits(DriverManagerDataSource source) {
+        JdbcClient jdbc = JdbcClient.create(source);
+        return new Credits(jdbc, new DataSourceTransactionManager(source), new CreditAudit(jdbc), Duration.ofHours(72));
     }
 
 }
