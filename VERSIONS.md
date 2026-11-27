@@ -83,6 +83,17 @@ Pinned on 2026-11-25.
 | With no `protocol` property | Spring AI 2.1.0 starts `SSE`, the oldest transport | Seen on a server started without the property; the reference lists `STREAMABLE` in one place and `SSE` in another |
 | Stability | The SDK's notes for 2.2.0 say its API for the 2026-07-28 revision "may still change in minor releases until 3.0" | MCP Java SDK release notes |
 
+## Orchestration (s14)
+
+Checked on 2026-11-27. Nothing was added to a POM in this section.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| An orchestration or graph engine in Spring AI | None in 2.1.0 | The reference documentation of 2.1.0. Its page "Building Effective Agents" shows chain, parallelisation, routing, orchestrator-workers and evaluator-optimiser as plain Java over `ChatClient` |
+| Spring AI's own tool loop | `ToolCallingAdvisor` and `DefaultToolCallingManager` | The tool calls of one reply run one after the other: a `for` loop in `DefaultToolCallingManager` (sources jar of `spring-ai-model` 2.1.0), and measured in lecture 14.10 |
+| Virtual threads | Java 21, `Executors.newVirtualThreadPerTaskExecutor()` | A virtual thread that waits inside `synchronized` keeps its carrier thread on Java 21: seen with `-Djdk.tracePinnedThreads=short` in lecture 14.6. `StructuredTaskScope` is a preview API in Java 21 and is not used |
+| Streaming to the app | `SseEmitter` of Spring MVC | Comes with Spring Boot 4.2.0. Run in lecture 14.8 |
+
 ## Security (s13)
 
 Pinned on 2026-11-27. Nothing here has a version of its own in this repository's POMs.

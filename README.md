@@ -25,6 +25,16 @@ The tools server is started the same way, in a terminal of its own, when a secti
 ./mvnw -q -pl nimbus-tools spring-boot:run
 ```
 
+Section 14 has a second tool for the self-service assistant, which is not offered by default.
+Its demonstrations start the assistant with both:
+
+```
+./mvnw -q -pl nimbus-assistant spring-boot:run -Dspring-boot.run.profiles=replay,twotools
+```
+
+`labs/s14/Slow.java` is a slow billing system for a laptop, and `labs/s14/NoSchema.java` is a
+tools server with a mistake in it. Each says at its top how it is started.
+
 From section 13 the tools server answers nobody without a token. Start the authorization server
 too, in a terminal of its own. The client ids and secrets in its properties are for a laptop.
 

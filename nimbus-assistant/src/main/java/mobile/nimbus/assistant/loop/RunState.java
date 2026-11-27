@@ -73,7 +73,8 @@ final class RunState {
 
     private final List<Step> steps = new ArrayList<>();
 
-    private final RunListener listener;
+    /** Whoever is watching. Replaced by nobody as soon as it throws. */
+    private RunListener listener;
 
     RunState(int customerId, String question, long started) {
         this(customerId, question, started, event -> {
@@ -108,7 +109,16 @@ final class RunState {
             case RunEvent.Stopped stopped -> {
             }
         }
-        this.listener.on(event);
+        try {
+            this.listener.on(event);
+        }
+        catch (RuntimeException deaf) {
+            // Watching a run is not a part of the run. A listener that fails is not told anything more.
+            log.warn("LOOP a listener failed at {} and is not told anything more: {}", event.getClass().getSimpleName(),
+                    deaf.toString());
+            this.listener = ignored -> {
+            };
+        }
     }
 
     private static String shortened(String text) {

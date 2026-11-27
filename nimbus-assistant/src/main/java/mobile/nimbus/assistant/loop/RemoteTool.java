@@ -130,6 +130,10 @@ public class RemoteTool implements Tool {
             if (found == null) {
                 throw new IllegalStateException("The tools server does not list a tool called " + this.name);
             }
+            if (!found.path("inputSchema").isObject()) {
+                // Found by a run that broke on it. A tool whose parameters cannot be read cannot be shown to a model.
+                throw new IllegalStateException("The tools server lists " + this.name + " without parameters");
+            }
             String seen = ToolPins.fingerprint(found);
             if (!seen.equals(this.pin)) {
                 // Not the words we evaluated. They may be better, or an instruction to our model. A person decides.
