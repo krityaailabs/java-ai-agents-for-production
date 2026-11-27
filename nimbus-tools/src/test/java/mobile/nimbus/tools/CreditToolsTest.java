@@ -74,7 +74,15 @@ class CreditToolsTest {
 
         assertThat(answer.statusCode()).isEqualTo(200);
         assertThat(answer.body()).contains("\"isError\":false", "\\\"status\\\":\\\"APPLIED\\\"", "\\\"amount\\\":399.0");
-        verify(this.billing).credit(90311, 2, new BigDecimal("399.00"), "Did not travel.", "credit-desk");
+        verify(this.billing).credit(90311, 2, new BigDecimal("399.00"), "Did not travel.", "credit-desk for asha.k");
+    }
+
+    @Test
+    void aCreditThatNamesNobodyWhoApprovedItIsNotWrittenWhateverTheTokenAllows() throws Exception {
+        String body = call("applyCredit", ROAMING, 1042, TestTokens.of("credit-desk", "credits:apply"), "").body();
+
+        assertThat(body).contains("\"isError\":true", "This request does not say who approved it.");
+        verify(this.billing, never()).credit(anyInt(), anyInt(), any(), anyString(), anyString());
     }
 
     @Test
@@ -184,8 +192,14 @@ class CreditToolsTest {
     }
 
     private HttpResponse<String> call(String tool, String arguments, int customer, String token) throws Exception {
+        return call(tool, arguments, customer, token, "\"mobile.nimbus/approvedBy\":\"asha.k\",");
+    }
+
+    /** @param approved the entry of _meta that names who approved, or nothing */
+    private HttpResponse<String> call(String tool, String arguments, int customer, String token, String approved)
+            throws Exception {
         String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + tool + "\",\"arguments\":"
-                + arguments + ",\"_meta\":{\"mobile.nimbus/customerId\":" + customer
+                + arguments + ",\"_meta\":{" + approved + "\"mobile.nimbus/customerId\":" + customer
                 + ",\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}";
         return this.http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/mcp"))
             .header("Content-Type", "application/json")

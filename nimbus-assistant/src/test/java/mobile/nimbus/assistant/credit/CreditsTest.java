@@ -166,7 +166,7 @@ class CreditsTest {
         this.credits.decide("run-2", false, "asha.k", "The pack was used on 14 October.", Instant.now());
         this.credits.expire(Instant.now().plus(Duration.ofHours(73)));
 
-        assertThat(Credits.sentence(this.credits.find("run-1").orElseThrow())).contains("approved", "₹399.00", "not been applied yet");
+        assertThat(Credits.sentence(this.credits.find("run-1").orElseThrow())).contains("approved", "₹399.00", "It is being applied");
         assertThat(Credits.sentence(this.credits.find("run-2").orElseThrow())).contains("decided against it", "The pack was used on 14 October.");
         assertThat(Credits.sentence(this.credits.find("run-3").orElseThrow())).contains("Nobody decided in time", "ask again");
     }

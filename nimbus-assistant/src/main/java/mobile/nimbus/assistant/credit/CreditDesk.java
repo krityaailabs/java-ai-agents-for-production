@@ -1,0 +1,129 @@
+package mobile.nimbus.assistant.credit;
+
+import java.time.Instant;
+
+import mobile.nimbus.assistant.assist.ToolRefusal;
+import mobile.nimbus.assistant.credit.Credits.Credit;
+import mobile.nimbus.assistant.loop.AgentLoop.Run;
+import mobile.nimbus.assistant.loop.AgentLoop.StopReason;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * What follows from a decision: the credit is written, the run goes on, the customer gets an
+ * answer. Each of the steps looks at the row first and does only what the row says is still to
+ * be done, so the whole thing can be asked for again after any failure.
+ */
+@Component
+public class CreditDesk {
+
+    private static final Logger log = LoggerFactory.getLogger(CreditDesk.class);
+
+    /** The proposal is approved, and the credit is not known to be written. Asking again later is the way on. */
+    public static class NotYetApplied extends RuntimeException {
+
+        NotYetApplied(String message, Throwable cause) {
+            super(message, cause);
+        }
+
+    }
+
+    private final Credits credits;
+
+    private final CreditWriter writer;
+
+    private final CreditAgent agent;
+
+    public CreditDesk(Credits credits, CreditWriter writer, CreditAgent agent) {
+        this.credits = credits;
+        this.writer = writer;
+        this.agent = agent;
+    }
+
+    /**
+     * Does what is still to be done for one proposal, and returns the proposal as it is afterwards.
+     *
+     * @throws NotYetApplied when the proposal is approved and billing did not confirm the credit
+     */
+    public Credit settle(String reference) {
+        Credit one = this.credits.find(reference).orElseThrow();
+        if (one.status().equals(Credits.APPROVED)) {
+            write(one);
+            one = this.credits.find(reference).orElseThrow();
+        }
+        boolean closed = one.status().equals(Credits.APPLIED) || one.status().equals(Credits.REFUSED)
+                || one.status().equals(Credits.REJECTED);
+        if (closed && one.answer() == null) {
+            // Whoever gets here first writes the answer down. Anybody else's answer is thrown away.
+            this.credits.answered(reference, answerFor(one), Instant.now());
+            one = this.credits.find(reference).orElseThrow();
+        }
+        return one;
+    }
+
+    private void write(Credit one) {
+        try {
+            this.writer.write(one);
+        }
+        catch (ToolRefusal no) {
+            // Approved by a person, and still not allowed: the bill is not what it was when the proposal was made.
+            log.warn("CREDIT {} was approved and then refused: {}", one.reference(), no.getMessage());
+            this.credits.settled(one.reference(), Credits.REFUSED, no.getMessage(), Instant.now());
+            return;
+        }
+        catch (RuntimeException unknown) {
+            log.warn("CREDIT {} is approved and not known to be written: {}", one.reference(), unknown.toString());
+            throw new NotYetApplied("Billing did not confirm the credit " + one.reference(), unknown);
+        }
+        this.credits.settled(one.reference(), Credits.APPLIED, null, Instant.now());
+        log.info("CREDIT {} applied: {} rupees, bill {}, charge {}, customer {}, approved by {}", one.reference(), one.amount(),
+                one.billId(), one.chargeCode(), one.customerId(), one.decidedBy());
+    }
+
+    /**
+     * The run goes on: the model is told what was decided, and writes the answer. Its answer is
+     * checked like any answer. If no answer comes of it that may be shown, the customer gets the
+     * sentence of ours for this outcome. A credit that was written is never answered with "I could not finish".
+     */
+    private String answerFor(Credit one) {
+        String run = this.credits.runOf(one.reference()).orElse("");
+        // A credit that a person approved and the server then refused is told in our words only. The check on an
+        // answer knows amounts, not meaning, and this is the outcome that a model is most likely to put too kindly.
+        if (run.isEmpty() || one.status().equals(Credits.REFUSED)) {
+            return Credits.sentence(one);
+        }
+        try {
+            Run after = this.agent.resume(run, told(one), event -> log.debug("EVENT {}", event));
+            if (after.stop() == StopReason.ANSWERED) {
+                return after.answer();
+            }
+            log.warn("CREDIT {} was decided and the run ended as {}. The customer gets our own sentence.", one.reference(), after.stop());
+        }
+        catch (RuntimeException broken) {
+            log.error("CREDIT {} was decided and its run could not go on. The customer gets our own sentence.", one.reference(), broken);
+        }
+        return Credits.sentence(one);
+    }
+
+    /**
+     * What the model is told about the decision, as the result of the call with which it proposed.
+     * It is JSON, like the result of any tool, so the amount in it is an amount that the answer may repeat.
+     */
+    static String told(Credit one) {
+        ObjectNode told = Credits.JSON.createObjectNode();
+        told.put("decision", one.status().equals(Credits.REJECTED) ? "DECLINED" : "APPROVED");
+        told.put("applied", one.status().equals(Credits.APPLIED));
+        told.put("billId", one.billId()).put("chargeCode", one.chargeCode()).put("description", one.description());
+        told.put("amount", one.amount());
+        told.put("note", switch (one.status()) {
+            case Credits.APPLIED -> "The credit will show on the customer's next bill.";
+            // The adviser's own words. They were written for the customer, and they go to the model as they are.
+            case Credits.REJECTED -> "Nothing was changed. The adviser's words for the customer: " + one.decidedNote();
+            default -> throw new IllegalStateException("No decision to tell for the status " + one.status());
+        });
+        return told.toString();
+    }
+
+}

@@ -5,10 +5,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import mobile.nimbus.assistant.access.AccessTokens;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -42,9 +44,20 @@ public class McpWire {
 
     private final AccessTokens tokens;
 
+    private final String clientName;
+
+    @Autowired
     public McpWire(@Value("${nimbus.tools.url:http://localhost:8085/mcp}") String url,
             @Value("${nimbus.tools.timeout:3s}") Duration timeout,
             @Qualifier("selfServiceTokens") AccessTokens tokens) {
+        this(url, timeout, tokens, "nimbus-selfservice");
+    }
+
+    /**
+     * @param clientName what this client calls itself to the server. It is a courtesy, not a proof: the token is the proof.
+     */
+    public McpWire(String url, Duration timeout, AccessTokens tokens, String clientName) {
+        this.clientName = clientName;
         this.url = URI.create(url);
         this.timeout = timeout;
         this.tokens = tokens;
@@ -64,20 +77,33 @@ public class McpWire {
      * @param customerId who is asking. It travels beside the arguments, where no model writes.
      */
     public JsonNode callTool(String name, JsonNode arguments, int customerId) {
+        return callTool(name, arguments, customerId, Map.of());
+    }
+
+    /**
+     * @param alsoBeside more that this host says beside the arguments, by the names the server reads:
+     *        for a call that changes data, who approved it
+     */
+    public JsonNode callTool(String name, JsonNode arguments, int customerId, Map<String, String> alsoBeside) {
         ObjectNode params = ModelWire.JSON.createObjectNode().put("name", name);
         params.set("arguments", arguments);
-        return request("tools/call", name, params, customerId);
+        return request("tools/call", name, params, customerId, alsoBeside);
     }
 
     private JsonNode request(String method, String name, ObjectNode params, Integer customerId) {
+        return request(method, name, params, customerId, Map.of());
+    }
+
+    private JsonNode request(String method, String name, ObjectNode params, Integer customerId, Map<String, String> alsoBeside) {
         // No handshake: every request says which revision it speaks and what this client can do.
         ObjectNode meta = params.putObject("_meta");
         if (customerId != null) {
             meta.put(CUSTOMER, customerId);
         }
+        alsoBeside.forEach(meta::put);
         meta.put("io.modelcontextprotocol/protocolVersion", VERSION);
         meta.putObject("io.modelcontextprotocol/clientCapabilities");
-        meta.putObject("io.modelcontextprotocol/clientInfo").put("name", "nimbus-selfservice").put("version", "0.1.0");
+        meta.putObject("io.modelcontextprotocol/clientInfo").put("name", this.clientName).put("version", "0.1.0");
         ObjectNode body = ModelWire.JSON.createObjectNode().put("jsonrpc", "2.0").put("id", 1).put("method", method);
         body.set("params", params);
 

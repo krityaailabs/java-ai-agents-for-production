@@ -122,6 +122,10 @@ class ContractTest {
         for (JsonNode example : examples) {
             ObjectNode params = JSON.createObjectNode().put("name", example.path("name").asString());
             params.set("arguments", example.path("arguments"));
+            // An example may name the person who approved, as a host does for a call that changes data.
+            if (example.has("approvedBy")) {
+                params.putObject("_meta").put(Caller.APPROVED_BY, example.path("approvedBy").asString());
+            }
             JsonNode answered = withoutWhatVaries(post("tools/call", example.path("customer"), params));
             if (WRITE) {
                 ((ObjectNode) example).set("result", answered);
@@ -157,7 +161,7 @@ class ContractTest {
     }
 
     private JsonNode post(String method, JsonNode customer, ObjectNode params) throws Exception {
-        ObjectNode meta = params.putObject("_meta");
+        ObjectNode meta = params.has("_meta") ? (ObjectNode) params.get("_meta") : params.putObject("_meta");
         meta.put("io.modelcontextprotocol/protocolVersion", "2026-07-28");
         meta.putObject("io.modelcontextprotocol/clientCapabilities");
         if (customer != null && customer.isNumber()) {
