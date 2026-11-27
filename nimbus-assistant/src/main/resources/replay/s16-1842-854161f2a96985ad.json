@@ -1,0 +1,186 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'My internet got slow after I used a lot of data. Why?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ3qeirnpnF3XDUqtNiyllRuADjHGqFSy3yc3lvGHEKJz-gh40qe_zdnV9lmijqxgP9G25A1apVcrgy6QT0CkNxB3VUe4QVPeOjHiVtjtebp4sd96BcHLEq2wQpyFZ4T3tdbPCGOmBHRqcz3fLiyvlR5qllDr8IFOcpwWSLSZ0uPRqF0MhMv_HSSFwFtBE-Mzvn_C9SSsxPRBBqJAxHcgdnYESI5O_wJ5P_cniKXT0MeKqNHIdjS7iMTFxsFPQzGEFDzkVDXmranwAkGwfSwGc-JHRiD3Xh_oj7hczda6hl1fzFLIg5biyq4TwJH9GX4ekgBYUwFeYXuqSej-nP5Pix87fWbTdokYVLZwpapdmXFyUzKJuKybGswodCRvyUVXL3hR8e7Tom8C7BGH9IOxjtocsVqk-POapL6hqwIJEA_6wdy1aRd2pjWxQSW8CVxBQZVDxM0zASTyEFMKRSwFLQ1soFk9ZtD8DYFrmMt2ZA6IBOAA91J_BANAZjwVsWxN_3yEk32xMYUvQCwZVxHXsRt9ou2g8pLmkeBRPjHIj03te8KwTt0axs-48GVb7r1ayg3z6cPw_m7O7lvxg92vgnMKOdlmFgOPhiE3d7qILmddYy48Ies41x05qDdcAhhWO3kuhAipGgbMVKEqn8X3-CIXBn-M33QLF_0PY5YyvigpH9oZMuwgfpho8ACF-KR9y6utpev8h5P3YfQRyInaiNd87yOOeFhk72lBf_yWgZVK-UongIxTwRep0dLw-ShImf81pof2PyFmJEGQro_TiKflpPMK5WR9PCZO5amOfDF7JGhgeg1oleBVZm3gCnwFF0RUjKwQcD_FJ95LlfwmBcJ19zu4MLI3AmND7jhWrkMMkqJlZTg_ZBcRq0Smb4u4izyV-BmPIutdZsGICz9jQbBdbV9XozupKnr0o9Aw9JQyx9Rvi6YSmdQ3J2d5Jtsem59ovvwNRMgutC8k65P-B15vrobv3kcSBXWZsbyy4yaN8_ZjOoTY22MrBFCrlfrg0KPvERxPUuC1tEGRzIBTtQEipp4QexfpNiqnheHHUI7-7bole47sd8RsbyQnBspquRaYKplC39-1mHDnUeTq0d10vbr1mmpc1LdWQz0NdWO7Aqt3yM2U_E7VunXKn-uM5zqBismee1Ms_NDkW6GxK1Nn0tjb0UBH50UxYbE2_W-boj3FtDTXuOWg5_5ZZqqbwO-K3W1CvzgFcsqKYsRg-LAb8XsU-UBX9Spvz_HChA5sPfR6zF6QNmZUvcRlJovduWMJJdT_05_9wqU6EunEUHRWiwTg-U9RX04yJugdNOnCtzHDlWZUCiLmI4VsOaRRm5gQn9qyD5lxMF5JDDfzKKc7aY6KinpOFmgKrnhZEpQKfKHAYls0Q7i48hEqK5P5DNh8VBXGuempH2PElPy3Q0_ZTJSh3wFvUF7boFy6fWzSPYAD1gpFXcjX5b5z1YlrlUbLe44-WuS2CCv1pLBd8bVucP3eebFM7UsOKd6LbIm8QJJ0vK558NgfHGgitnF6fhiscrd0U0VmFGKiWefJXKEpheQ6IfRLfldG90r_On9P0sZwoZiGQ0QGNndgghe6fZ6tfgdkfIOdAvoeg3Zr12KTXVbeWeHeADiZldxpBzmdN-Zd30KKuAj8yO2uDlgkPsxoGn3ZoG7Wspc2TZub4P30EEnZtGeFDpYEoC_yHVqVSYJZEhho2kNhf91wOXMJMN5C7O7LGBmHGMt1ito_q_1_0GQaOpImtFV6pH7JqWspdyiwvfm1IWDjLc3lXD4h-hk1ErRQgs-krSyJIxKsd8XlxG2EXKxwVBg5T5V_sGboAuhuUKseYIvbra7iOZ3RNgecbU_HsQDOa7mQ_bTCdCSbBHHW4NvqtBxilWVjMqSti9J6A9yemOoA5qZBJkx7fwvBCWi9D3DmTEMYNv0dXvoFZmBN0OXvjCPFNDZ5YoFJT-jBrB5ogDmkNVfVf1GiZHZITGNXKA02vf24fC8yvT9xwiCfJYvoruwPPH0UQHW7jFOK_u7-AH502vVrkEAsROSEmt7WpPMmpCA58aaUoppHxMd_O1fnU6JrIEFJa6khV5i6mlPxmE9b9dN9CBuPMEowLYu6R_vEM_n-xqD1F3eisgGUXJNZWVN58Wo3WkADRyiHgqnyEYNybJA5XHLadI9IKC35ESjwebGqRPcMrKI4S1HiFvO4G51EKxBdlDd41GES5uf9QxT9rRAI1cKgzJbTreZbRPz4eeapvEtZuJNIi3wkPPmuV7TZxZVjSIFLt8XTA1I-IVQN-FS5W7xlrZRYhL1x1N95uPlsM7AUvMmWTh4P-XoZ-YuGUIn9i4pXmPAaIp5GvsqSaIEA_PZTvb3BiqO3AbtwaIxNswG5u7kg-1ZCqr6sKiAdbiFSHzvKLTLN61oK38sk4Yi4O7AL0vBBoRm3FkrVbeIKl2AHLBy_3YC16nmjlYVTOlLjW5qUJ_2_V33kB19I1QCgMyHvoF4siYyBD-NYi8OV3PPCvngeP9HHzgdq5rfhA9YUex-_Z0m6RJwYqXnSRtu5gAv4wUf0OjeJmfuoZrxmLBptOiWeAbxuFeUkPqWvaSgQ6_IHJ_cM1f3KKFxY5_Qd57p5IkXrqkJXweGTGo3dGKNR3iXP4Gbsxz8VTibgmP-hu94VaA=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"My internet got slow after I used a lot of data. Why?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'My internet got slow after I used a lot of data. Why?'.\nThe last received response is: 'Your plan and any data add-ons may have run out of data. If so, your speed is reduced to 64 kbps until the end of your billing month, with no extra charge for data at that speed.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1481,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017644,
+      "created_at" : 1796017643,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0ec591763afbbd48016b0d0deb22f087d0b2862c60b427d9db",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"Your plan and any data add-ons may have run out of data. If so, your speed is reduced to 64 kbps until the end of your billing month, with no extra charge for data at that speed.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0ec591763afbbd48016b0d0debacd887d09a9663a0c1a0400d",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 696,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 63,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 0
+        },
+        "total_tokens" : 759
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

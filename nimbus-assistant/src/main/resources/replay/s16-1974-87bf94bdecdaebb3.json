@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How do I get an eSIM?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ6foeCKFIUUsu9YASQQU5J0WTw7l3yh5nb-HgxIXOs57SAghRNy5vTSiRZz-envOjnL_Soko7DzQCa_95yoAYWbTWL6gBA-OS99cn0PpxpOI8Omwl3HOaRj07njnTU8w1eLNt4sH54qNJfy9bzt7ewtyA_v8YHjuyGVjWTtd4tje2TrOFU8SKTIIliDJgDfpYEMh3BsvMWq90UBiBZJP3JdBMENxwolF-U0MArjCgFbUSmWkcBGeYgUeJIZACgOe972gqJXNlOpOWdL9C3QH4uRgAoARciyrwGMAEqsHW55wVEoBDkrAuPjdEoB2BMbXsRyOcBNAZTSVh9nEa2_CHhi6eyuSHTpYWolFBk1bzEVEDVEiibq208shfU6llCtX6OEWGDxguFhA5o2DFbtX1VyuU3wP6b9wKUb-N06c6STwdR8O5P__mzrP1xlXhM1ZxYJnpbhidS_3rnjFu5Cy2T2smf3kLOQy2L1QCwBboEk7xsDHqD_wr6ialwzeSuSiR1_Uf7og_ayLhfObGBhgrpkbHnfHP2S5GjYZ_o7XRmAKLKpfwIO3YmCOQo8245jeV7gzwTjWSHpia2cSDsSBCX8sloKG1g2NaZmFg0OcQAVCHwtXeKSRjqeJ1fC2Qr_PpdKR1fsrdNN_ymm3iS3keC2LXakKaicHT7OUs9opJSNIekNQrpnyYyus3jMNmug63TVQFU5CqbX-Ph6CY2qVtc7uEsDobzBkSvUFdLHDUxMERBqbF--vjB31Mr94FQHy64fx8RfJd3dvK6TO4JIKgpCBteFKhYBTsbDOLeHyoXrYHjK9FWztBGlJrr2prvMXHKqSUAZROAmyhHFanMuzQ2ic9MMB30tHoD-15xX0J3aws1h49VX9fn4EZQsVHadLvsDSzuRkR1INcRsvbpvnfAlr3rIVRbeSPK4Fxn2XlREGhL0G8d_O_mw--WvGyWuJgYZRofoyhEZ1pTtEON6qwiBkmx6ctp7vuXGPchaQo5doXF5StiE0kgu86Vj1QcePzb8XfwR_TBbKYivQVShPtBWx70b9FObqJKu620UKlBbnOJa5kZlxtDX2WmVgyxkn7NTNJlbRZbFqFKxpU7S6llfiEuAJil1rWV_8wHBLFB_bODvwYNjS0v-4k3WhelxwkMkXEJSFQqNLN_ei-8Ltn9lO0YeQIyDFwgxH2E2TRlKyMKxXOc7hrEoE0_s9tVsodioXkdU-tBdYQ91lzlVUS6aBO73BdhF7Pmpq9umrDQoRyEl2QAXj9g5GvRp8qci42OAr-rLN4N1ysO-fbflZZVngJunuFAXqooWtmP4CtRKspKpCHdIRAryWwyQkNe-zJQ_CUQ0B4EVE-XUbasPSeeS8Sgz7K77T-WQGRUaW26TBQV38KBTydJqaWtj31HH27nUcWb2d9u_eVyYL8-QC_XWG1LovgtRRh_90HPQhsoxEJyJ0uuhPKs86kxDteJGg_9sg3nO8EOMF6vFGPTUBHw5ubiFMgTVA6vFUI5_1EGnk3y9VL87rYNJab213z0kCSzOrwpXqDLEhsyqmIdz6jigj0YTYjkC2OSAdjsSQ9HnMui4LeKp4_ztfGdWY93F_fUVCln3ndlobUiLlyloJgDErvznDPn5kDMh6C3AXf3i0pwXVsuWi1aHSKZARdTaSV0TT2ODQRNhiOgxYMQYQDmzfTPI7PGGgXnUW1QTbQNuPQOfVwXg5UXtioWcW4M9waghJebiil7tDlU8vF87Fnv0WkF2fmyNJ5fBlPLEUigh6fvWGbTmfhtNL1pEaMWYvY1YZrLBO2Cy3NPz5q97Z78L_OrMzGkETxtEj0S4DUZQRGi3Rbp5Fnon3qLuxw9wKl0ZEXW_DiOn14n5kxSnSLAgWD7lmuC-idK6bezdbgnnQ-mkGvcm_M0ytpDUcuG5sG8LPG1Owc0Cg1bupc4VtfNJtCTtPeWcZYwbePAk4XfIQixhKxD7wX2-tb7o8cauE43zuw7RwQ1h9VAoqNUC6gB1WL9wuoFztQtp2jHhqg8sD3oesK_ijuPDf4U1Zcd41c8GCJ1u_GQ50DKfVTzTvdKv01PHnVsrEkWPQLkrFF01nXtZWOBLRdmRveefzAx1VDZ4hajLQqSspScW8Wyk0dAYPIJO5yPMDyaNBQs00raNqwwtvizOXvhJsJuSxCxXQEtkhCgcWspx22z42UohphBdeKWQq5RzNaBTfAGrYBshSCJ6igWJQb4xIG8fG3Hv7uVRZhHLXuyECmp6pCOwppzHPRl9xIFHy4uuP9D06XluwyPsauni-9Ws_ibt1J8eQHEBUChdLXJ00N8dZgFboLzMpl_IOpxHv4hranVxNJGU8Y2kotFRL21XisYijKquzDQS6Ynwi9V2YRe8dn-ktxZKzbsKiVNBLXfaaHaz1zlU7s3WEJJs6viuwdH0Y-f3f2FBnb3yOjb5qhNbl1P4F-V9q7wlSK-DyLFdPRCIaS-1S6eFSfhhpWQUcXLIuVS9IGxPi1TCVbp41ZxWKo3MlJIa0c3jCWpTHHM8ugqh7AKwsPXdvOU58zEz1BZWh3vXAeIePzv3mj9v2tRT94e0pGSVlkuRQCUMfnwz7Lt1fqsQaNY=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How do I get an eSIM?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How do I get an eSIM?'.\nThe last received response is: 'I cannot find that in our policy documents. An adviser can help you with it.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2154,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017826,
+      "created_at" : 1796017824,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_05f0d955d2d0817d016b0d0ea08ef887d0af62b59593cc369a",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ6hAkEOETw5xpaCv3WJ697O8mRJTtm-tDr7mCxvEtn1PlU5b2MWh7eziYkjUnjlEV02czBCiQJftt3fmCAYncdDvaWA4d9qfNy9LrY4awW9FMZv0p-mc3dBVLJRLzCJI_n2Oy2dDfCh8zKViIncgbKW8ScMZtzCJU4Zb15FAkwniXVcztMimqppHptMe6voJPscKBFQUoDOeDFKBvqUnBYionBCCOLQZ28MJR4MkzBDOcXxS8VFB5BislarTG_mtHygkT2k11oYGM2_HgKM9GahGBVtHCzqJnc9ZD5v9lHr3ek3tX-zeyN2Ua_R5YJYvrzivXuYKT0PCIyQu2jJLBg1uIsdYkxGi7nWpdKJXRt3IRdJH9fXoSRyIiA5Cps4hRU_uC7c8YtYVSXyl0Dp62ws8FmQOKASJi9_F2Xka4mpAI5MCUi0llP9kTrVaW0d1UaFx4exydS-IxDt8B-TrcgHmTmd7LjLxEAEL6tfqOIh_cIGxi7ec9ow154CxTpHJQYT7E2GEL54l9NSl-L_RiGXZYGMA3gargepKyltAxmT99-vKqrIx5jBUufbOh-Jf_JcEYHKsMfuaBD6yyRnfJLCDuNrn62EQnIjNBJfDBWbwmSJWHya4cJf0vnn_PaN5TQqWetAXQ1rYoN8AF-_XploALfNkwKuw74lA9dzs4HmFB16jOPlScW9YgMc1W9bxTxNilgYWUt5AAwEAn3bDDQMBMUJNrOCY-BJyUqwe1K5Z_K8v6GnSAEfOnsNKMI-o7Kux0Mdjh-AyCxNkvAPfhwvNCeKfPcgzmqbhe1daesBloSnL2fTGQkzdJFZvMvYFcHTHoDyUsYQ5mrBUSEtUIe0XEDKEhyumGu-BQHKrM5MEQxqqlYUpcCZ_degMu8C7sCQP5vwi87WGnK_cTwSib0AZ7F5TPKvkxk23FsRS6RaKvtjH_yKOHiXFQqqCGbpRNycqwXPo-J-1FyfEfh9qn0RAlwnWUVd9z1Xrd7EgfZnSE2t2R18t4u9HDlhb_Q4YtEXsZc5M1hcgyl-gz7s-P-2SM8w4rZGrJS9-1rETDx26oQYLO5Zm1TCt3cH40NY4MSo6PWBZR5VQ2m-X5xRqEg7DoXrEfeJR_9__zUXUhPH9Tzz4uD4N6xBmemLlqexg4QFgtGUJVR-CSVQtMvj3MYrxXdI6DyHz52KOmVlRNiiELx6IDXmaPuCuDPzegkjYuoFO5f6DX0PC1hW1w7hjK3szC8LYWNU_fIdtYWT8dyxVkQcTQAeCNA55QESKlswm9SIlM7cYuyA8FE4e2xZPF9YQl2Zsb4yHmym9yEGS7Ywo_U2Ubsm2YDSQr3y5VWwlWJmfSAGp_qcK_OAWugBC3RFeEfgs_Y4Yo34noOnOSoS_YxmREC4_jnLe1HEhjmKYLhSGACsXZ4JIOD_kuPwg5xN32xn1-mT_XmOU1ImF78OGBrdtlbUn3C2stCQUzPfYgfqEmrVEZADY5txO62LIqsgOSQP2XmjriwB6RmPbNGMHYHPohoz2j53Iv2OOMmPB58d6eRL_PjyVgcU_V1ITjs6BEJYNAMpgGclrGsXZRUjw5G6qMNnFyaPaUEcdZwSIq8qPnJgry1-jmW2bLz5esUYEcaTgPGc_AQ3K4EI-wlaZGddqVRSTlb_HoNg4GM7pCaPdL8QZAI74j1Aw7O379PwouBRAlk-W67XIilppWdNhwKUbN_AxG9dZYlJxnRj2zsr8Wi2Hg5iClFgUFwtTUDQH5oa60bVjXnK0UNYyUJEITQ3298pCEJoj34cYDzzm_FVWc-LyzV6Aiwng-24KAsO-PUlHmOfsfz8yG5dQToCTDYHYzCjRyQ1QAMca7O6Onw-UDkK9KsY6CecYcCE2_QzaXfU2ctGFX-IAFvutScGCL5rOoh_AQ8xpRNZCuhokmPd3p6OAaSaNQc3JWz_eNA9OcazfpT-I_tSS9F8uKP1kLhA6OIlXOfGvn6a9q9SwK6-hsjfCusMAtVSwvbU8fFu0DiyA0ktHq74kY4pGJRzXWkNBbhb7KELLdTTq52dwhVRvO4RKMvTnW_ZinZ063odJYCinBON2jtSTUszqQ42WOrJ4Thj25KP9ksB6nbqTuZkPpZUmrVkr-76I0gHZR94BkyOPHrJQZCPVuADjwG7PDtD6kvTVGGdbnT4w3lSlREoxQUR6mA-gPIGrMJfLQwXD3r9nXwL2pOPR0Pft7HhDUVmDpSQkhK93Jqu2yDDrofqbAgeIlU-U_Pef7G0ebCY8dSvl6Qyn-hX5Y7kZeVmpl7-zfEAm7qn5MGWFiOesqmQTPk6qPzpDrLuIT2njNMmYTWEtWTxE0eATYrsVjpPHSk8MgexeX4wSLdDRkkkHQr4-VQESCGhGFUnCJ1HepIkL1xA8Jlde3HjrrroPT8Dw5BXsylVAwKozsA0TY4GSQOQOw2RF7xdhMClUFsdY64knrbsMtVYd1kFJeagZtVISAr-H2w-1jc0VRgqNSapGZt78zdAsMgOF3WB2tTtBymkdYZ027L5dbhYNWFGIrG0vvQ53v9BPCt4y4IDJxXF723FroTi0GxKVKTNIX96qUkyvTHTE7K6gsCRPcrSREavPMIzeMJHn9F6obU0YZIBfz7QzpkD5ZB-q47xuJCZAgbgMldPB57J0aGVAiqWI5b1-cvGrv_Sq8cXpwbU4Q3PwD4KUZ1MDQMICk1eB_zXpXxRHdHw2n9qaUs3bGN03bb6a5jrqUCSKb3kWfu5ZnR4QebArZcRZMgK6tT7QjHK-iAZu97E4El8rhNdkzsOfVmDyzMZwQzXiCQ9aeg3ESl4BzG9GpmMYokN6wc9T_OV806I5hbRs54MdIi0yGDGenrwTv4BYRNOVxSVlyT9uMk3YqNQdg1hn2OdodGILVIQMgqdnE4HgWLWNTKc8hfKR7CnAaI1FEAWO3kgGlodS823gH1w_Kr9_v1CSS_p_xSK46lDXaKS6gqtennt3IjaX_r8Gr0=",
+        "id" : "rs_05f0d955d2d0817d016b0d0ea1e4e087d094bb2b5b68d72566",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"I couldn’t find this in our policy documents. I’ll pass your question on to an adviser.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_05f0d955d2d0817d016b0d0ea20bf887d09659c9173173c91d",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 646,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 64,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 23
+        },
+        "total_tokens" : 710
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

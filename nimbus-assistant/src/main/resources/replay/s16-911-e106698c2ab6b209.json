@@ -1,0 +1,230 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "What do I owe right now, and what happens if I pay late?"
+    }, {
+      "arguments" : "{\"question\": \"What does the customer owe right now?\"}",
+      "call_id" : "call_4b54d28f47284db78dedbd7d43c4a6f5",
+      "id" : "fc_070ca8906e55c63c016b09aacc0ca887d0a5147e42154879dd",
+      "name" : "askBills",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "arguments" : "{\"question\": \"What happens if a customer pays late?\"}",
+      "call_id" : "call_056d972703ca454e8ca399fcdfbb0668",
+      "id" : "fc_070ca8906e55c63c016b09aacc447087d0860a0789bb82053e",
+      "name" : "askRules",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_4b54d28f47284db78dedbd7d43c4a6f5",
+      "output" : "You owe ₹1,249.62, due by 5 November 2026. The bill is unpaid."
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_056d972703ca454e8ca399fcdfbb0668",
+      "output" : "If a bill is still unpaid 15 days after its due date, a ₹100 late payment fee is added to the next bill, once for that unpaid bill. For a bill over ₹2,000, you can ask to pay in up to three monthly parts, with no late payment fee while you keep to the plan."
+    }, {
+      "content" : [ {
+        "annotations" : [ ],
+        "logprobs" : [ ],
+        "text" : "You owe ₹1,249.62, due by 5 November 2026, and the bill is unpaid. If it remains unpaid 15 days after the due date, a ₹100 late payment fee is added to your next bill.",
+        "type" : "output_text"
+      } ],
+      "id" : "msg_070ca8906e55c63c016b09aacfe8b487d0a513bc85873b37ad",
+      "phase" : "final_answer",
+      "role" : "assistant",
+      "status" : "completed",
+      "type" : "message"
+    }, {
+      "role" : "developer",
+      "content" : "Your answer was not sent to the customer, for this reason: The answer has ₹1,249.62, which no tool returned in this run. The answer has ₹100, which no tool returned in this run. Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool returned it. Do not add, subtract or work out amounts."
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "askBills",
+      "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "askRules",
+      "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1824,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795795666,
+      "created_at" : 1795795665,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_070ca8906e55c63c016b09aad0c97887d0b8381670b05a74c9",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCarRvwt5HeGZKsdhLk7VM-WFFnEbdQMwPsX3icI5Sabz-ApnZCdA5W5lPqSA0xbBOP-VXWA0JgZqcOM_-fWN9bWMlV0SeTac8Aj92w_WkpxzrtSTf_1LJ1nDAHT-h5AnGy0AlKFl6LUGJO5CJ41YUgsqqJBQJG_SsmJgnRODdTbla78XuwFGKsP6iSC6s9pKy6Hlw-8rcsNCaeCpGpQZa9rdT2DPoYHIHMSuVbrP67wn185c92DyZYTYAfx7zexsWk7q-pJVG2UOjXUkaHEO_EeQnMLs5wwJ1Os_n0YION0TChBh3bCw89zU7tGKmzAfsrHfysfs-rLqf0ZXc2XFY9NveS37pNueefNsKEPzehFRXDu5NazVfeY--uSx5NmOtHrWJOtaZ7oc06VLa8brNitXg_rE2LV7roApZEkOuiPKlbbe5VO_QTvKSuGDfd5qEKhGVX8aajeRyCNL2MbaWEcvLu00M0gP2Z32VkzpzVskiIEvDR5vDHQNxKGxUrhPYd06ssBFvKYMjN_9k-l4ol5LU-mfPqFZVyx0YkSq9TNsIk24366DV2UjkRmu9owlv8AyN-ibEKv36hO2UrqIZAaZ766WTxV3x1SD9oddZq-dXOm198fpG6a3VeVE4h1oPHdpqkOCmxqKG1RFJUEFZt8WF0CCPZu3GIP0JO9hgUYsQrKt-iQOXNGvL7n5pDFBuRpUsNILPv3846L9eDZPlt0cUn03W-lbF3OlIk64cOlCcnLBo4lCV41Dm6HkOdwJK_BroMfo6JkWEix0A5VmnjWVlea3Wg6loIm2RGxHWa-RrgCz641-o7YGVihik93qvpG-L9H292SpeBwhoRGhD9TmCcbvrqXQppvSsYG6SUcEEV5IXgw7SFBIjN-ah-cJ_TvSuy-6rBtemMciEwP7Xcz25-dfhRzBzVD8QduUIhkwWsUCc90CHNdtFnhdJAJsN2Ky45D3c2T7sE2pG9s_Wq760xg406XkjaVstAKIvaRAVaBxMTGvDGAyVlkaRNGDx0FPHeJg4IG2DGza5uk96q8sIJplhiHUcj2ZbVqTfiHIbvSeT82kQiomvuy37chXArB_5ObkwNycVadrFWawZ5sKBBZsWHhi6-_ywrCHRPr7K7nDX2QhygcoUkd8tEMQ9a3Fet12Ap2oOySFwcdo4H8kWMjVoJz_B6fVsiYBEnmqqza7omngXA8NWqQuof2OPHeaNQDQITM3WaqL_TQccpdttiz5C7izLMNPRpePZsE-d9-dbTvpqdG3sGNLKOr03q1oS_kcAjLurH5CNiT1nBdIYEDIvcCPW7Dx2x9oDxvUFP44hBkPLKktVJWskQhM2OsPOp0WkrJJn9llnRG6X9kf8t_ppZAAWEwbpso3ZEFvGKTgyrgzWW_bB7EMBLIIamTe4sdQxhuI3fz9vCuNEYG-_XCAGMevZIyzjuVvuEcMNhEbD8rtN7yc6-5bEzyedjfcVYSRxhTIlgn7yRD8A4adrzIj6UtzIgha9djdssThJBYGuiiSWSKn_1LazkIju65mVtFA30DPhuKo4a6q2e5O_z0ph6LLWHi8qnn64KmLBI5F6d8YQBENvQonTzCIIjPG-DFE7h8oDuuPQOYHb1ANvZAwPRKLFMAy09iTlWfVCtT-PRlN5csVti3Qa3M5B1e_hP-25fMl2u7sIXa6Y_-JAOdnm5cuqgQN8KaskZvfJVdCDjU69rcYBR9uz_2xw5e_nwRsXIrxOa3qWvlZDQnhF8wKu4d2yL03Dk1F2eiZjv8YfkBokpLPN2XcjvqomUXMGNdjIHmPDoX65Ec0iCqg_iObu3EO9pe-XZzaysw6tIu0VShDMeye5FkXLvvNGd7D897BHi0qcxsFo7rq62e8Z-1TtFSikwyUM_WDrnuutJh_ZwBykFo0G7fl0XiHLGWtW4oXFMkQeTcPW6F74AmBpXXURs5s_W8TKnbCp5IEy_-5AJK-qQ9sEuYJY51yQVXB2z7eYTLFj8fYkOBm2VaQ142vNjNO4qmHj5G2aK5sHj19tZKjEpTJx7HOOTC1WZaLdj7TITcSiYsGtl41qU0xKiaA6ugkLSLzYVtugPOd-iFwENxIUKSs_Bwc0rDcl2tBBt-57fI22iTMIk1qXwiLjqFGBH518wMdQZkKUO-z_6UIVJjyFgDp6qIsfs3rGXV4iC0d_E5zby-6ooQIcBK6Jv0PVvP5YhaH9vlM0paC2GWz2rbsoCo-9nOWAXVjtuBTGoTCyY0LpXYrMdVF_P1QCt1pOpGPagh9wktNjBu2WzUn-g9EQJaVF17Dmhi1SHjo-IHK9o7TjgB2P5eqz-F6mMc8xj79HRnDmaC_cop_vUB3iMMdLYYnuFAT-VsFj2cnPHGKajCaAcyaw0RT2Y_uEs0qnXGVOzMOw6H1CiuspGfhMvwXLX-LMfjbFDbQUCWk8_9WT-VLNn6LYTLDc2GM7RFpbv2DDFde98tI4TDD4bT4vUA7ZmXQcjKUS0zVfOKVvMgraYH7FPh4KPYR2eJ1WLf_cTja6ASvDQcT8EWl9xdoeA2BqgdWAyLGurASnyW5mJCXBe3ObfYlRNQMHcPC4krNNTACsZ8egf0BAB8FPK-PPcV3oo9S55ZhS1fQcVwpvOGNTTLQIZ3ZiqoRaVbJbUCaZ0Eos-RgP4Ia4ymZpXz8URjHea7zMhmhy8-sNk0kNdliSXRP--5Z5ZhyNo1fR1MRkCujt-oyzyElGa0iaRmVgbk_e_JeshVw9PmKRAwToQOAL6SaoQi1fTndCRVxJmKqHMfu-_14EYcduPl-9TKpWsQMX_YkNcAImfLI5ms6OXpqjUB9svtJTr_uOfiXbdHaFjXgI6H4r3_tQAUO4d2G1nSI2VNvHKJpbmjrYsB_e--K0_tEZIVLkef7sZD01m_Ih8DweMPtt1mtzASknCkmPx7-0bm3SQQEFb8LPTF24r6gnTgRB_hSH6dQ90xbE59wnW9ca1bAy9qmKZZ-5vdwtiP0xcUgcPeZlZfhhJS0SMF_OCvMSPwKgu9CDjwPZvN1dhUsti7HI1o-3nBpeW4ye3SIddhNA3ipeCVNsEcdQ2SJg3nIDrmOrD9cKH6Gpfp6W3XRR4IIAtTngXPd3RHMIdotAIgS6lyDw4l9yV4OssIVnBCvjOIZwyTHkZ8y7jv5MwclsXVuuZuFV11MdYLXJHnw7-iW6tIPnW1ucbV_KZ6R_J6OOBqa_71uZdnWqkjyVCfklXcG-ANv1lQPR2E17l3OiD7wMAYbHJtwKMyhd6kJkqH2FAgLYJCMUgUrGf37zxTycEw2d7jIwKGGAGFy1dK4Haj24DT8LsebTnI0tJ5D5ZR3KG3K9JDwcV3KSkfUye_0iZM2D7eQOgjV1RLa-YrA70YMlc92_W6HRxTt2y00x2pSeylpPNyrm3-OydWTVnVITBCenEEV1cJIhLNaeU6z2a_6QZh7kS-stTDYn-gGygI4XAg1hp2FRhZ7_PBRdT8srkj7Ngtx08w0IsCEe5ncm4C8Mi2snuTh2Y2OlnzCBTLGMVn-Q1LBGIVefBIrk9RKp89gecN5HFqy3O9FOGiK-esHIKdzIGYZkW9g2TjRQE6u7Ipp5ypb4fjs9kAO-AwNmiHdC-u-ZN5C4o-CP_FQm5XGWFxc0s8-83wUfsBVpFJdp8YhmV5BUq8hKbE96YbC74JGSMzrnaQX6v0okFq0ZUQHjESDwKt3P6mxnhNl5BpvC3GokdE0DUVkjwOlOgZ4Kuwvw_4zuClOId0be3s1uVQUJRYd5XlgFdM-zyWU6UEPFWAdz4sGSVDQ1zEBYtVXlVJCXWCF3TZE0nmPXFIwgfZEF93im1cRqo1KRxOqRZ3rCoizvz_I00XOY6VNNGRxM-EcvB2Ztm8SVZmjm0F5QjYNm0UYWZuJEkyB8L0Hsg8wD62Ly93SiQD2grSE4aWWaD-BKGXU1hkFwIs_9bWuF7bmvVunBrgNsGuXtThrWXAYqwVO8iTs3ruRLUugafO4pf1WYLWp8oenDz-5IJDVpXUEgxF6yMMOtb8gg6p3dScv7U0hhOxlkcnQ4LdnXCAtAcwCwLFBYUXkwVsAUE4PG6hotcFZgFztAByMJrTz0H7831l3hIR_WrQdDKmEfo5XwoL9bDlbH5Tlirxw4twxJcNTAN8Xd273QBN2",
+        "id" : "rs_070ca8906e55c63c016b09aad1fba087d0ad71d15f8f656dc1",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "You owe ₹1,249.62, due by 5 November 2026, and the bill is unpaid. If it remains unpaid 15 days after the due date, a ₹100 late payment fee is added to your next bill.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_070ca8906e55c63c016b09aad2071087d0925df631f5836fc5",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.",
+        "name" : "askBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.",
+        "name" : "askRules",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 626,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 147,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 92
+        },
+        "total_tokens" : 773
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

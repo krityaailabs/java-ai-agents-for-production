@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How long do I have to dispute a bill?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ3f6VPx4DoIFPcnuLuj6QLV9KoQKvCKPbA92npDNehadwag-dPSgY3umxr3TLcQYvv511XaPAIKpvwLdK2avabfGK9zJHkQFd0FqNCEvr3ODW9NiJxj1ZRrRAywFN5LGjcnGzP1reADEOZ0OV3qJRBM8bJy24Z4l8NS1hbbVuFpHa4rouPnYwP3ZkS6W5BIR5V8-ARgLmVNOmzgFbqIxF0bgs_wEiRioVeZaWR04nNDCH_qg05AZ3YM4lnThetpVWH8LKkGi6ONRczFUTbo_5Ew1MSbwFjpSEXUdxjWOXLpbpby6kRVHOkqV_Hl8x2v81uHRoAvF0OESXkkcOayH1RzZDlSwUXA_a3zEe8F_C1NVPM5aOVk1RjgblJpddJYXSiavfpR7YluwDWZrhiK97YniadNtdubHo4ri12E5x2X8mxZrKr_UsUBDgIsFcOgAIV48nItlMK7f3klREpU4a49olQBece8ZVQjXtisbwsYyD8vpC6kJhth6u4PPLQLPatD_U5lHWcloXMLTx8RgPMluW0nz2N-f12BNAmnuNSq39ncFGnsVtcb1IZKBWPqKoH00-wHxAZ2Oy5td5UuXR4Ld8ccG76Vxm3VxYYPJRL8iZ7xGpLh9EsXAzilYn8HjDA2gNM8BdGjLnTZ3ezkuQhB2CFy_AGoTmCLkU2JTZf1m0HOHNz6W8ZCfIhQ9um1ps_Y2oWHTynego9diPK5Bn6_H3XDG3C2se2Qw-mPMYLoSwm2th4NzitIfg_bVICWZJPEG5ajtaeUoS2hb5CtxOeb5eagC25uk9ZAEm7JvB4IOmvDnMDDcF3XAYRlucv9H5cflbZS8NoFmB7f5L2S4VbyQfqFqneWVMuH2ZXGCggFLPcBBI555e58y_l2sfu0VH9LIwBqfFnCT3BpE5sNtE4MIGuRZrzmx8WiGsYOYL48gBS1zSGaymuYPqdzTadf3ocEvl1nqt8em-woW6W3sGGziVKVmjROEL6eCb2Y2FyiSUeEw1RUDlo_akukvljwQfs_I8lX7oqWWKpIkgyyibTi4MPnK_9m5_yC12S10y0fYyzKeqvhsTVr3Unhzv3kuzM3qpWz61iyLqkor4zVGvWHW6C2Npdh4y2KC4ZnH4nIqgpkYfW69lk5nCXJT4bKDjE42xE4ViWN-YLmS6IdSZN_Nqei678DDtVFqOErgCQVd_JBOwwlwrkawUHf6RpXLdAi80I_kgzwR_S6XNIaKOgCpzeAV9AyI9dEtBfg8wrlxKGkuk0w1LZbaXNIErSuTEzN9AuTQh6II0d5tmrPfFufW23jtRLZQcCgaxiUo2feVu_2BmcERr1uMCL1qVzMfzH4XLS-uB9iAWR87oabJAnvtmgQn2AOx0bZ9OgrOeAtwBDC2HXnHquXgGY882zQXPG1XE_kUvXbkA1cRNVlbRSLvUYFPzrbhHXdA7O7Y5gqZAy0suzqR-W3TMd6kkDmte2Poqjkak0svmTE6xX54hYWAvBtB7M9BuBzcgCchu7OSZ2yASZ5baJmhQzyDnxaFxWhQ1CElfOqKmGTc3XpvPt2VZe2MnrzhW4y1pQh4pMgsYdU154EN-6ureNs_TkML2vMEGsmtfpqIFGwqN94cb-_kVcKFZD4XXQQs6yKKl8t0VX8OmWILxW8hJCRUwXl-RJFpDu2dPMNJnjJ0Bfx7u544QYx69bil98RjDYd5o_6q1FCf39Vvj_h43oO9V9cw6wMH224sYfgtgSfZjLGWbJvWSO_dVdzuY9Za0HKm0aMqMzSDi-PTuhd-oRSmGW4H-6jh46rlzCu0NQNQljZnDXdyGqCn8TCBP93QYlAp04dTj6rb1P_h-5DFVlhLoNuSig987_uk_8zQ96WGg04y9DTMrAJ7dmqFO_3mI9y_6BGMQmhz5RmXrKje_UvwV6u_pFZctB4veQP3ufm5T2JmHRIl1w8J_zsm-ssNcT8TUv2xpIhjY2uOoRriV-VTIjDvgyqXJKhcBEtZ859AGdBBGf3JrrU_9ZBwVo7IqXsWj9zP9FQbDgThX1uAsL-TwwMMdVHUg2qopw6pnBvGbx-yJQ70Xwa8YaDRPJeXqbaiXUx84_HjOc3fqSlzG5cPip4U5EoM_8qbSDJsivt46tAvHFS28FoTzuEteSXhIRNwsNQS8To6PiHM7n0Ze4_TFm89iLTmA7xHdcwzqN27XdrZm08WHlhR3FxooqUCa4OoYoTlhY6vIzdpDs33ykOnA0yGNmGGHMX2_iNPleYFe8q0YLEse0Ks-hIUyKlHFrvpLzl6eGp48La2fQfpI80OLncPn5mUQbgCamu2TbP5vEVK2XwIG1ywSeFWSGWG4l6CkTuUkb3iVDxVz16xKtRQXRm_omf0zhJvE3wQ_Pve0IDlO2Ye4WL7Zd5xD7bCOXbwbz_ttbTzfHgdGjPZX2znuiz6DGMm6RG1j56-tn4u3L1KEp6w0Iexcp9uIg-9PIfo2FId4Zb7MiUYAJkKQ_hLytLlt3pZQYz7Ov2XtzRMniMOO6IxNzITb6u0bC0lHsLnvZZR7cYR7FnOnXD6lv3lcBL2a26DkvA_OePAX11yYiebbfGOnxLxwnGYPYiMJmGnKccdWY=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How long do I have to dispute a bill?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How long do I have to dispute a bill?'.\nThe last received response is: 'You can dispute a charge within 60 days of the date of the bill it appears on. After that, a dispute is accepted only if you could not have known about the charge earlier.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1854,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017633,
+      "created_at" : 1796017632,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_05940327651dbc8e016b0d0de0025487d095700bd2704469bd",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ3hGRCs0YAa9eBpsybuAMh7-7FWAzoluCjMMLbTbWEYSXCMvKZtZLQrh9g9faUc9CM3n2uJeWqUS0qdJIU06SfkCYq8saxf7u56hSNLzLU2oypmUNuWljk8PRd96XWtLJU-vzangVLsBqXSlXiZOZyYOyeMwQjkajBixg31wVFQldyDFUf6D01o3F5drjReqLJyehHJoCljWxkOh1BG1HAF7wuwsirUQeJbDC6wp2tE9jJc4uJfZcUPT3QEvRN7J-YI51nhThw3DJrVVScMj92UF5QfTi-ks-5yIRTPfapgk-B3X0d219J6l60u6PyH1R8ffQ0z3TFgnMaojMHdWdPz1xM6toSsf7kzR6vmoe4uCkuJ-VitXbzgXJBRgsk8jIAWSWsUrByTYaYD4g4tQKO8VeSNdZ4p2XKQBX2oGkUtN7h-Rz7f2S4x2MFAdKpEM3ZFzJ18i1jlLGoCfE6u3HO78WjElKWly3ysfXoRe8B_CpDrLmXI0lfjJk9GYJBoMI-SYZte1AWa2mpqc9jXriV3DEice4xixD2V6KJHNsisTpWgKGbwMPKbQO_DKo-YicvW2QGEdzR1e_vu5BM3N0rKwSQL15Rc39-at8rJFwASRx-aSB0AsRRL36J3uke_hZFPfa3zKXr6OQuoy4GTxpSsiVYUT7o7t4R1xQGs8I2cvkU7BJJpx5iUzKhIZG_8EpWRic9sTuuuSUbkeViKBisNsV343NLGRp12NrQo5kj-pme3G3e-36h3p_7_7wDtG_p1IyF6fmH057-IAxdN3nSuYgKHpyw3UCMONvqzZjINGv14mk9ecBwnYpcuR47HHCMTWAcyUyYoqdPNH8qD_ARWhu77G2HM0mrZu2D9deQi9la9BV-jy5G1Xvban-AGqoWfOSt_8oNw7S04sC6r9mZJd6shh0l28DRTWjPnW44z_bcVDt0j7LXGD8lo4FwuY60NHfY3jT-dsJpbmqePR9ZLCAaY8b4UY2pz5_w4X9NvuDmm5bogPxasI4Uja4xZSiUzP1GBauIp2P7aQAJ2oWW61y9-tSGvtobJS3uQxrW8Y5csvnp7Lea2qDigdrUWcab9tqb-dmivBhf294B3K8d_bRSUQ2oIxqi7r75l8Fug3N2OUlGIDfXtWXf8qxamVciXVQOX5Q_rZWlmhQvSFT0ShX_LayiwcjdK1Ep16EcBw9fSK2MtW2jGzXfpeJzU7oz8_GzBjCqFViVJUqHQgDYDqNINvQ77CpnmZzhFds0DrDHmprWMK3f7_Ps6WkvqXq9GSydGagsX5_HKUOBnWTJdjFDvhQkCSZVNfbpsmO3-JRPuT6K047zJ_4xDUNOStmj84TOojIifZSe5xWTotwqRLsxuqHOErKhZmB-vyBB_OWpea1aHthV9WIWdwUSi5-ZTmbw7c0Fyy-LUsBsOZVMirVDbpi0SLxMwJegAXbWi6liE-cJH1j788XvpVDJqIvxQ6DYkT4kix77sxu6vcBshXjSTl5i3eqmoQInCAo4WkflW299li5CIKF8LViHq4oWdogXg7kC2dHrIdlP7-llV-2erAzrdVft8xJHEIBZASns3VSqMwbaYe8LAyCFic6NxiNmygkSzwYmt4F8Ze_CkZ_37hpYqiIm-vqfwa3h-VDfWY65sI86kH4CeGu_AxS9HOsuU9rwVRVcfgXLWsc-T2ZbpC7is7WSIJZRqPdwXLLaHK9YbS1ZpKwawLVnUqdRh1JpMVaN4t2SKMHccsqOBKQ5YCH4Tvk5ZTe9iUKqHzPt3U703oEfdGqnXhrSJjr7ngogU7RKKDjQB0-VjyvGa3YsnIFcCskFpEaCpk4cYOiTtbltuhNjzGpERw8DsOpqaVWCqxLbRMngrip5pP-fM-HraU7itl7-zFfwhDel72tORGzRGno1SADEmI0aaVf4GZFbaJt2xw6R_CYi6dtqq76XBCZIWUEl20Srmq1xUki_hhIb8lPQEqbIeT56K9581nK19m55BAX_03nB8skWkPMZLwYk_O7LZwulJXSQfmV2pupHcncuHmXu0hxJMktCQgb51lGv45CvHcoaVC-bhMWFzg1clgGOvBb4MHfxHScJ1ZJ55v6fyVd_Xhjth9KyTmeZMExVnw_v_Nxcw8c40UmER4Iy2Fp6ioezca6MlAI4E93zoTKJ-UxGMK3oynchaXj1qjSVsy7IdYxuqN2Mi3Ppo41HqX5BUTHnwbhaTArRBXkXtNbHjC4_UdbpejA5-1VqPV6J2ipYdmrej1SDwrvSZwWzXBFf6nBhhXfuYpSLAYumn-o47PLwxr5MZxPYcPwOiAFNlKNG-sYSwzPMK7Wez1YuupXHe_YbzrpRbGI4dFyEdYvQETxwiD8cmWwrNb8hewuzDkuRyTgTpRoFzk0l5UZOqM45KehF73opbKpigDPmiXeRyobo-HEK-NfqGL7ZDascgjb8IqG8ztbPc7NkTVsKjPYW7-I6OExTscDHR9KTfXy0jkf2sy4A144Eaq9iMdxtMKebdGDE6pJE2eR0DreN1tcMjC8-A_VbwpmRq20Hl0jZY5A33wmmm8cmRRbjvr5cRu3qUnVG7MT3-VLYUfT-N_b89bcQFB3srHZdmjkpdkacfFF_re8q0YPA50R8zv_EczRoPBfys0OmkXvJgEvPIrL7ihP-ZdtW0-SK0EFAUcBgzJxkOqZxDZjSGK1Moah2VFWMvQCqmXluDAAzj_NcGWJcQzmMbHuBQTHaRHbu745MT_VfuvYgT7LoTDLx4fqXyxoS1OD8saOs-TovrgJ1cyI8d1D7SO0QUpu1USImKkkO42vi7Z_Vt_utfItbv0yu1peXRQtSPsyNOKPM5uI-0nkBnmGHwdTStydLqxWZ-vArizy0W1cMltkXlsyKGdy570U6EoUlVO56LhMMEhUZ7DleFqBrhTuIyeSg9hvgqk1L9avCdylW6htCh",
+        "id" : "rs_05940327651dbc8e016b0d0de1235c87d0bea8c6bba7ee5bb4",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"You can dispute a charge within 60 days of the date of the bill it appears on. After that, a dispute is accepted only if you could not have known about the charge earlier.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_05940327651dbc8e016b0d0de1529087d098f02ec03aba9fd3",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 673,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 80,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 21
+        },
+        "total_tokens" : 753
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

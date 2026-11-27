@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'What do I owe right now, and what happens if I pay late?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ4KSvvp20PMVTAqtGyZpm2gaHfZlA6WrKKNEMf4vLKEvrOx6gG2_GejCnhI1HkKO_tEa38-ZX5RfgYA5QXM-Y70SL-NEckxG-g8oVf3bIE18YNATAnZyUG7QIR2Z5kJd0zlfk74M6MQLzVyqFrruqiX1CdhlcwLjQ9BeHEfM_UPkMAKsCWn7DaW1XDYGmY0cYmBWr042htI9qMpQauVnxaZsyzqZNZEOmAx277wF3dJU4Xg9y_xfZ9yLEc3IMF8iMmvYx_kJrklpZkMnyugMW_e7kDvqjuTcFNiS4ShPlWket5UhCF24LQmu7WOEYT96rRQ6i4N6ifGGsqWb2jFv7KxKQR6r6S79HK-s4-UyfouBGA1B2aD8DwnOxmxzZlnb6fEBsWYivldGjSlAjG3LEooIX05wPWxuZEaW96Eziff5u2bwCM20Ri5I6lsdsFFoK1jMh-4GkANc-8vMBEwgwYhmHI0doLZ38YEiW07GPyGEE6tAVLRbQ5Kitba2QiaV6tXhGNvMkmA9PNjNxpRbRKoC0meKkJDCLR33Bn82xnH97-lrvvJXLCDWir8Lkr8EnhNdRVXlndSsclyEc-pFywpoyWkRgKd3WekjSRW5kiISNGiG7XfKB2lcCijsmQzRZJ75wLaDe0ALXZdLjRwFuhTppZtjXvSKa7-NNzr-i2xfYYrNydxus5DExA9yFnAjKlU1cnqsPWqhR7u2fF3Lkb4SuFk7vByhEbaSWiaxtkY0Q9Bx-KGTPn2GRfwKnq64Q-wB6gUSDnemlM3BAW0N78kGmQjelSAcOH-W92cOil7-p9OboHpkfozK1MHJdrXctb9lNBQ_5feNT8QF3SWPBCULlTmQKFdAIDM0c7a52Bwy55Gd9pSvYV2G3D6C-GFab7m-wvtcCVhQBLDKXV-PnDFeaOU1jOqY_xN6H66uap8yTXnHyHl19DGRcQoUPJiN8JI8-q_J3K-tZbFV85CRXjqohoOpwyyG2R230l0RvK1Zn4dBQhGLC6uLHN1FBq_ou9zjCZ_Bp00F7DE4Tzgf3xfaiTC1hIVwQwqRsAt9DLjWimgQR91zWlAMePaGiZU48JR5neRW_QtXjp6YOSlDscGljz1thW_kiMwGMHjCdN0M0vW2z9HqJNBBlOkkRoyj8PHGowhHflFG12ucbjJtAic463bxlVt0ij8U3mIUfm6ac70MT6XodCNBEXVzcegDQD3ovgZwtCVjPNnXC00E0PkhJ6hPzWwN0m--JgtBduETlf1OGuqXhQEjG2p4m7SYq4o2XzDeiUoqkiGmK2EkSxtX_qluDBmufTOSt59dgrciQ1AKXmeBOniKSok9gsI-HH9ftYWMpAyAtMw_nVufWmm1Ebu4DPXZlgwEMkEJs_n_lNVfsUMkbuSyIFrvzCHfcGKxNtSxJEdyggmm1XxVCDC-Xv2yim6F1KjS6cpW6CHi_kKVvLG-nK4OlEmpkkF72zjIzsV9xpq4A7TM-mN9PJ-0XfrSSrOXmdWl_kJXDrtPjBOShiVp3qiAqwLUtldWqxRGQAECSn9s7r4rqW5vM01V0kCPzs6pgrzDNGE23FxGWUDH6xxuYdv8g4kbMTta66rcUg7Km9HRZ8NaAYabTRSJ_7QTxblvsf_nsP1hht9rGo-LAUwT2CUyr3sqPlSNFOs6I13rNfDDJPW1B2nbyo0vmhlM73mBzu41Q2t0EzbaPMhwYXGzTIQdTyZkx7ZvsTLmf4qUZpmxMv5WK5ApK-3DLzAYD4a2Y_ku06s0Uz94I-NgL78Sn1w8ye7z0_cW347kKiAszXSRigfEqG7yajRCiQTOiKfnOF4yFjNXd2Re3uB8WmUQhbn9PsIyozRr5rL07gfPBDBCzVmf64rDXQaRBF1bxH0rI1JyLfeThszSSQxRbUV-zxl-42aSDZ7glrqza5OvusjGWehmpLfei3GCMWt3rbV49qmkYkrJ1yXATxE5ykyDe08x4XFDxVmL6fbz1nImihgNGzv7DMlBKaSBRVKmpay8z5NT6S2XIvkg7mqPhljgIqtyyfykpW7XFisIvieqOcW0GoPphFpnxwtXmwzWXJqiRFZPoPisA3LTbAXntCZnOgHWOYm3kgaizkp271XBh26M8x4FKcpDIdiBkExQLddB7jyIdmNwLTax_P2r9Zn1V2ea6MNBPFq0tU3A493OAxCMFamuMhhRK0fq8Ao654ijJsfNWJLOpZzkbL5Yry0jElNf0iI3xJXNU2sq08MsyFkuYJrywP8lo7c46FEa7otZeyDp3ABs5xbjT_c0ep08RA1-smk-QDTV2vkfhnSZvHhOlvaEguDVbGMECaM9VJZ72vTNfi7ZfN5oToRPeIyeGQhj1Zu-ee_4Xs0FYmCEVFdDKiMsQbjcncYaMtvOPRf3OAeXWxXmrVSdzM5bps16o6JJYV2sH6VbQFgMQdezdCK1sMlp5S1bvNAIef88XIlA_mXwg-HRzzpocoA1b_jCnrOx06tAUXZLbIoNZ1gYEcQT2EKBzBkPKLnUkhJ5AhBsblhcYcP2yITGxQvt3We4rCDIYiqRLDEZQkf9kPM6vlt8uhrWQWNktlmiX47CJNwCv0LAVwbZIuVzQU=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"What do I owe right now?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'What do I owe right now, and what happens if I pay late?'.\nThe last received response is: 'You owe ₹1,249.62. It’s due on 5 November 2026 and is unpaid.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1016,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017675,
+      "created_at" : 1796017674,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_02acdaa592910271016b0d0e0aa24887d0bc2d8ca238a735bd",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ4LSRJQ7WtNrtUyvs-_aVOykluSKdSR5SL89lNAAEyTJIDTCmf1Vh9KUTwwM1NexeW3zmzivDfItHx-NtAjasORIxYGSUWW0zuosfVvX7_3wyBX-VThcwhouS2tnam7zOBoh_Gh8VbbmCKAfpmUuuQwIhIupjFQHN9ZK9gxjaVrJYYkJ0IcmCIB-_8p3be0jtmDwGaA3vNLxz7v86BKlaUA8RoH4Wq0ORJwK1L0968_ISgOlQP2j9xYoMOS9UiBe7wTWTgBB6y5xzv011PGKpY8TdZ-L4TYcbr_J3M_pZWoHbCLMaTBha2mY1FU-6LF9hQLgFmTOVTIWb4rnejaqXecHZkV-crJD2i_4tRAJhyZgGl35eeqdnF1dA0K78yKMK6B-7lIaGsc52eLs8FbTqAOn4sccowaJkm1pYYKIDDrvgNorhL0tHfposVGWGZe7bB7jr32EqiVkCJg15gBEef-amFg4Go4_QNBSjkvaKYzMi3xVcHTXF6kTMiG9d-6wK4z4yq4ld31dLg7IpDn_0uV9fA1lcM-kO6m-vjULBIB-imIFutTemjHb8WgXNO_oCSwiFmF-ii5qNEjv-nuskJ-Fwmy988CQG_XpYPFNP0P1fHYlU1KCwvS2zE9KMLQk9OvhQ7201CbtY-Viym1_9_SA_XxKsyxXrzts7oWzPP4GwhkF2HJ3Mt3jXwYyWGXwIuqlSyACJ4uHsD6G8_d21lAqUz58I_K7LX6pgoyQ226Lgsg-PiDKGRM_GmRGXPTJ4HfP58WFPeyhSuHo1ArGSivHwCXvNA3xnwj-1jHNL88covj7G76Nud4bv4No65XSi6vu3JxHwtWM-YyG3LMrYAncbgZQCKemD2H8Io_VXU6_YnIvHA19-7jGWLBCa8xlkoYx_b4aeh6eOG5tEZvdxEe4OLWRqbKfB7tCyU63AXf1ZAuwF30sQOnL-xTdE2jGAzRVDs0sP7RawGV34meVEgkFLYTsIgCOHH2mcZ2S2_nvubHqeB2zsKcGWs6ZPZrsZWSQKE6LLo3vcO4jKGupHOAlp3I2bri19GuY-y9btboEGNxOAj9fYCKNX0ceako8BzWq_POKN8mW-_hMFffBJUsuNODjOLM6KodZ87wyXFp65Pqxu-cZ_rNHDaaYGCtVVZ0ceEc3mA0VakepNKjr44SVL41HgljcLw3ZCAcRSEE_QKpUV5Y3ZKkLclKC8GPeZLcifzkyLadZiJvWZuTICCUkTxMxTgwA-hUNuEcOR2moApVYVYBLhHdCd-IQ9F08_CUAUU9BEtGEo5pTy9EuDkGtZ8Tz42jqJirW0Jsmn4TSj2GFjwlkzTATZ2AfNJo6aeh_CTHCns-ukaF6sW4jqHYLOmu6uLbmc3fGxFII8A4B2vdBdIRe6i3qzpE9R25t6hzTVa4o4qqfcht_D7WNYERvPPi3w2ivxmJP6jn_2VE_wsktkVlt7cNYf6rLAlLht8GkWxazssmKvAfLzAluJc1ffbACwZGAQ79gYrR4HVX_q6xe4Rw8rcC-S-omc070E9AjstmPYlhYC4YEnMKBUUf95kCmqbZVekIHBIvLT9RIVPXR0A3D7qNL3cIGNxdZvDsIF_ZkVQNWeYJkWYRNiJ78hWFcciOMlJz3DHykwBdOefXd7X6ZfrX1e4BTKc_PjLY8aMYMPbrQxU99agrpq9zHCZHnCrVWnt-wi_zH7AO6tzyq5VxiVZwCgKgbsyMUpyL6whI-FYwnW8TekWwq5Qj57-cwxnMGWLd-DWbuMlO6ZP4c0uRI2IMz55J1DOZ72S5YNv2DyjMDzJgCEn_fjOIDA41QHV23UxPGDQI2VbckVsQSWIrvqvhlgfn8xfqg9N3NYvJZQ-5D5gO0RqNoLsmsiN0-5uF_mOt_oe5bV2AOT1uINVDB3lTTHwfTuT4Clg1UXrZBadB5SQCF8kDisgXYNNMq-bc3rGZlqsUEVRLCf2ZLK7iV1EwWPmflVsM2mdUM1PVlz_2S2ngmTEbAo0VfFWVoKi2G3i-znHTCcxfafBO1wIEx-AAqnMYCkFVFjcOu5MmmwAYHBz_gmm_CnrG64TAchuOEpPC5RDrRM96dGol-lVpVcAav6HHmVhlKnYL5dj4pq5x6WSoMrup-dMR1OGqN-HxOX6OHsQyExOWNWi5xUBTOydyEbVwt9cDDv0qpVlqnkI_-g9w_Bkh9rqRZEgjfPxkusF3WZ394cmIffpJF9xUYWBfeKJ5d2gK8szYOCVD2sxe10ShfC9d-a8GcmsqQyjTFByVtUTDIPWozANXGMZkZcGPK1W8a1HoWz74OH-PUh2C2y70nEoSB_xpxawAieIkPTmjQNqQqEvAqnVIshfKF9dg8V_hZRp74xf45I2KehVR_j1jc-0_ntJeIwePZYAxzKIqqMVDw-HLn20A-BhLB90w_4NM1AnuLpV0SKFnjQV6KZOFJztI1j0XjXxE9WYnsIzix2lHh2LNg-fQm9XLx6N2liQqXqPI5Pfi6PkwCDQtYzAAqu0Cs6_-FzwmjWYjElCbPabKSrGGKuDJV28EUZxZdR_JolZAK2Z5I2GUgZccysGQt8M31Mmvvx1_LQfUsJDw2k_mQnB1OYI0Vu4oSiJ-QBrAlCg0tapPwP1X1Tcgeo8zUmb7GiEWG737ox3ZlxZBZ1vB2NBCxm8zunY_A4WhwZcv9z2dg4ld2CkfngM1JUyDhzlmdhnrPo50Wg3Yv8974-9JsGa8ToNMbkaBCFNHhkAj16nlVnSvX9AIJya2eQ6wcRNQDwVMEE5-6S4nfMglN9bNSjtCjHk=",
+        "id" : "rs_02acdaa592910271016b0d0e0b1b4c87d0b2db20694f9de4a6",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"What happens if I pay late?\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_02acdaa592910271016b0d0e0b41f887d08db426e7a5d35923",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 665,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 39,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 8
+        },
+        "total_tokens" : 704
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

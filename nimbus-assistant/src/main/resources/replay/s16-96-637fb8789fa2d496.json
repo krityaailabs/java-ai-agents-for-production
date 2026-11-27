@@ -1,0 +1,196 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You answer questions from a Nimbus Mobile customer about their own bills, in the self-service app. Nobody checks your answer before the customer reads it. Answer only from what the tools return. Amounts are in Indian rupees; write them with the rupee sign. If the tools cannot answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "What do I owe right now, and what happens if I pay late?"
+    }, {
+      "arguments" : "{}",
+      "call_id" : "call_9571a68a2e4148ca84c2a14336a2e436",
+      "id" : "fc_0a04c9a9883b88d1016b09a708da7887d0ac30c2c09b1eff64",
+      "name" : "amountDue",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_9571a68a2e4148ca84c2a14336a2e436",
+      "output" : "{\"billId\":90311,\"period\":\"2026-10\",\"amountDue\":1249.62,\"dueDate\":\"2026-11-05\",\"status\":\"UNPAID\"}"
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "amountDue",
+      "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "recentBills",
+      "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1403,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795794698,
+      "created_at" : 1795794697,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0a04c9a9883b88d1016b09a709635c87d0bff5e6507a7073d9",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You answer questions from a Nimbus Mobile customer about their own bills, in the self-service app. Nobody checks your answer before the customer reads it. Answer only from what the tools return. Amounts are in Indian rupees; write them with the rupee sign. If the tools cannot answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCacJQ-PovtMDS5ElFz92YPfl1Z0QREUbx9kgLWaVfC2OcVhkaHDWqqdXXxxc7wiQqTnswxo-IO59a4_KQbDsC4D1xLVlCgHw6tZHKwURNzE03cl_1YeTIxIUbFHrKGAv8aOr70TjLhgJGCDOAE_-igOH9KVVSw2Smg16WFJOv6JzFFuk5R7dO8HmxyJz_lKgdG0NVOtsp0tt8y2zkr3bCnx1IBAluHqX81y538TGkJECc0dceuOosvu5C4awZY28VO1PcXhRBJMxoWm8eIgVHQhsWpOSpU552IJH1-7m4GaoB0fFIPn4H1HwdMhKCxNEdaEHJvvd4Pq_x5kLHoQiLdzuBq8E49loVcuenC5DGdC6WXAbXG3CzcV4kexzb1jkg9SVB4-Es6ML5oj2l6nGuRydlhOvcpevUlYN7kO5238uz_lYyAyqYQauOQ3zrLBzb--ts2KLNAS5o71Q0yi5LoIjKiWpoYwma2thp3L4ljiYsyMLoE20cBpPMvyI77ccYiZdTC5z4gkR0X_TJnbw6cO4kNjHAyv6l7qrKLTG5rP6Uq-2wc9mcsL5A-EFZwPCkLNRJnDhIlqUhvT1vLO0g-b0Ktnb69XOdMoKEJVFHRZwRk9Wif5SwV5vAZ9lALkAnz057Yegh6_vWSYPhU8v7M-49xwqA86T7MgCvZ9I_k4TuhGgeVF-N2CxmAURj99AYrwXtYJtehQi_ypx2BU6YWoEmcgQzas-mEcFGibFdg8rO1pE7rWTzsSEwdKkiIkE23rYKIIizQFmqnbrgNwV47XfvJa5vgdlRDzxla17I9QqD0lLfvgAOagTc03xMlVRq0njFV0arGOmCVy29CVpJhW1-_U1kQMKa5OfVVQVr04TGL4pC-fXE4tO3JAVUBOy9_e2ntko2H3w_KYyUmnmnChbskE_PjsLt4nY2q_A7YIGGj1ay80f9JO9afH4dpERPUVyS4UltzpTTCSUPRfrrzM8ws1JuHJ8VUqSWHpJtOjmFeDQxS5dK9xtsVd3dpOj0QhEkHCnTiwRojX9ntvpFdgcbxfiC1wZT8JnP9ZgsTkffsFXh2jHwIeXn2yMZyRCx2gg8C2Ju5N_-fuGDbIO9EcJcFc8WVSpOf40aoF0cmw-6cJrYMx_iD_afypUJmje7jdv82VIC5cALZsbohYq9KmK2WtGio1QBz7T48LUjCgKHZc2JbJH-eKZo-aWj4QaUd04RW9XgctBtCSpTcUep6ZrBw7MpedGWlr-uvh2RRhaOLPGGt4g1x6DSVtIht3yj3s-nl4ZzEhWWBjz7vQLl2Vn2Hn3RwJjGyqPuzybBu-QEmZzGfU3m5WfZEY2fWPTZGcsEKt9UikrzZ0W9H0nvSjOLnHOLGl9Z9Y8npMB2M1WNhXQcelHWeh51wPwOcc9fD1GlqXcAMcekNHZZcnBl6H4ptBGDlHcnbSe_RAD5fHe6KZsajz7b_umxu1hUsPll0NgVwCRSW-wH141GF4yCegmIdrUd4c85C0nf-FwsB7oUcnftIOzHAMyTb3uTGmmcBC-2DRIIbwjgq5A8nNeh4JlilRtsz73uoCBBGYcztHc1pwz3cybSnblUMVs538OaAzwnamzYTjaOKYaG7zVgNuiZKd60twhZCI6VaPN8a3WdcfBcrPIXcLbKpqYZnbJ30WEuxMYmE3fugeCDai9ngG_Kdn1xSvBROpqMd-fMHILdYhBW8ORZFI9-nmpizKDJwTtCVWqPCEZcZP88_hckVbmc312NurICW7sOkW984ZFNrknqpetuNk4rfYDoROJr_MhwoSIyJcYaHCqtU2jFNTAcEI2S74-FDQd1tbb2Y4eNZPDxE95VrkibwTfmZlME5mu3ylJFxs_xL6nbn3-jjTZ56cV7tvkiNbZMY_vOE1IbT5vzORnuRD0P5MoAPvDzDngxTdW1JduFY91pRV3XA9Q7ZPH226_4HuufyaoRgbZyCV028y8rZoDJoA2SGEpIYVB50k0D0OrC4iVQJa35iA090EIdLjaAc8QcL8vHRFG-uuwnm0-cbD62OXEoC_06M6Qyncc8Mbu3gweahiDc8a4VtVzR6gT6qTS_tacnWC1bGegLn3M99zVWW8gV9USEnbMhl5wnhsr1v_nQvBWJ33J_UXdJWSsedjHuyZbqfIWM-iSWSVAhbYX6mP89x2e4yya3TNPdozrVt-G2vAv0nOZI1eCJ8jYOUt_e2cLIWIOLY_mhMys85vwq7YS4TnGlztW_3gSCWZkoyCTJJROPx22kdvqyw7XPfAx4POMA3__AiQEl5wvzElh8478Y8Bk1-ALIg2oGWGvdcLwHFTqjgH01v4WTC1AjD3NFB8Sas4V4AB0d2v0XSN5BOAUDYZvD73-uGN02_aiMZN4942Km5y1PQb0yX6EqM513Vif4tVeVUZZgxrkcwjEbRCQd4aS4SyUPgdMX0mDohG2qv3BZu5AbTInf-DqaWGhit0arwpn4_FfwOETq6Pk6N3XSwYHjYxd8_bgaXj3_Nyx_mIe1HWjYdYxtZNAkiTjNiiqDgFUExX-Gcc5LnDXWHHcCApihoy1fG0PCkmvmuq-bSkL_Y9ZvU4V8RG0Pb7RPx8XOIz33eUxLOHfJJqqLSypP4x42oM8zU2dulmVE0mMt41p8mlkE0v_RCH0oYvTMA806IiKzlgmmvZpe-Y2COjNEhd5mcYEkqRa0rNKYYi8kT_NLSpfPmkx6B4uI4rna95vefcMm41RkHJ0adsqIeTuymAEo0lGeFww9jnMc_cJkPHOPLiGu_B0AjYD1nnG-jYQeKkRiL3803Gvtmi9Nsdoz1R5MHAqBUxz4Gd_Wyg268C1Qs5mqW4VqBIBRFCfryBeBZHwqoXqwaOCvDaEt9WtbUPFknwklYd7GnZg3H4Eh1PD3gPNvMTB3Ii5Fh8Ucp95JsK3MfThJVYso_P4AwWIlSdI7mpDhDhKIzD19JwVLvBaYYy0VlD0QE4aPcBfGzVG7lZgi536LlzinnQrJ2_mNpRg47zfaMcxdbcsTTnqzA9CxaKfKzPLYsUwgyVEskRxmFX0ouI=",
+        "id" : "rs_0a04c9a9883b88d1016b09a709f9f887d0840cc579825c65b1",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "You owe ₹1,249.62, due by 5 November 2026; the bill is unpaid. I can’t confirm what happens if you pay late, so I’ll pass that question on to an adviser.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0a04c9a9883b88d1016b09a70a023c87d08e81da23fe6537c6",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+        "name" : "amountDue",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : { },
+          "required" : [ ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 295,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 84,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 33
+        },
+        "total_tokens" : 379
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

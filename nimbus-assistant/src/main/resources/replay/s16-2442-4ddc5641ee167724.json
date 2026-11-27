@@ -1,0 +1,196 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You answer questions from a Nimbus Mobile customer about their own bills, in the self-service app. Nobody checks your answer before the customer reads it. Answer only from what the tools return. Amounts are in Indian rupees; write them with the rupee sign. If the tools cannot answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "Is what I was charged for the 20 GB add-on on my newest bill the price in your rules?"
+    }, {
+      "arguments" : "{\"count\":1}",
+      "call_id" : "call_87f5b114745a4d05974131c8c463804c",
+      "id" : "fc_0b39651d0ee62683016b09b1b2356c87d08fac0dec3f1d657e",
+      "name" : "recentBills",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_87f5b114745a4d05974131c8c463804c",
+      "output" : "[{\"billId\":90311,\"period\":\"2026-10\",\"amountDue\":1249.62,\"dueDate\":\"2026-11-05\",\"status\":\"UNPAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.0},{\"code\":\"ROAM\",\"description\":\"International roaming pack, 7 days\",\"amount\":399.0},{\"code\":\"DATA\",\"description\":\"Data add-on 20 GB\",\"amount\":161.0},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":190.62}]}]"
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "amountDue",
+      "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "recentBills",
+      "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1247,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795797427,
+      "created_at" : 1795797426,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0b39651d0ee62683016b09b1b29cd887d09cc0d59adaa69b86",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You answer questions from a Nimbus Mobile customer about their own bills, in the self-service app. Nobody checks your answer before the customer reads it. Answer only from what the tools return. Amounts are in Indian rupees; write them with the rupee sign. If the tools cannot answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCbGzjTbYoVc89aVqnZBrEVdJHXyW5J6avUUnICCapAMx-4KATUvCK4kyC6POlFf5OeBemIKLXx0voQezlhrEGE0gIG16tjTTvwLdf7s5DnVehgk4ope91C4zcajS254cgJUphu1S_b0RxxWzcCDtibElvQm1klMrQ7sDDHzCsSEKs0tMxAJCMdlx2SyKXwkFOUJFttZuPdTtV2EA7dCnS_0FkHpQ2ZnELFfov400ht8ktkM5vMN3pWsVQxeRzQKBzcRaETqkmRyYRaKvXlRt2gAJsRel3celwaxwarboHY4iCoYLyaS3q6VpgEiWEuukvK82dp93riIE6g7bd0DGe4MsFFGCz-n8X3PfG4_nKb-5FU-wmmvEQMtxT4dgamsfi2nrNbTz3mAlYvJ82k1Ik9lq-IANTATz0nfa8_L-8Sb_HkLMvZrpdVJXpdPrqekrzAh9dsyJSLP4vNJquxB6qHlnDR_zd6BFQMaGPXsyhUdGt7fT8O-dtiP8_0XOjFlZmNZgiWzEZ5WsJOeUiI-MVN1xyQHBeId0uiFpdhZDi1S-38TiU4X0uMzQBrj-IrWKOTnWkjGRKUI-CPv1CaVLd9kYksQr7BrwBFkDQuxgrot1iKjJfa6K7P8kTWCRHg7mkZyIaP87_4TMExqsIAQRKZ-y6SPihF3zBVvHsJhZ16mtzDi3NnVakJqO8LWnaW87A4dn2f5foagVRzFbcGoJ4gS7QMfLZt66hkL47B7HC1MMUPof0T4h7Jh0KPdss1HaTAsACoQG12vg59XKi0Gzzu7yzlu0tTdKgFJ4UMcVF-P6Xxk61xdsH5ElYe3l_vQVLqDFoUlQtGigIClQKvQRNVRWitSS675J8nnOkQKhMC4rktIbzA7VO1fHcwC7t6SLiJ4JtrvYEH36vcr1CFr7EDv5ZI64x7yW4FSbgkFF-aH14YGUspI4pbUQdesh-e9UIP1DZTzWJtqtnn8Qcq4rnbgb5FszqteJAJYlvXmA07aGcZGkidvXaHxGQVlDaAGaGgiADMBsIPWy24z5aQNlibeSVAL0Axz3411ZqTb2cg7MCBLXRBdSaIfnVvDPewuhXVCau5Q2E6fdbyXJTykNOOnuhL7SdwhdrOSiCK4T8AbAdfyNoXsbJWAArBliAD9O3cDdDztYV-LuBiq7hi_8YdSTVGBQCgcAkEb30VmB9lUCktaJKPmXawLRy2A9Z1pk-AF-xBU-Vj__PVlKSi2GvWIw-B8MwkjduszLSzDYDBi4QZlNSUIj5BAhYSNsq14vDPLj5-BTI57s6EsuJ-ir3k7pSqHP7FL6Qkb8f7LgZmaXzYMNs8J6q6DZ_oSgV9H3-yHhJiEv63qNLeWAZ_isGOrZJr7CGaIVl_6oMtCSLXirWbWwpQeM5KBp4r-PKujq8vO9irHccspM_59OeeoegVB2DJKsYulVXbfMalUozNbipHVgzojnugpiprdzeN0ByVy223gChWxybhdm60OqVPqsNkaz4s-HBgBhS7DFIsOzDPOundG_aeLbfj_XH6r1GrlvlwDl7xRNhO4fChoRJR0G-22t9UQJt5KGlssNZ16z03Od32_66mf7vPVPMOB1mJIdiAAwhUniupzztxn3SUMn0K4ZBzQSC6MvHe9ecNNZNO4CxrY7hY5IjbQ2_IlZGQRIN3XUM5wmq6OYu6sebfJE64yTwI711gl-WSj-LOECBznSlk3v2mgBaKulF2041uec_-32T8mGbJi0J6YebJmL_T1X4yFu1LYlr_MW1EM2MKhbecCaMHvHV2qtP0R0ErXmWCFFIlkuxXt5hVeFd1srqsUMMdD6XrMa8_s9ajN-pczKh_SLTm4ZUXSPjpa_IH6yTB_DF2TCMjZZ5SsNtk6KvA1xBEj6I7H87SRoou5c2ptfXiLuvI1lDUtHB54hNvvaPS5QRe8a9AxY_hpxwyKi-Y9dea_vVGYIRSQMOyM5MXeY2ivb6SDJnqgvsjTaZMnqesRc7XO9dNI3rI5foWvsz-1ZNGJ9Y8LPCaHkWcsI6jfNppUyp7bX6jf0fdPgog8Qhz185zwrmIGCThQ_9beSNhkN3jgu35RzEHW3LKBTY53QzD57tUtvfBC0Vt5f9xJzzhxCbdQmJnq_cjqGjNTEKYAfddsf9-pUAK9SKVcKg-SIoX9tklPRgXCpHYIVjc2EqQg0nkCzKT1gViSJtnx1PAfsOxYtbJJtvgB6JxAYZsgeDc1TD8n90jhmNcw6qxIYYVcdEVtZa7bwaPkUWNbFDGRNpELE7S9rOxfQrFVEYr5pdk0hpizbUJMqsQPBsnWA53-mYjKqw5HKRAkfLKMDBZ94eCkKLMWuxBX15L5ClrTqLAO_3THET7D8oLGg6cEiY4PrlL2MnPzBdEYv0Wqk956-Xs-rAaWgKqR1IePweihOdBZG4kHFcJVzlQoYJwO6oJUFn_q_xwTa8Ft1rpIL1Fe_jUVhZ5r0mTMYcQzHL_ToQulJ1_v3S4BdyUEG_6---Eil7LsNPinBgwoc2lUgfiiG8BV3CKHqvN5scPggygQDDZezxaLxqrCA30Mc06irWbmwY9WYWx2LrrKLSwZdw-qHBllzSfR9PNjlbJ0qTLk13Wkr2_hves4YCp3Iq1uDUQLDTQB5MiBFJGt_6_mXG8JqgdNUYjQP8DuPTTr9PvmlX6H2TcmWrnkyx2oQHJAFDLby1AU4ghir3bC_iQJGjKL9DF5lH6PRvsMhINK9eRLHB14jq39VTcO4pBOBFekW4LQbQaUJzrjhUgp-Eu9rBAeDcJQdKv6B917CXohap8xY2YaBfc5M_2V8qgqsXx43i8MnWe46MiJN_kNBbbr-tSjZ4fBmwN6HGqEaURDO-00BeoIeDgt8wNHs2pjjwtL3ZyhDoAMuU5cVU8XIRalG_QTNA3wswWsknzsDI2N83SLnUNlgYN8-cNH6xbczYulZ-F_W29H37NFuQyk9Upw4aLdpRUw4HZNNwZmk3goR6npncExTOt4di-lYsgRRRzkvDbarnSnUtfIlS5z4am6AEbtz1_9QXWgpIkvhNANnwBDnv9bQJArz5X-0zcQkW8zPYUw9ngIJ-A_CkA3bdk4dlVc4opHadE-AlGTNUD5iW5sE7yn2zS3zpnaWLfQyN4Kw6bQNSoiCNUNHOzzhStVFaNFHLYoXtxPyn2rbb-kj26s=",
+        "id" : "rs_0b39651d0ee62683016b09b1b343f887d08f74ccd466ed8518",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "Your newest bill lists the 20 GB add-on at ₹161. I can’t verify whether that matches the price in our rules, so I’ll pass this on to an adviser.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0b39651d0ee62683016b09b1b3487087d0a63fe00cf472c3b1",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+        "name" : "amountDue",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : { },
+          "required" : [ ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 391,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 87,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 44
+        },
+        "total_tokens" : 478
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

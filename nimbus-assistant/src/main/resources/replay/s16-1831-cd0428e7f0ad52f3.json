@@ -1,0 +1,174 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How long do I have to dispute a bill?'.\nThe last received response is: ''.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1357,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017629,
+      "created_at" : 1796017628,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_034e188e1d372d40016b0d0ddbf66487d094e9074109590aae",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ3c6-A-Q8uHeBTrCfkU5lResuVDXyxTIHgbg6-YvH5NOI8JPUOW5HgOhdV3eQjcJ9Lxc13EqhZbEqV685n4RI4gRz0mzdm7Z5atcjlzUDGior2eusiaGC1IK18qTi3YN51S5N0nofFx0IFspwN-opGvxJX9z0CrQ-Tpd1m9B9WQklQu0s8fMWsS9xHifa-BakHJFUjukA2jwpsKHEefWJcpTuL_kxdGsRE2v6R404dEKt3E1pG-qCfYECsvUEexU5o9nkHDYSOuAxe_qM3lc_KQ7OeBVU_m_mgaHr4giFxRTWJ_iNfhTGq7LHcwseVOz0lvq419K4dmd8-bhia_m33Lwurtfxrc65pO9NUp36Hj-2lX5LQuvy7ZX0h7mQxyNbmX9Tm8bMjzOKc2nZdrXsC301CFc0cLLprxw-uYpsy5KDiPCNtyktveYS77hZN7U3tIh4hL9NluiApEyq9OTDKmYTR94jWN1pw7RlCa1QKzUJ1BU1913F4xKBawkHgYr0elR0oEFrrHuQym_CZPmtUnKbQnJYUtCg1lzrPsY502UiRFLVC2poLClrVjoRjV0DLAWacSCUE1UQhoQl-oGf6E9BJJEBgT3kU2QG-V54dBRS-E3QmZfYQTtidmnqPmTXDByslxBTTIaAMHj056-_VSVLUQN0YaqhuA9SYuDppJPeSXtuq37Jd0HugqR0gyruQbMiMnqTfghXVvUvTdn2nDLySFir_vfbSyxn9pCjyebCoUGHrIJ8fvcCPpaNQYCnZdd05r2atwUIsAicPpxnkgc4lESrtmax0uyX9j7yNeppxvcGnPsrSvp0-9ThxvTaRWgQHBLOLfLZKW1xPQOEbkZUcLZRQTcPhd9VmCAbdz1yRVB2XgXXDQ_c8wUEPoEGTmqOWRnZZ4E7XTOQK9buSwgUtlK0zUG9dqt0naFxyc7dkKWjnyQfBXEcSiXsyhUU95ym95PiQaRpPjdDQ6n84iuinGyR2p1PC64lzcT3PIQogLjOl--msQdl1-gMrYKKeY7XOFmr669YV8nAynd7vIHrkt0QbWj2kmBk38gHESrTqX_gHn_k-0cIn56kYNiKZppXkXaDQBEVtCs8u4sIPQhktDqWgCeduQg6Ed2spGapHitq-u1PFHxXaSONSwreLFQZ42AlI7XP87GvG4Cma1IC4YF4zXIV3FIDBaEIHkf8W1aITGxvkIRRpSBJRIalUM1SB_g1oEdMOk64cxra7y71OixtG-cFB26pro8-QLMohlw3A0T1UfX_EUZFQrvEueLlmCnj69DVbXG0bS6S1F_7_75qAFk3rGawy2r0yQTAAQNUUMJmiYLOPAQnK2_flg15s0fNfuBp3B2aNWmaEI9s8mqd5NjTN3UJr6sYK07HMrLwDLa5o2S0PknQV1xZXByQS3Pymj5Kt5QqU1p8d4mQA3RuHkaTOsSYr6dwQwBx7C61UxsYUVi8ELI1zfIoqpIbCkkl4qmVlSbl2r-rOTAe2STATMLPsB1dRia5ljvmFWOlz37SqDSxkN-RVyeFthH1a5kP3VC2QZjV7BWlO-3GV09dNi1ZZ6JmSluMKv7aEO4J_CFJpAq0qWjh65tswelcIq5fM6_oCS92Q5FzHij7UGN1Z0VHCpKYXdMEH9JMoHGx6yd_8YNKTpgsqDR5bPWGurFWD_jf2t5Ht8pcdq1CuXitvkTwbA3uTTppXFPYNmIfmxA33OOyR8Z7L1vbwSfRkldar7Q2RfQumb3hsJf6FnM-M8MY9l6z4zZ2x6qxI5L-RmVTgCK2HRY4vz-lw8-UvjE2iDEuYHYlEc_jDi_754MQXzdJAgIT02qYn_HTCYFcbVU-S3TMMF-EALvPSyEmGavNHHNGcfjecuacsY99aFcNwoLXGzskl_zhv5eh87Z5lfV3JlTVrKMTkY3ZRj70PLYlc-PDPvZTklJ3__LETXoX6HyE8nTwGgKnn0ZLXjmzBO2gbTIzuMJMNB-_hVE9nl0XhgmewUkk2XFDyhWNmN3fkDl1GZ1hulj7WcYHIQjvOZoTLUUxeEhRuBaWdDrvkDzf7OqF81e1OPc9w296e-7AmiRQQv_ZmUf9rbSNi2uhEZ2AEzdK_938_jSXJCP1S_nOF3uvgfplNW4l5QlZkR1cTj-Bo9lPpxPpUVTnQ26AyQlHZz9X7pes09VkJcRcpvKQUTur9lRLsZCDU2BcJCA91PlHNDfdBXJiA4ZoLIgoeksjleNx26XrJNOfmXJ5vO5RlW1LR0aW0kV05GYmwGDdZXWXxTDBCS87xruAcfZ15RmOSkOVPRc77TMs-XxtgDvbdJoIfHBcC5J0rQHmKUFEnyeDW5ZfN60rq-_Hb9KBMSqgFolvZNx8cBLm-5khlTo51glw2Vp8QgM88sNyKugsL__mTFxZhVnFWTNCNjiGhMGP4MDK6AmWzSdO2mxVBUPmU8BRlSX_FiW5n3NaTUNKPwBlKOJVtVuoSUXMuE-3WJraqn7MoL1u7CsVMyzYiUSy6q89Fuc-iJx-SyuQb6QBe_7RZTFWNN9MrlXcHAO20l8fKP3qfJgAwMLks2LRW7Gy4TpUANlWOxEv8pWA==",
+        "id" : "rs_034e188e1d372d40016b0d0ddcac6887d0bca763fe81d7952d",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How long do I have to dispute a bill?\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_034e188e1d372d40016b0d0ddcc84487d086679590e6c5a198",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 565,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 43,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 9
+        },
+        "total_tokens" : 608
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

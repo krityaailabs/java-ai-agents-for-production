@@ -1,0 +1,219 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "How much does ROAM-30 cost?"
+    }, {
+      "arguments" : "{\"question\":\"How much does ROAM-30 cost?\"}",
+      "call_id" : "call_07bff887cb7d4ffa8fe14db09ad02686",
+      "id" : "fc_063b1927fd4cb132016b09aa9e306c87d09b6bfe0840858e39",
+      "name" : "askRules",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_07bff887cb7d4ffa8fe14db09ad02686",
+      "output" : "ROAM-30 costs ₹1,499."
+    }, {
+      "content" : [ {
+        "annotations" : [ ],
+        "logprobs" : [ ],
+        "text" : "ROAM-30 costs ₹1,499.",
+        "type" : "output_text"
+      } ],
+      "id" : "msg_063b1927fd4cb132016b09aa9f62a487d08570f515c17d0534",
+      "phase" : "final_answer",
+      "role" : "assistant",
+      "status" : "completed",
+      "type" : "message"
+    }, {
+      "role" : "developer",
+      "content" : "Your answer was not sent to the customer, for this reason: The answer has ₹1,499, which no tool returned in this run. Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool returned it. Do not add, subtract or work out amounts."
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "askBills",
+      "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "askRules",
+      "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1413,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795795617,
+      "created_at" : 1795795616,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_063b1927fd4cb132016b09aa9fd6b087d0b68f9860bd2f90c1",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCaqgqYehmc8A4_uQPvX_KmtmAICWLvM-LxCi2-7iZ7ezz1nR4_N3Puq0KepWj-sym5bPtTQ2kp_D0aGS3TakNm5oeh3Ljz7jUvywHUS9LqCr-oYlPj4fSt9xLNqD7WOJQjXAIGIAfQMKpB073oAIfBvpIfS8bknIeCj-CHwRJLhy8gTfzrSbsFeqGCDj5FeIVh3udiHK3RO5lyn2Wq2YB6rwkESscWvvwmbsR2DXn9nFIk9RD0_uZRalzLYE5mKTC2lAn_xMq_waNQTjMidoZuc6a_9il856RSelUZwqPZ7hN_mH55i9NsOk6cIekmqIYIb0JRvlgaF-9enQJQ9E39txHTNrBHgy6fR89WjOYcxLmilgg0W_6RzXGjpizWND_4AnvcZoz92BhjCwhCK_ECsc5bSB5Mm5G-LDdLXovgRH2P_0lgldTsDgKWfKwc9veG7MX831XaHxxmLz3UgHelZLBAUrDn46fYavUl8cjgO7NQDz1sXX4UjCQURjmRZwn9Z6s3uF1rNGd0ERMAf6FPzvbDyrar4EIT3Tx0am1ssMiYFm8ifO45S92OI55JaTDXiUdm6AIa29qy2MZWitVrKv0QG-XpKp3aJrSDCYpOJESOk3R1HVJWkG6WXsYZQPCrzbl3-HWB0xnL3ySyLq5H57b0v2rSNtbo0hc8IVt-iMmCoIWQeWAAIVMMgJKM6_-_w6T_KyJvKHuYYrLLrqqLoweFTD37mxVSIp5l3UZawy4OLf1Gsu0TMOoCcP4rN601FSpE7L6EKkLT6Zm307AaNsNdZjQvkqpMy-1jCSfed25YkuBHtiit2I9C27tg-yJWz9TU1ttRT-Cq0h48asH7HT1TUxXSS-5b-MMPM4YRHxnIPHdrSAULtH35gEZ1Xnmt9ot9x9DmAg_shpYnE0pFfOlAs_4WmIwuejZ7N2GIeyYSiO-EiQR138qadPE-5Ojlq2-X-wpj6AJSNHjLkcoaE40dYtdc3u2bQ7pUlsDavi619HrSTYt679Kjxqkdokb0in_xoKMbC2gDw2QNEzBT6Xdk2OZxxhCjBZk0SDRp9-3Ku6jEKmbxkWbaQjD5jXnOZoR8psS9VbECXuyGQdBOGitkVMo5vEYB-4A8g2qQi8AUSsaXvY7mtQujJoRVfNYxJlJiuJgVHWGNyx8OAV3ankA3evjIcm1ylPTkqtCznN5fdwsU6OK5_tNE2AxVdnc7Mnom5-Ib02g0R3D5riyiceV1xoFXoG1q0c30WLGAxOKzMfoArsr4vvTFzK8s67FmFtQNq9mkeJt8xattkpV0LKF8AdoA5a0VIuWXvvL5V3Mp6no1iR6TdsthE06gWwFdSHTOg-xI3cF3C9gztS4F5yiwUeF2dWw_QNWYTsWYQbZyNkLe2_rOgOpy3tgGBdfZr_qo3IXdFFuUYS3hLIDzkqwtCu4uf72U8JCd83NofKX3LAaljpXlzVpEed04AJ85PvGu2FQM_YRb_OWrx-Aume-OcLTIAnonDf9OiNABtVdKQtMg2wNn6SCSFmwpkH_0p-2ynJ5nCY2Eq6sY717IjqCBZWIT9zfbvsQo_raUqLQN3Xm8-btkCNrWhuIbuuhafk371477bSC8Iy4C1-Q1JB_qogjkUREy2r-V5Z05zXDwm_cK-t64HpBGPcpaBy4u1-gM0j3qOfXqOhDrmCchKf8TCiJnndRTq6Sl6HYvQ6xvrG2bxP-RgN9491mKO9hByLCe3qcdlMadhb1B25JPE3P-WXpNqETU6n9pasbg23Ny9B97fMxWoBs0Uy6WGDKgz9nAqK1R6KjWlB0iAJv1fjn3gDxpJsr2WzfDEf-fAVMGduYgjw9Y3rXUfoaEuACNaL6NStqH-OYxdeSxySkCHwgcDRgCR4p18qYg5h7n6weq3nMP_o9UfkiDag91LK4t-4IESzvdIhu1uIYMI3rRNd4MLzFWhuFqdR5n1YBBryx5nSRV2wf4TCNaBkC4K5I9ZWvRBVy-fPTSv7fIfeFGEoMkDi2eVy7mqEKhrd1sjAR5YnpxDBqvu3e_V0hNGGWZINAhphFxnN5mzNsVDY78xQkRzk4RttveCZhX2SGwdWPAOGjmksgeTIPjHFfqTSmr8L9n247c7kYc8fBDduj7UqFMQMX0GdcP9XnD9-vMRX183qppMHsplF0gxrE9NH-UYWlD81uMbnCWRaD0RWMHCO41TF2UUAF9lYswVjcs7YFylpO3NDpx_KrqyXVdxwMJpc4X7Nn9IlX4X12D4y_eZwMLxK-oHAVeqM5Aa2ROILD33-yTrKqjdUPQazoiDR44psgFwkGvJGVF2ZebbUAL9oCBjQVB39oApNJ0-Hls0OCSfp7wE-a0a7C1NmF5Fg-qf92Ezc7p412Zeei6q2eZ7oXd6_Cj2K2A8udcayuBHFZPUic4Y_mccqlDcgd18Pod1YBqNLC-_WhqN_plyrGRfnax5v61n3XOwWYPdu7wqFIEOJgnsy6lq6xyarWiHPuoLSIMIU_cyRGXPHJXvboOnMHzcijHZmCKbuDTCyoFMe_R3I3hY44RPfzJpe_tfhoRHIfA_7vXu-U2vWSqTitKZogsQDscyIztw07keZDCtr539CXjNm6858R8muCGMuE4LADIIm48eexxy-_OOldOy0Y0qPfeBEwo3dIPT3gD29yhNqspHCCz6vr7hOe1hT4V77QCRgxro2OZbcbyK4k5Ef0QQUekgxjMQQQMkLjPVHrx2j3-sWqhoCUeaZctGVYToygjjLD2fsIY6EUCfW2ODgGIeJ6hie0QQGBQJbqtpt0NNiVw-cbkmOIpV_l53RUooCkdl1tcC7Kwmn-vVg7BiiJYLhjmw_438mluxdVdYYWxjn2z5hp3zADb7hQ9eoXGmLqpq6UmabIailfUFu828hkK3MATLn0pI0fr-MoyRMhRkOkCM1vS4ALyXY9lFTiTRZx-jetOzjGX5I_rTk9nDOLCjUf0QN94NiNMrdwMXuFnffbLZl2QdPy30MmBzHOFkkyW9Smi8W-XlnXGmtdyG0MjV3ptlvtcQnLBDdNaQrzTXAVb9Ok-VFnxgv-SFmlTdrZfblOJ6ISOuWFEaqvKT-GUMh_GC8lsnNuf5NFOej9-r2fxL-0OkabLp8L6daBVqGR4ruP0hfKTDy32AqA9AmcXqPGer7W3nOAsl8AR7Z4n1tWIeH9GzdMxevx72yMmvfGd4n1Ony4LZR_MFz_F7KXLC81QTc58b8kUbq2zB1zCKUqUdM0irniGU86ZZqSTYwsUbrvsBuK7JtOycTbSe1OmZSlwZI4_SHFAo7SsNqje3KiSYSKg7vQMkymZ4ShBYlhy1w_SFZGrilHaC0tHQQRPdfI37mHyvh3hlRR3PZ9CDUfaVTH583Dcurwlh5hQNZYy1Fn5E10EbBrwQQsUcOzYIhhixpmnfXg0ZhEIz0JJZlOyVmWEuag1pBhmxeQAQ_KMmbG-epLVxBBv7Ic6hWeBEmuJG9DJpQE5TywaLJE-JJy0MAQ1YKqT60gumYH7sNVvfzb3GzBv2oBd56KXxv3VqwxnoOc8Vvv1AxMdwS0X46j_ET1M4_-g5TAHgzSNPAac0bRspjcdOeGbOE49d-QxXxuU0kw5MP2tL4g0PB1EVs35E7BgPNLpLfSN1330qf4eYeJYnFJuW3hxfBqMaWRY7jRYai-Uvr7Pq5S6ncyZHp-okR1SFIHC96XDW7d74cDtToPnFolJHv3K9G1KpgLiJEf100shORsKqstiBsGTSb6rgNqtitL0OkwY1IrYlZXkN1RznIuwfeQ67__nJgu3wsGT8BcfWs5lvwFTMZLU0=",
+        "id" : "rs_063b1927fd4cb132016b09aaa0cc8487d08b7fcd0d8c8751bb",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "ROAM-30 costs ₹1,499.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_063b1927fd4cb132016b09aaa0d11c87d0b666bd7fc28b6108",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.",
+        "name" : "askBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.",
+        "name" : "askRules",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 441,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 97,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 81
+        },
+        "total_tokens" : 538
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

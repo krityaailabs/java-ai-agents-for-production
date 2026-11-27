@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Why is my newest bill higher than the one before?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ1oquFqb40Gl3Awqhztse1yJOX0Ie1H1LFjkU7m-PPDCLj3ypVy25Pq3nlHuCx86gEh7BxABmZluSt9kZAPJpBa900XJhEi21uD5gYnz6zJYCeCBEznMkKvDsIkHZryZuv1t6dl6bkfCTsivDPmRhVgySCdbe9f4odpt2nMyPztSuAAh0SZnZlvj9NvQwbD8ogp-1CL4MQWruDd9Y9ls148zWwo6iKUWZrPgbC8jJ5cVDJ-X1HlMg6w3nYZpM134yMttShNrenZ4Q9Kq8p7N19W3jsV-o0HCiiKhwqzMlFgWDOU-NixiDNeve_Rod3DTNYg9oUQA8-1A2MJjer1ouzuCgFWC7DiTTKr_upB_gyUVFnrEWcxHAxK7xzLK7c5N3XPf5Kt3D6mthzvtAg64ZRiDGY6CUa3e24DDsHOm65b8dZgomyH6P1JJd0MljHUQcOtwyXhzcv8rqVytZ1m90oJ0snCEykAvY3hLVbS1rZLdNwDgflw_2hROrExaxkWylFFlbklDywdjW6EN3kdkL6ykOviNj3GQ9FAlxRsLQNDkxyCRkw7HliXTNUOUbTaeWaY84NNOpqBF7b2m4T7PBUmYxxgXg_BFvZA5TLT2LCbmvBrmz3_niwm5mSgDzSMmmCo3P2X-U7OxowayZ8dyv8l8pZ91ESDGs1AG7BLzu0tc0xJVTbRLD4Dawvd_iO9vlzSg_qG2U9UlLFGINjcFsxPM7IaCWOOVZfoqGep5oVi4UX5w7UiZ11EPdiC6nywY1KLWYs_UHnowWWsqQSYGxyhPxIuPAERZgH8_QhECnXX-yW3D10Q5S3szXCR2sJ9CxWrLHyvkcTsOn-mh8wsGMoY2hGknYtoOnpzkOKk_8rzpx7cOO7UfotTqWv1pu6cY9S1Z4IHzLCe7XrlI748HahCYzTTnQDmv_6B_WssQ0vXBzgfmXCWRCEd7wppSKAL8JVPfx8I-VlEe1WBmLZVRnocnDio1HmIgoDhgkdg3AlI_IfFYWm1caVOAyBSKfkC4Szg4mXBZrWeFRkQQBlWoWawdkTkX1dnDOvKZuGvW8TmMD8-iY6Z-0svVBSc1i3ZrFXbOtu6EBqvoNfzNcZ1zFDqR-Msbqf7eP0WU1wHEauWpVIxzKtsAjeayf8nVNSZEQrIqlWSjjjpT87HjfCxlCpJdbH4CLcAvccutwHiy_ndjgj9I1DOMUT2hqA0xLwFPRugVdAsiDqmuDKki9VRsLl9crWnFOIe4QJAPtvhQEyaeXG6NPSRwUPjqKrVQJG5RuVtHrBGbLIWaTuymuBEYYMxsTQUorzSm1pTj_eJhI2KnW8FtGDQX7tNgygMFIn3NQnApFigoidAVVzr0CBcher90s0BaG97xWg_7scyxFO0TQHENGWTgcDF3RStZlorHon2nEoPeXp9itzNptfkKjiYVzU7ghvxshGoGHa9Qvgfn4P4nCsnOuSvfsWHmANc_pWKPGY80e01TIKtggd1-KcyjRolvHuLuhRXD-fXIimBaPATf8-qXk0rfF91b811sZ1AtSJ9EXXgyk8DyC4vy6EHrl5RqgzP7Rx63YYaVoasmhoHGvLDkNInDv4izn5qAcgrsbUsR-ugQztpHnIb6d22DSB0QVZccYxMVvsaw0kqKvp8mZoma-tNpzXuX-cLYwnbwW4CyfbE-C0I950sWyXhp5OXoc0FSilEspupxckef5tfbFPqIrgaVmG3hAzhATf7wWJ0A3P5a12pb8Vl_zzV3dXZDMn8T9vPMKoECaG6mX2N8K_fxEFjM_5bnN1kowtW-JFW8laHVYjIeZyoFLOv_Thp5qxDZ8CG2NdpvN4-snDFf2LFjKQVdtk-cLDvWY_zuVK8_YmdUNmpv_QlvXrhVvvqDXCwXd2_dIsm0sA3v2lvMztwsNrbPhyv2qNtCwGOW3zx0EtuxEdCc-QoCG_Mse35toTQQTw0s-ik6Du51iieXxvamwHd3IAkwGa_iRR42ZgfumikCzrL4ZBk9K9lyWJpqZElCAzOrIiCN-VBH2vBQL0NGgvZI8S_XbFVw2KjveA_62kW3pqMxE4vwldHCsl_sYpREbI_pN3jT4tuyp-LBo1nR33qUX2OyEG8I7HQixQRqbKPgDSNl3s9EiTAbHJyn5wu_HuaxI_JlS9hXBnLTfCle55kyRVzglaSfiPLRg3bViRIFf-kP3la6xOKHrop4uf5-p3Y9rFCo_8lIspLvyfeY7UQ0B0hkbqx4orJ7gRSyhb27_3WdbMDOud4fnvSoYTfzTsTQs8EMUUXqKPrcnTgG49rWGM0aIS01IjU6za3o0MWrjGbwWuvH1EIa3P-7_NLBS1ifgtd6D5WF10VKoHUBOtUsUJK5l5HpyVFPC7VkELDi7HPC13PVHdB4DEpCTv09KzOQ-ZCTY8ZKQu__N4SpvlmHR_5BDGuVqnpXyuv2dBF1Tm-rg2eU_fEbufjzpOm9PloOhi2Iuymh-FSmH9NGHbiE5FOOMcPUynMYCKVLWHcjFbpXz1bNzjEU49jeRYH_z7ClbFbobqicYHvaBF6gerKSS7x31QPpLi04w4Pw-Z_GhUZRUNLHLQ2dPyUgoCOhM0YGPCDO8MV_2XaEWtzlznYBPLGR_FLtgRzVyMauf85iWWRPcE4ZZsjN8BG6PqFoNsO25RnmN5Jnyg-a62FFp6_R4ht2sQlt8vBS3j8EuwSFr2OH3miDke2Q97R5VvkYHrRzd7pWQGis5pM552uiWWefTiM41J8uUWDBliGALCH0N7m4bBM5siY75ADCyEHqaqhz9fyGd4v4wrkqX7VDDFiMlOnMyjmocpBOYlqCMgfw4-BM_Vl-aGH98uYLoDsvfzp8J8emn8u2hARleZYK12CdwOb71XZK1Yy67XNFszHAG0Eye8HYT9k7oLFvRHOtVJ_TJI7bYiJezXLAexAJL7VTtY7ebAcSnMYzXB1puBHCNJd5dfxMl4PwJbqo_GaMAZuSfTTmM1dOdi1N3VcqHM29LTLFqtsYl9i1bTHA1irkTJIIDIq0OwEgZV6-78u4rNep-Pgd-ck8XQuqY58hrpO2Da43pPl7DVZvoL-SYPSs2dSk9A-mz2LVpWt9qTMoNnMvOITCfJ0hdo=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"Why is my newest bill higher than the one before?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Why is my newest bill higher than the one before?'.\nThe last received response is: 'Your October bill is higher because it includes an international roaming pack for ₹399 and a 20 GB data add-on for ₹161, which weren’t on your September bill. Tax also increased from ₹89.82 to ₹190.62.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1446,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017516,
+      "created_at" : 1796017515,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_04802ad5617a59bb016b0d0d6b31d087d0969a7435c276da07",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ1rvHC8Knot_xUuzlVNZzUrLvwaE4wn308QF6rjF_BQI-1Q42Bno3oHavTE5dMnl9SOmx0iAwk5JNv-VqNdQK8VWcgp5vSEJZrh8WHPxfRV4pdX_9W31LOt_pZ7v2TcXRyJQzucoEHiYyTfPnCaK6cHH65rljh41Okv-FzlOMGnziS94bZ65COYr-3r08K4qxM4U7atguSyQdh8c5zaBaaOX-Pn6iOgQ7pV78gnOR9ChA8nvU3Xho3WGOEtJ7S2de3_hw42mpEwn19LxC94xABccygAuJv0728H-lkLhjlUhoBX5jOwDF8We0lI6gcdLvrEByV6EpFK_4LKHzHP2CyXGUasXJZcXAbihFROy4MRQxoDXNYC7DPMnyfnHXKopq6bkGGuelLdbZ7L5w05ZgdkGeSmQWrznFLDebV7Gge3rHRxYsXcuihCyDBzYifnM3w7pMMMTLbEeinwE_VgC1qFEPnDRCKkcf4tS5R03QiXJ57y2wdi-SJZQH9McFnIQIUwQ4jKsBtL_yQ7C1Ti-qBbBhTqAIhV9KwjJ4syD5chGWKSdukwC6maM1sawlhYM_0DmDUzxplEPQRWDWgSJFHgZ5HYitmMpACS3gur-K98tBp-yJtnrVnn1pFfns47dAGcaK7FLbJ2CEW5KBH0dYWfn0FuYuftENJxyVmnqYWz9N7ui0QgYxnemajl1jTBUeXiIdaY462HUAltR5CTxmaxD5WM_0yqw0HLiMdpjsOc4c-HhN9042xSp3ApoWb3RTfL-X1tj1J4oQ9XtfU3nDYL3wXJTicnwV0RvGBSMyKqigiMnxV4yUIAt-K45_a5t735UjS4VaYqhJ-Ezp8LSJK5wd7sdSyDM3h1_-8tmyAnYu8__iRu8k4Rr2m3dGiyujHahgQ3We5dB1iEBDlRVhWHOihRjY3XsyanHR8Mg1IZHEPZeWSiiEvS8h_IMeIIBNL9cFVzzCrIg6xAHyThIdDi9AKNM2BWnwaDiRL1pq-xfSLmLGFioKYBWisKp4s9eFIT1UX4lqL3PBfnlq81n9nLZDj4h-1b81Ewc9OGzxKK5Wu00BL0DcJaZjoAufGw3YB-HVaRCaXHFVWe2uDI7DnZK8sO15ODVXacUCSEHDTR_L10us5ZwjIID0O9egcF-5w5xqfEQ5n-rhkBObhPtPnv-HmuDiuW8-VL2UVli1vM8JqNNgMEc4cJROBjEsG8ief35ZAREsxAynHBcXN7WxoVBTHnPcVYvfwMROKTmN0HitHSLabNDyqZLUi1AHmr_7yfLBnCete1SiDi_RkQgkKv1bwGptbjc_tLHzIU_HTRH6YZAgWPSRFdoOs0PNiDiUp_Kb8zhjD-tOFXQhCEcrhE3ntLaEdAWNNAydRd7zNbWL_pSDcCHGSQiJ8ThPJs1vsSh1q7MKOy1dqJYuuf__hwukLIzI3g9Jv_Wy1Y5W35F58E6JaGnKt1kI3LdfIwQEHQOC_LZaMKLNORc6yTwPlEBG2vbTsLp1p3B_UJSU8SGEXDMUsjrOhnOETUXkdhiOWx0Wa_GUBXhYrMLIfoiEnCtlzzDHgzA0BN92p3dSQ424hl_awXH2D8pRR4U7i7i2mNPI3jl8TtDw21KsXLy5UQK05sarqr9ZwL27EpMJkI82xSyG1-h6cHkn2kNx9oVUu9VfjejAX76p6Gk4o98hGd7mVU3Olt3Mq_cSOJA6ouQnWUnrbFbN0rGy3P5oaKxbgDNzGH0ZWedoPpw-RU3-ihAevevyqnPtc6lQVWE5LHpNmNXutGeZ9QIiT1CcLPfPvVdawQzn12wrygLkyc9o29dUoib9TynJD89-v9CRxlNSonb6PN64CIcvluKESKR2davOFoyooderZfYi4cyMjMWTapX8JsxNGjGFyh8CIEkg7rl9FollxpgfbPfmCQiH8DOipBrruWbLPmDqzKKtDQnSUv-M4Tl1TMUWLM2bPp0XfO-et4-Tsw35TtNZ3wo0MsPk9PLYxHmZZ3YK5eGpCeO-qAsLnkHfpMumqaZbW6gdnJGEu_hos0GLwMoxOh89Jx7h872qvNaMU38uwDfQs9ictQR6FzdNDWukQgtBT9QWkBb72gUhFS9ZXpXGJWLr3LUpyO3gpp6EwtH4gURFZY6UJnDwZbXQpy1IjGqRyfRsoGN9pFHQjoW85vD5UjxVENfmzknsVOb0ErvTM8QfHCMcqJStO3bjVQzfrWNwIWNyMW2Q8kg4UUcFcxfigqfw9cEUMK0Yh7AoZmFuYfVLgLqPzqrl8ZaQT65-lNEzTm1Gfxa54jJUJcWcDNM5PapFtIAgwO1LCSQeUuLzDaiTLRErTK6gtaa8SWw5LIFeTEMX5737erqCGcPIEBXxRcfqDT41JbQZKOx3k0EDL-Ja5BBMBrCWsBGV-jgCHsYYd72bW3JBhYd3Yvt1Hg0LjizsrYPNR5nYqOQ6LGjGlQD3jgMCndd45SkRwCw5Z_OeJdwComaA4Z18AjvfFuWr0i85q5roPwZ4IjydHCZ4jJFjOirvDNHHoroR5BYZsabdpxs00xMxIRbh9p6zRlWM3U8vwv31dwHs0K_XE49DdaYiIOZycZqOXkvpjVBuDfdM7SvMroxnq8W_YVBieXcNsurg6UK_1saUnjM1U1bTLQap8u83r2O21h7hEeKuQ28pTPK-pNvAk_4qQatSBd7qV3N1AYz7e40rSH8K3Gs-hzWNMdzPme8wGzBuCRGaUkNJaKOrwI6UoUnzXR8nJ5SN0R9N26RODi9r9wONUEo5UNvTmR02IiniG-REltnKWAKAq_B5bCZrpjbqez3XnsB6Q3tNu9oW_9HxLViW3wG2-HefJQLuavHedBpdGJ8UdFMcGUFBVIvKjMiHVzQlPDKQQ827d0",
+        "id" : "rs_04802ad5617a59bb016b0d0d6bc1f087d08b7ba8db9e6259c3",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"Your October bill is higher because it includes an international roaming pack for ₹399 and a 20 GB data add-on for ₹161, which weren’t on your September bill. Tax also increased from ₹89.82 to ₹190.62.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_04802ad5617a59bb016b0d0d6beb9887d0b5c3037474445904",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 722,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 85,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 15
+        },
+        "total_tokens" : 807
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

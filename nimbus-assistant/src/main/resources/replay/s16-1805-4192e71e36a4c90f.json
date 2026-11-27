@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much is the late payment fee, and when is it charged?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ22jam9S_-Rr_W_-uuVoexy5w0U7Y3rAEy9ILn2dlAVBoYOX2pGhqXiYS0VP_lMPMbJz1UCqz6CnKtqBs0AQjf51pvi-z6A-kcfWCWF2Rxnev1wAiz9XIrLVd7zXq_VICWu8Ie1rXKQ1eZrEeBgzp8J_YXKGlIoMtaGbSI7GLm9CDMENNIc_H7jMossuy555hCOXw-3D9C1zrdTeGulDtrGwAkEh0FUzwRlOcgv84TFd47RV_zKGQz-zhubMT-xkIylY88aZXxpZKLt1BoHg8qiEyGQ5nuhHQg50FWY1kbXEFo36tSc2v-IzMPQvzbKrQyi4XB6l4Y8uDf9SwSC7YR4AmaIdxz36QR3tcVw4q44nnqDfrrN8g4h6ssvlzkZy4MKQmltqFQrPy7XieLLAQojK2ZhkPhee7glD-qfoYMI3xNVjdNQH8-lAVjC4CL6HdTTQQQ5e7NEHFstkK4uI8c1ayi-KXKTJSbNprKtN8qt2XUKdifrGLwweOp8YTxnbJ1S2zbcF79JKpb16U4xwHn9jP02DUKFcmgfcR-M_prwEEvcBLIkjFHTDt4JBdR4sPVtr3ibbeG7nKekfuX3s8Edpg27I8ZEfN5xZeZEPHoxvHmGEPbGYhpG3gjzjhDM72iiWXc9O2_dnRrAJ9_j8-4Bn0fPucRR5O8nPslZ3vTp-VfBFeQF6riHxtInGT0J1Qgdi0MWoXW4r2VIF6RDsmFYD0kMFuBJ10ia66dYNZVr1iVPw32ldbUrMtaKa-D1g2-bTR0j77qCuAUbdJBMQEzKtB8V0o5YiEcFlKNzlOLrHGbGyse_PebdIeYwXY2Un4rFInV2qq8n5T63JT36aRr3_sd5Z9hmVyLbIojJr586svViNtQBYaXIoFaa5qjcfZVs-Vm5jz3WJbxBFBzc3oqTMApLZ5a9ygFafVgcjUDtSgQC_4SaSwEKe6RyYXDiTLie0iKce2YvQcZ6j3Kb9I80AMPdOft-zVUxykoOSqH_eAU0kQVEW4YWl3q6oCUcCbxN47bf4N1A_XcfBVOAledINDT6Y2rNQKAX9rt_q858fUpW3sSeRCWVANX6bbAiWJ3U9zrOsO9IW3pA-BHC7VMsB_t4uu_lT8lncZCX5qZA0iVIvlFjtGzcW92I6BnL_5jLJIecAKGNoCuSzC5Ke2hR_1TJHUaz_zcMOQbg-fCxHSzcKdssgu_Q8IagHLzrCtp7QtEir9B7hPopq0mTZzu3hsH6feGea5nbQdE8fGyn2klKUx7bMIAHJ4MnSZLp0aKDljnJ-cKXkuTc-dSMUeh1dmHnTO78nvoGsMQqL7CWe79KTsq_n-hOBACrGClTZ4dK5MdosrDfAHqjhstlru8Tmh9JlTOsRmgJ7by1JtQjU6iyRyG2tV_dbwhBWx7J44Kg9IDcPFkJJRrFsl9Hqx9YzX-1BrsfpK9JwVQ49hpUJ5G_dr3UyKk2sJ1Di56KbGsNpr3Kh5xvWrxM_KXyPqbKzTvwVmfkOmbK5Bt0OiXg-xHba633YNSzo_0eh08acxgTBkvPT_vAfeF4HpQwes_fUv_dzQEySn2gOS4e-jw-60EoXEefUv8E3S5vC-QTZrwOyxEHRbuy-c0pVRjxzsiOCf0RF85nfNN_lGBxzz6xb3LbqAnm20_XpgAWLxGXnAXVstigHJnD8oxFEoJoVBL5yFiH8Utxa_r0X2RQkXqJfaSMn9ZXN9sUF9R-NyGbILttzOwtbCZwOZba43IzcEbaO-nxfWZVD8Y2bR1OkWFZe6UaEl-GDZkuZIN9VCZM_d1WwMlS-fJFadGtzWaUcc60bXHQ9HlkExe12I-ct13sDcoDBY6-A53jTMXAEwuRZFJ9i1dv-niy9sXjWZV-8YPdVXDmHfT8JbDp6HOaQZ_mDZyzoeOTWRCuFG2d6SvQPiMrSVTKLA63Eq8Ht8Plu8XHD_j-L0Q_VhfNyVIcrsZd1VBr338K0s65aNdMWoHwW5DWUe-Y0K_PuqjF-N0ybCD7Jid1pyKa30GgKlFDZYsk3jhWIF4ujSOZB7gDJSs1y8EzK6W-kq6kSe45jyapIEMjK3edHQspsAUxuGMd_PgNSXRTtgb3xcEjnqNzG7yZgTbLR3Yqvrxc5w3SCUUE39CButjsQGB6QfiKGTESjETaWSCvGsWOxK7WoIUPlK796iCkCwrA0GXa5huvwihx2cQ7mqgSConZQvqj6IKadDON-84HP5zLxsNjBt0-Fmk0hiEnCxFjCn9llpMzcfHUuK2C7FwJPwRIf3myjWbhKWGF5eSbgIsJW1o1VeDdJMZP8xGQAB_XZTy5R95JHvwMc7_i6v7eRuKHXHvRVuOMZxN5ZZ6BxssJgelgOxUhkR0K2WmGVg8zME1Fm7ocw2Wq8bFqS_Jy0YRKnXMcX6tXAw503l1NTQVgv49YVqUdXahNJwfWZs3T5Ymt7PxAFj4PaDfX8DRwStRl1DHLN-p8bYy1Wxk-YnLiG7CmnwrZXpgEHDjdHIeNUMBY5wvT-o83dZF9Yr7syM-ieVufZN1tKL1UXUzFwy96N4qZDZ8ZhfxcnUkurZeWmYPKW65cH2ZNthtMUvhWz2yRURQwqZfHCiAKMzU=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How much is the late payment fee, and when is it charged?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much is the late payment fee, and when is it charged?'.\nThe last received response is: 'The late payment fee is ₹100. It is added to your next bill if a bill is still unpaid 15 days after its due date, and is charged once per unpaid bill.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1401,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017592,
+      "created_at" : 1796017591,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_07ec8a7e43e6ea37016b0d0db6f15887d0ab0216ca2a9cdc0c",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ23rOW9nEI6yzXVQa3EHbDIeLcYWHpUd6k7ZPrvQSx9bbe7OUJkoDzhQPwlblJuYEQB8i_weFhBRZpT6YZ76mP8iYXWw0Mk6LhCLfVud3MrAXaxU0OA0-M_wsF2iF3-GfDemfIO58Dh-gClmu9aPL8YUimGbq-UB1CiU7YDTStkahv7HkrF3IGQoz-ZeePRlvdsn2u_xuSonDe2MT9jfoFEFSid5ceFipjwyiECCr-8rK8sP_O1xWWccnpwhmrWDdhhX5npVzXqg8_RWEMHM9HGhui3l9iA2Xqulajp-A22RDnwytM8q9cnbiCwtKWGOwtoI9QovKsL7f2gePg15rouU0skHk_wepiv1Sdir11iYaj9DtX1X4NLzSoQc29A-zCZVGEHa5zIFbC7EIEhgH0dtsW-xre6FtNUm6YsX9Xms7rcV_bkEVY8s40oEl-tMntWmJLuse7PLYRaTXiRa_hApOFcvF9pyTUBQlItCuXuioe08Uds0z1GJMRZS4x6AzbsnMn0KG6Pxcm9PoUmrHtJ37c87fvMb1__cTJo67CliwP6S-Yp393BJJw2tfpVaelb6aIoaWgq9OR0-rk5um4WM1fPitlobnRiiYKC_mbwliINgL9E36UgR82yDQL8VAeonT29hOwXZypBvJELSwKzPz3Uujmy30uEhNk7tucAicVgx0w_fS5arcCPgNrezku9aIcMajRhFClagvxI8tPa0hfYPKPc4puJcDJP7k9fJwLvlodO1gCTlytjF_COFbosAlKNQtL2iGtaIynE0Cqi_4GpEH48dCt-7p8xxdRiF-xpLPTL-LCOu_xqzmVjek1aUMmcWoppaSYHjhpZdlaAgLWC7rh4zGkzY5z_78EXL8acIWrTTbdZwvN5iZtqmTow9Ial8y14YNMrSucJQJi56PYacM1FGIElf_xTbrS6BZu3ZvgKRicX52Ix5yHrOajqUcvLUGD2yvHelG-YkC7c-6i10YlGd9D3ACb6vkLDr7GZb_8VPzh39gNYVGfGayA8Enng6oxs6KvSi7joh4B7FR8Hr5o-sHFxlfIp5kyiQaDf0W46vDvvkc86UQ3caXuVySe_Al211XyJUfgyTB7WddPh5DwVi2pe21BtsfONQtQhMxeqs8gJlHc4zoMAn9IWO6V7AbFlD_h_Yq9HW8sOVWoXcdCTBoiyvWTxotskYzcegYb-els0n143_AfNiZMXrMWmgHAJySTBcWu-wHaB_PyP92hvVsd4QUXWCiqhHMQCv7huoP9Kt_7Ms85Q3wYcS0A0aI0lnS1_3oXpZ7-WFm9C-sqr19wsLF60cb2F_Gj3VeNm3mdQLeMGUCX2xjfIyLRIDeoiM8NUUSDtPVz8RZQaiNLm8qfj71JWSv4Hv-qVVqfpQUJfhgGpjIdWhs49zR7ywTGsMQ8ccM-Lb4Q-yWR6rFfvN0TUDTLqlD4KrNV9pbuRJsPHt1c7viX1s8SLv1x76qSNkaOd0VVmdl4Cwq5tk0P4QJQYZ3RltPKfjCzAY5HIQmQpdRpuLi4X7WpFrT38GsFhu3_icKFMsJEhWnOiGTXPxtDh-Kx68uMcIFz40teZrQNPqLOpynOggJSLhEEPdnEzQ16Xc40cUqkK_sa8KyrlpTyp2NPCk6R-g1WNdMGne9aOjxXx2fn8jfKZuG-3KO5S1M-bZZ_FTX8ubwTgE2MVAoTZdBDo4WUbWXD_wP-33GndfvuDDMdfHU_rYdvgFuSzrFOexX62gLVuRMFVZYM4j_8T-0U8-fU3f-XSyZxJBInHqxTywwGo2EFgR3jzYyabnkR0vUgvtQiU1G7vKmKpCySZ_5ctWfmgdt8UgNw_ponBBeojGAqzEMeScg7ElWAheqw3a-lpCJ3YDa9GNjAnTWchqfktMNKpZZU9PiKyqLYNoayM2YLcrD1Ky2GTJVaByo3SJ-0rdDs0QVdNkVj8wXsZWyVLcKaLQZflErlZ6_nUtFA7P1gF7Kb_KErQDd-Jz_I4mantGtZ5VSqFUX_uhDoOfX7x-QIaAPwmuHEKtUVypdZkWkbH6yOI4FTNhInknOohrTX7o-1FlkgRn6gdVYdGea3AoI5WB69jg-jb3aNJFaPeDtwPRMKTijbMQwH-hPq8rHElQallGGgQplvRnHYAk-PkyTsk0gRlLtY_48N2v2lLmlHIQUFuaz7eydX1s02l_CU5efqpouX_uuKKir2xqU_11xJ5MpQeF4AqBIZvtREZG6ywXfpGQJ08mbYYRXbXJFrnCoxhvdrk14zFSQFDDLBKK49XNfG9NdjzlsMm4YiasyCEvf9zCXs1Fp6ujck2kAH0755aIkPrsR1lYbiADq3DFmBt3nSoOQBPcEcqPR4beqdYSMGaMmigoeqUoFA6X_5NrTNF4FvHuMQuKM4xN-jI8RcjSupJ96Rkf8ISj1fqjgcksBEDWXYv1jFfmCPgPmAuewU0A6yFLJtLN32F4OAZo4bNkDt2nXcsu6O9VYVXgdX1cVKSj01LDC126xdKMaQzioNdhRZNiVZg3zD1UA6tQoA6zUwSy_rBQmqRvMQ0Szgr1DKAWUNvTvkN6Vsph9qHQFlLBMR-jJjhX70gGxRixHyAqU_xy4l9Iq9DpKSIXsiWSrfUWFalbRPp2MMeadvlXW72zkVtdf2plp2tX0c_XSUuBXJUb2ZjLZQQ2-8a9vWQzeozxxRvFrCVz4Q1mtjVxC0iCFfcXpZoHzeYdRhwAPqhw9M6l-l7Qpmd3y6txhFZoTUeIEJ9oHz3PJvOiwznTh_qLIb6uWmqx19lQ5pYLOgO3gBO3vZaASjLsi8uM_TZNzxzIOxVJnXuh2w-Q1wOVq2ZSlbiPdWZizEd4d1uqurS0cwN5d9uddaj9fy8VO7tB12UQFal7CSvUZWX9fbSPdTa8Y5PJBV-JsgMp5f-sZZmTsk=",
+        "id" : "rs_07ec8a7e43e6ea37016b0d0db7816887d0bce8a4f136bab168",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"The late payment fee is ₹100. It is added to your next bill if a bill is still unpaid 15 days after its due date, and is charged once per unpaid bill.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_07ec8a7e43e6ea37016b0d0db797f087d092917f9f814d053c",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 684,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 76,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 18
+        },
+        "total_tokens" : 760
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

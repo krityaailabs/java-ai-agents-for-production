@@ -1,0 +1,230 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "I want to dispute the roaming charge on my newest bill. How much is it, and how long do I have?"
+    }, {
+      "arguments" : "{\"question\": \"How much is the roaming charge on the customer's newest bill?\"}",
+      "call_id" : "call_0b9847b7ac1741efb920fc6b5a137bf0",
+      "id" : "fc_07e9138b095bce82016b09ab20959487d094e90dec5b398541",
+      "name" : "askBills",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "arguments" : "{\"question\": \"How long does the customer have to dispute a roaming charge on their bill?\"}",
+      "call_id" : "call_56d72cdc0d1946a895e3cf62b42bb930",
+      "id" : "fc_07e9138b095bce82016b09ab20e4e487d08df015e6098eaf0c",
+      "name" : "askRules",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_0b9847b7ac1741efb920fc6b5a137bf0",
+      "output" : "The roaming charge on the newest bill is ₹399.00."
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_56d72cdc0d1946a895e3cf62b42bb930",
+      "output" : "You can dispute the roaming charge within 60 days of the date of the bill it appears on. After that, a dispute is accepted only if you could not have known about the charge earlier."
+    }, {
+      "content" : [ {
+        "annotations" : [ ],
+        "logprobs" : [ ],
+        "text" : "The roaming charge on your newest bill is ₹399.00. You can dispute it within 60 days of the bill date; after that, a dispute is accepted only if you could not have known about the charge earlier.",
+        "type" : "output_text"
+      } ],
+      "id" : "msg_07e9138b095bce82016b09ab24358487d09d4b1ce3fdb5e9f8",
+      "phase" : "final_answer",
+      "role" : "assistant",
+      "status" : "completed",
+      "type" : "message"
+    }, {
+      "role" : "developer",
+      "content" : "Your answer was not sent to the customer, for this reason: The answer has ₹399.00, which no tool returned in this run. Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool returned it. Do not add, subtract or work out amounts."
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "askBills",
+      "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "askRules",
+      "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1865,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795795750,
+      "created_at" : 1795795749,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_07e9138b095bce82016b09ab2521f087d0b9c6ed7a1f063917",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCasmOoxkRUdgPqD3bxdDcgcXZ7408LfndqyFLIm9BzQawaIuC2Vy53so7MudG9P9kinfGLVyUaNJZpuNvbIwNz6XcUELXmId-DuxwDgbkqLnz2zb4ML92eY2rT8YMAVSZwFugBUwK5sxn0tWLLl2KcaSPE8Psmo39mguTMYDcvUCv_CikRXTQQ17g56jvBvIdt1xmSoJFr1Y2aFhLMTbyng98qaOKyW30KHTOnqpcxp73AfQ1MewxeCj80Liwk9Fpa5Ry1rolOwOFtIf9SZBOUKIcqWtCSzQ_p3kISBZqwuFsylYcRAfkarPSJ0PsWKS_MZPKrdOUWisaYuaatcA6MDrduEM8Tn36cGGd-jv0ctCDEDZ2KKSWld9qO0DA1M_gdxKC6kaQhPTr0m8-MXR4avajq-1qcwXjrfZ9SUrz4bY_Las13qfRLB4xKJ8lwSrCf7--FL911LunVPeZXXjRnIqGZRaYy9N6fROvJ0mVPGs5zNBK0-Uk512Ya2YcO8PySIoPvfDx6MUsNUINp9oJonswlNv0JQXt6Z3rb8kPnzyHrysRdCrHav806xf9ex2JEoaF_mvt8OhyqEywe5ftrqpkaM7L2TQBwSKcAoTddxNsr1zPyM7XQ9ikLh2eaenLSnMSE8VTyWCSh4Uoj1JmBPaLdZI6X6xS4ksW7PeOC3iRnVrr2DyyJX3vsx7_lbsh30Mp_jzWrqL25OPZsnkOxE_iK-Dwy1fsQedm4ccnG3wvsNiJey-6hMwNHZQFaG-KWxX3LxXLbqbeVrqk7Sh5GDY0W4geIV8QbkGCNewvU5K4m2E2n4oFW_WC_xg3hEW_Y0B5-8E_gHHBc4X1FN1xyA4LQNtYv6EEoscfor14QEcdp2hfo9UDiVl15gqgvRjWfiD2qRl4KhqbABcrUoEeuSS4G-vqJTmrXaQ_-4Ge08-I2wygClHVuHKwrCZ6ZYy3D4q_IXmQHhdTJNwZ-helTQh49R7VGoLdrcQOQMw7xF2UWIfnCFeAl0SY-m4HnDhGxJEITJCwztWu1zy8nULcHKbcWgnoYejjbkrSXDxMG8vdMaB29QWtLuQjSmWSedIiMrF6qlkafAWWctwuxDazfWpGNeqmEr89RSEaaWdiTB7wSf5RN1cw8HAGL4v85FXeWio6pFAa-_on4GG1j0iTH6HL-J526VTOKrGZOz2KjHCQuNNMxpDLF1FKcBrfOFQYTB5grsYJnGYeoDzMHNeyUgPL0qOLTE6HKHjicoUwjveQjfkRUicZLUI6cqSBgT98iH8oHOcDNdAThde-tZdvbEhUnZASebxl4hDTlihH4eDG6A_8bhBZjjE6vqYj34AR9FuZnS2UOnyAsAX-9aCIAiQAj4VMuqYL7OsG7skqoIFWv6f_vfzU8jMKXa1EFDy7aA2CfAzMYVCZ3SP0VD_2dWalNaOWI9jWt7TJ7mQW1gq2Pco2g5SKxndNU2ZKiAd2Y7VBULq2mz2y4Eat-xTYRKPLrCxPCs05KNRxc7S8zE3a9tRm_qiPtcB-8bEGuitWTi2OTcUaWozla-4k0JABbLuCgggXqWPeTY8xRBz6SxYK4dAQgSmqUJBxcrj3tTjsDUebjWlNi-gu69HMLOqWFoRO6nzwvaO4u6T7t3b4r7GA4-bSJ--kAoSOzx8RtFtoyRkvwkWyV5PSCRPipTlaT8ZVUlrWanVi_CWP4rkhCqkdDaTZoxXIzLb4_aj9FGQ2f3R9SFyy5pCGCaEDDfBi-YvsykrtK5hvcj04JeJYAZioI-jIHnwn1p5QUYrBWkDll_bu-cdFB69NYI1jSIQnJmIGajJuaLSOmMdgsMvZ67_tEWnT71nssdUnGm5NVKWnRPpPyY4JEkBa1IE0FsK1LX9q6hP5DBBZnJOcPyducwvvE69p0Y9bc6l3WPXz-YtLjGzGRJILRjKce7R_08CTyVZKs7Ck1igiaTZ_jWdtcjgsFR5tGhi9t4Hq2kZSJJgtwFcsVinKOblh4v4DezGF-lI0vBw7S5k0sYgREOWZuFsadDda2DsNSVskZPrXqQ_aoDscngSQyTClU7enxFsNWeCokBfrj50DrPAZxoYb-UUoAJDpp5PS1JM8Orhzj0DDtqq9AN8eqx7wIEEaxaF2aRvqkR8UyZiqDMehA3wGuOBpjwHULT5IF9TNvgfSazrTCMTrL6_eaqs43DxxTH-1EVrpj-q3xWJDmaKr7O90o351cqzbBCv4_pEQrAhX8o7Ua_DB5filfT3RNMC09ZXGf7Kzjxiw5aaw31WUWigF1p3i3HPj20M2AMaeBHoHm1WMOl-97GpY3VH0hLmBrrgKnYO-OCYhPn3azNIPiUtFdJZ0EN1iiWHOSpUVV5YSwc7eUYgVEcbnRwiP9THODCyYIF1fov3TTcM7XtxQs6bT0dgAyFqAJtUtv2IxCju_wjqo3S6xtlsJKd4xhRMULeGTRUsMT0z5hYngXPQQs7CNweB5r9V8RjDFstNNJkUk0UoA15Ev6yTzrcI6o4qXrEmaMAzEB8F2tl-FXNYZZKSUlC7UYdr_9aWPDhOYIXoUdWS94vbC8tf9PpDCuu00EkZ5NiPbXNV1C8R44XqeeiwaMBgeLwUYGS8c_0DQys83kSQK7u50j8in9xrwbkuFB4SbhzF-_yS8x34DPR0RUkm6TpoSEDvMW_hd9ZwT_YtIvjnUzk7qFwBo-J5tUXdunklb3LVzl8js4Nm91uOAw9NqJa2U0g0nTO-4pXCVGiATLHaAdzxy6th3IWlBwpylV7tz760FgKBE6TsfS4WvkiUUemlaYaywixIMrf4ekKKVXRBF_ujAcaMo9iMXViPI0hNmY319BQtbj85eO4oLzo0124ntAjgJkEpAd8nUJ1Qvtd00_KwOE7soV_6pOXhFOVGiCozHrgEwxkoxBUsrsytUxXwoRLWD43U7QMw6lmY39-Axxp6lZ_hRHHX5RKKL4UJ_BI3ckFg8TWHg5YI9o8he-lZwy3hFDyG4_xn6Wohn4dP0RlWBEo7HB2O6erexL7lI2QnMqzfvkiOB09g7R83UYObv9Yv1sWDoi8qdmoRT9cguf_xitJhx79Oi8ydm83AOaHuBpl-2VyrkjxF7gIE3SIEAxWBF5hcJxtv5LCRrBB6gMkdAgM-6PhCJuBY_vZHZna_UEoNqQ97Z8NpKorNZcw_VvklwIJktWo-W_TH2dAuyi1zLcpYm4IS6BQjvuYYVn4b2ZBjbf1-hUrrxnLzn1PJZKAWIgWgL1n9SHh9WA49ha9ClL3mSouGP3tCxSjce9pbfFJanHWnma1VXE0SVqQOAuL-x6TMMK5tmO6BFEUIhtZsX4mymdfTme8xcclUFi3GMnkSbqVRVToo1NrJLByD-P_wr8xts5GCQftPJsFLK96bMtxh5kMYlLh0scQlbQuyhasRn2NEsArZeocrSBkN4S5EBlKzEdrguV0YrT7Rk5LJXjIdIuBMTe2f1F3sY8P4rszaCg2v0ShcBaQxM1ST61Lo05BiKDghzunSWKuPbXIJrDRxYbSFCA0jYhFw9k__iz6C7U9A1GqcWD5Ef25MFgoapM4Tbbb5xpziIr0-GwbgDDBks3Ui_7byoiChhDIyNC6nEp7kmwLLGNV96679O-5qiXyxkAhfVNcKu0MtpbFIUZKQ9xQwvMJcKLzehUNBgg==",
+        "id" : "rs_07e9138b095bce82016b09ab2613fc87d088135d13a1dee735",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "The roaming charge on your newest bill is ₹399.00. You can dispute it within 60 days of the date of the bill it appears on.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_07e9138b095bce82016b09ab261b7087d0a9bc08bdbe80f702",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.",
+        "name" : "askBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.",
+        "name" : "askRules",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 589,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 96,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 59
+        },
+        "total_tokens" : 685
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

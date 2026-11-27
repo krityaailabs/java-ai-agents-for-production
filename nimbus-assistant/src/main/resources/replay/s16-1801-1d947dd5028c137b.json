@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Which of my last three bills was the highest?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ2upWg4lpAg5ebImBoZ0OJ5gmUREQv7wv22urH9w53A31vtm0DKXjzHyVaqjqeI-988jOK6FUGdaH1wR298VaYGohvd3SuTAzEaXyJGoyZLaV8IAaT3nJL-FJN71f_piLoNtitnt7Wy30cukosY8iTtDA4Z-N0ToQVFRP3SJwCgSP7ESo8eeWbI5tvllJlf2Ip-H1J8IftMHF0-HyKhfL0bH6GVsaRk0_a3pMCwtbLoUCd3gxkf7vBsQrLziWqqJvaxkAE0x9QVScYKlsjZR-6wRa4svVZYc22kqhvkmTkTs5DEeqHb8LDvo63PTn4SeP5Jiz_wNiOJsHATi4Fwhf6BePMmNqLFLRLzwYdoiW0FxpqIZ-OShq9PL5lmZC-RIAOCj3zh82r0PWpqenapMQTJPgC69pvoM-NZD05R7e9Zrl_zFuSGfJ0GEnLA9yNmd7sv_7jj5cT4KhjQoVtMYSku7Bkf_lGLtvLRUp9u9CB5JoUJ1TAmHnjP7F356PYRnrLmMzcVrWesRu_vgjvLsb1B4s5mV9_U6ipNcidupuBRVnOMy20hzkse5Y-PiNWh5IN9J2SKKxwa_JAGotc7z9Tn0cbylKxWn17IPGdiLoCj4SXW5yAwO7Lk3z6B4ssfOdCJ57LCqXPrOEIFBingM2gJB-1sqnicgOiGyVCa1vUlRR9wTtY46W3gABm5nKdeR3kGIKf0DiiEJBK6ry8TVIOpR7ZfiIJ81dtk8-ygIrS0c0wuB03HCQJB1kf8_oO4NXKM0QFIaVhTt_zOT15HrqygTD-yrPjHJ04szvtLxowT_zocN0Puz3qY9Oh3y9nCdEYwAZ3-rw4RdAFVq1jS-FzIqv7pbCuJ36sa35nKepE373izo2BUjaSaIInihFX9_XVunfBOMh6jB86G26XN54ECbt5B8a76Cw86_m4H8jCvtW621C0Z9Kr4BKHc0d3lyiCIdE-T0FIrfxnjOJzDlLCTPLYnPUPEHW83fGeTrnTYpQe-xDcLFCLmr7SH9fGVR_OdQlyU9gKrHjkK4UxeG4hJVQe6niKM10QSUt5Zel_fmxDyUt0TNU3HP8Q9tCtvG_5z741S7sywOsX17SWccwfoj4hEz60dWmyFtNhsxvO0MzIpK6dprbNXAU-X5xhalZhT0NiuQUOynwQEUq4vIggfTxfr4V93NYrI7jAak86baQA8stMtPbydJTQm8rjhZ-5Vn954HBcdcG90FPBm53z7b4U0KmogRrbRgQGbd0hmWqMRXfmOi6Q0Gn93cYHAuYnFYgVXVnppD4vDWnsZLxDiESqe58Gs1kkhWFhBOYOLxafL0f9cOg0SA3Qva6bMw9VPcLvG3QCGOlVlNQyeHMCB9ojY5qbTpEoKNW0f_WW_yy3eNOVMK8U1Zj_3qycrG2NBvy9Tc1r6qu305LjpxEdWUs1PO_gHnFfXbeMeeskOXPLPRI2wHN92ho7TH4O5oBwuRFd5zL8XjuWeDi-8QzJlp0eS4tk9POxZqPEIbP9rDIxEIb6pVdLgnbiA2gsJIcRBgIwICnJWWLCSDyaS26S-pbevir2c4xjf-oyK6jxTkpzQSfCjE4MqzvhQb3tuK89mIsh1G53NaL-6MSCMdzz6FP3CKHzGAy5TzIv-lwqy6YmLThOq_ZNiRVZJYax5FEqb7L5W3xAY5tU_nQXombGjVnWMmVZt34ib0t0OZY0_K06oWGfEnCFqMbTSt6mutUEIHgmhGTkL-cZr5cWv5iA6V-xwgfgUGO_SXOtSZf0BXVEpSw3ZiF4Sp89uOYs9RbNI5T9dBccwOEZ0yk7bKgfaMB4WqtzYMnchy2mOYVvtxQjV48XhShx4xHFhLuHu4t3fqAAlIr227g7rGDdncMfdkf4g3Fsp-VDzmWVF7Dk6d_iLyM41Il5nFOy3VR6PsExSEEgEtaCKzMVhJFYxd8IFeajmls-KZNSVkG4eNvs2PIp8bGxp4dXq9Nq45FrQQ2VLtqC9KiXhyseWGm82nN6mXvcyt86g91rnopwWgRWEhieJLcs0ymuVqDF5U4BuxAGdGgIlTuQB5ujFYULMdSDGNlDGQH7dGdWRUsP7UXmwsl7SxeDspM7UeRi64BCGF48YnbnrD4Su0QoD3-tYOzNbIR1-wDAnGs5UxAE6Rl7ehOlw7HND8vACOjPnZj9XkPwJXPQ8RSs1rrHKfaRAcL4K9P4ZmtwZ7nJQfJ3dbWU-ZuCRDTYLNM0Z6I5CxzlyYbRiVqBp96mKaYpt4DF0he5JqF79-2uPgr5kun5hm94pFMnx5lnYYMzAy22nK252whb3BOezaEULZ0hY_UKpzzJvprQiuCPBaRLwepgr8wjqOPdcgaYPKbd8robeG_HVQnFubbsCd8aZ1pTXbajBnyKDRTdC5gQ4ZJJAere14FNVwXaJ5ywhIU6VbqtorZYN89MlnS0IMFPNpxkxvpO4hAKu7sNdpudsGklwaVA2GRWhZQ1BGsYFp6XJiD6iQwL406IXkPn6-rkS2_af5EMWy9XlWMxM62NmSkBPcO1M0vufJxQ84kHHxfNdmTDow-XkuRUe50PmweMqkY1l-VMViaClEtTcz9B_MapC_hnOI4XL3v0=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"Which of my last three bills was the highest?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Which of my last three bills was the highest?'.\nThe last received response is: 'Your October 2026 bill was the highest at ₹1,249.62.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1161,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017586,
+      "created_at" : 1796017585,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_05e83462d254f408016b0d0db13dbc87d091f2ff5c9e7a8816",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ2xuuhHvaICw-YFbt5OpN2YQdWdThXxDnRAXYj6C3b3YvhhRBImsxKA3gkAgj2ke7XuqonOi8YHR0GveGgO3vgsjaehCqg7Jz2I2JfSyo0yKLfFTU0E19ueLf3E8IGjsW3wsMkfdbVUiGDNuzLdwRNV5jauFm9q4TPX2I18YjQWKQxwyW2lxyygG3EZzlFWyz-q-D-oObMQct_VO4ys5jpZUxiho2TJ-J3wnQ6_decKNhsciHoQUNz_VvmQ70mT5Ifwi8TAL3wgwq-doiTVUuXKYrG5i5DQNih0piwJxl-5pagV2piMuz6oQeqeUfwKs0PxTUkV2YaPsUFoNj--4k1g6Gk_-fdoCYVBHQio6xf0ZdIjjS4AfEfyGoA0S7ONsAyHbYJyWJkLbbp1zK27cDBIy0KUA5l4tdDqRyvCexwfwUmdhjUFCz30Zuezamq8Mvjq239knhJxIqWGyI9K5jo9lNypR0X-U1Nloa356Eapeu9xtMJZuZljhb1hrMY4t6oucMdvGTuw64jHzoJm9DCm2E_J2SQZcb9RKk2vW3SD5Iv1xHjK1TKVg8X3F2UYto9JfUBDF_bHHmlKuZDIjN7vrtvq-L2GmDk8cpnaDueWFErD2ioDepcnHcjH3Vevhh2sEWYGYQuYpxPotmkl2mjYY55bbV0oVB665zoHRsQPqE2S7rCUJ6NkWwZFi0iXTFdO1P5D4q_M9KP4ty0k6tm4IzmQEMzU3U-aDgOG1JrwvHsAid3YMc5axsl8M813gXj7UOt3o_rSHpZNtLETtBsSBFY7hOmmsP0Z8H4ThkaAQZkHKKvSpJDEbEFrvVGdwX3c6oLtVqo80gDZcbzlTDrHeuSacNVV6LXZflf2vd9qe-XlrM8gZW_LW9j8BHXwBjrTHxIn_J61idlTfrh14P2QjcX_UEAPWFNsuWz6FqTx_k6--dLMLniH-2XHMyROvWe85vAwHfTWNK3ajue9FtKesQ9yLO3ErakTlZ0JJQnQvxkM1_AULnDRnxoM2H80xV1pzUoGP6OUkWQebeG6-9urxCum26UNFgKMKLBPLwDOfm9c-Xs2fw0RI_vZriU6BxlqtnTzIvFqSyHngaKj3E0YuSHimyeuy7GvZW_P3K5KXvwbWdedsjKIpnCFc6NxCreol9DXBhZVnKumHHCnHJ75mRBt0XqtCdk6gA_bxd5esYalMT96HqnsQC0VZCMhXecjmIxnpHPHarwWvSj1y3XH9WHNfQac--JJtZGXwXZounQ3Vv1LuDon90aaDjSxN1UJlwhamAa8eN_BnweV8q4Pjv1FUizmdgZ3AESTj628ZBRqSXm0_llZolLYFqfLVWCNb4PXBvEcsbetYUrd6Dszhko4OUt0IC1bD3owYg9gS4-d_uakgxOWL5RFjTPS_LPXV17Z3ggQtWcBY61wt3wF8ZbBAgoxNXRGyN59Xu1EVMFgNXLOKcmJ5yqPNYjUE8gdcvU8c1J2YMujLZj-noSoW9UURArA5Su4w21UKL10JzDyQrReX6TwTU-G8kBnDu5w0TMLJj8WdJugjk7X19On6LUTUxoPHoaSG_vaYdMX2ZKmoAN_fjnnjsHDPtMwn6rrpthSz5M1gyR5hiBCv9dEsfdNZO852WU1RfE6KQYNgBQUrIPB83S2I6DDq1zneMq4SxreItzxTXukky4MLQLsazBhgxs0i0uJLdN4tpenEf6sfL0mBmPWTKQAIbYAyb5BRtArhejSKh-ioMiGCzho9e4SYcIuoqdT5H09mrjabCCoSwq4I3-sSteH8TwO639cPXFB-GeSGSwqECBrbgRGyjEQTwIX2J__cPcWvfJukxgbjwi7qjI2PaigWUquyXfhzWQeZ02WTeLl9diY42I5PCgDF9NL_qFAF_RODyy1jxtqSv2mgU9FdTQIdrOdcLqf0y95gH5ffGCouDqupCTF67UTU_E_XJiHcOV19jqeA1O70cR7lsS3cAa4_fhv1v7s0uDH_T2ssGp_a8KyBQEoj2GvuxnrMnbpZwKQTLLvA7GrXgcsnpXSop3w-bnyMynwAKfWu3LIuqfPmhv9TWdQDp5olMD_6gupLbXwtcTOA14dQb6G4DvT_cYrQEZoN68Hy6V1RyPn_awbAIXbvaiwqxkXoYmbQqbeohmqJ2KAcBD3oSkQqIa_WhkRMTqObo6fQmGJ27fF5_2U4nRPNKxhGd50Qkpkzt4Q6shU3nrk2miPxmplObGJ0tedsanqt4FfaFjFMq2YmqYmCQT87IYjH5L-Uj8jjyuCaYvRtG0kd4mgrKEicyHNpAbzwZrQJRdaRMFHpVPl8OgzmIAfk3brgYXgUt7HwZ3OcRAH-BGsZfE4Priu0aGFH-7TwS0kdTIFjrdrF7-Kuuy-NM-y9loUWwTtV4jRvuEK2e64OT0xJoZnoDkmU5wGHNJNGD1JmUOa9MUGGnU8aWOX-sp9KWEsxmz_d1B1IGmlSYdEBdCrRNmsA-RjUN1LM2POcCdEpMREW351dv0YWQRcDE8jOQQJfsak-0Tm6W74tEJ9d0Op2xXcbhBw03V4s6SLLrHZvNiyTib0QGxQJSd9w6BnMSQbRbkF07IEIfHZmvkRGQ3EX3H5Whs3in_7PK_WoO1SuOuVcoQUyad_5dRo-QelvhtYhM3StD0ppHFCOutjFsZZaavuyrGaM5yQh7ksPfYebpSn5EARZAy13z_6D9X98le3FpBzc3GxR8wt9WchrYrf9UZs7XRkRoY6CgOjDZh5vrBmqWeQrY_Zzny2nUulTA9bV7jLfYNlKEVQa3kmqwkGqlm9mkof_AM5kcv5aa5PMddnlXeXVHeihn9k7YaP5OQaA0ow7wISYZZCnRug8A6H3Kt3PsILnESDj2Lv3oUm3Dsd2vSekmk1rwfXO7yMN5QSMw==",
+        "id" : "rs_05e83462d254f408016b0d0db1cc4487d0a4e9b98deab0c28b",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"Your October 2026 bill was the highest at ₹1,249.62.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_05e83462d254f408016b0d0db1f11087d0b90b67d74f91e07e",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 652,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 54,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 16
+        },
+        "total_tokens" : 706
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
