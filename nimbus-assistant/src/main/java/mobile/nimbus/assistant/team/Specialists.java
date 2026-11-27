@@ -1,7 +1,11 @@
 package mobile.nimbus.assistant.team;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import mobile.nimbus.assistant.loop.AgentLoop;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
@@ -26,6 +30,7 @@ public class Specialists {
 
     private static final Logger log = LoggerFactory.getLogger(Specialists.class);
 
+    private static final Pattern RUPEES = Pattern.compile("₹\\s?([0-9]+(?:,[0-9]+)*(?:\\.[0-9]+)?)");
 
     /**
      * What a specialist hands back to whoever asked it.
@@ -74,5 +79,14 @@ public class Specialists {
         return new HandBack(answer.found(), answer.answer());
     }
 
+    /** Every rupee amount in a text, as a number: "₹1,249.62" is 1249.62. */
+    static List<BigDecimal> amounts(String text) {
+        var amounts = new ArrayList<BigDecimal>();
+        Matcher found = RUPEES.matcher(text);
+        while (found.find()) {
+            amounts.add(new BigDecimal(found.group(1).replace(",", "")));
+        }
+        return amounts;
+    }
 
 }

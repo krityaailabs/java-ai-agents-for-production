@@ -7,6 +7,7 @@ import mobile.nimbus.assistant.loop.AgentLoop;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.loop.Tool;
 import mobile.nimbus.assistant.policy.PolicyAnswers;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,9 +20,17 @@ public class OneAgent implements Design {
 
     private final AgentLoop loop;
 
-    public OneAgent(TeamParts parts, PolicyAnswers answers) {
+    /**
+     * @param pieces "words": the extracts reach the model as text, so the answer check knows none of
+     *        their amounts. "data": as JSON, with their amounts as numbers
+     */
+    public OneAgent(TeamParts parts, PolicyAnswers answers, @Value("${nimbus.team.one.pieces}") String pieces) {
         List<Tool> tools = new ArrayList<>(parts.billTools());
-        tools.add(new PolicyPieces(answers));
+        tools.add(new PolicyPieces(answers, switch (pieces) {
+            case "data" -> true;
+            case "words" -> false;
+            default -> throw new IllegalArgumentException("nimbus.team.one.pieces is words or data, not " + pieces);
+        }));
         this.loop = parts.loop("one-v1", tools, parts.wholeBudget());
     }
 
