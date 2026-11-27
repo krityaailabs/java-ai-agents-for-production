@@ -11,12 +11,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * one request may use at most.
  *
  * @param offeredTools the tools of the tools server that this agent shows its model
- * @param pins for each of them, the fingerprint of the words the agent was tried with
+ * @param approvalTools those of them whose call is a proposal: a person decides before anything follows from it
+ * @param pins for each offered tool, the fingerprint of the words the agent was tried with
  * @param maxSteps model calls for one request, before and after a wait together
  * @param maxTokens input and output tokens for one request
  * @param maxDuration working time for one request. Time spent waiting for a person is not counted.
  */
 @ConfigurationProperties("nimbus.credits")
-public record CreditSettings(List<String> offeredTools, Map<String, String> pins, int maxSteps, int maxTokens,
-        Duration maxDuration) {
+public record CreditSettings(List<String> offeredTools, List<String> approvalTools, Map<String, String> pins, int maxSteps,
+        int maxTokens, Duration maxDuration) {
 }

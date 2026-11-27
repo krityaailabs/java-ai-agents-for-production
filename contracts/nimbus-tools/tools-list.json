@@ -161,6 +161,67 @@
     "openWorldHint" : false
   }
 }, {
+  "name" : "proposeCredit",
+  "title" : "Propose a credit",
+  "description" : "Propose a credit for one charge of one of the customer's bills, in full or in part. This changes nothing: every proposal goes to a person at Nimbus, who decides. Amounts are in Indian rupees.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "billId" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The bill id, a five-digit number such as 90311"
+      },
+      "chargeCode" : {
+        "type" : "string",
+        "description" : "The code of the charge on that bill, such as ROAM"
+      },
+      "amount" : {
+        "type" : "number",
+        "description" : "The amount to credit, in rupees. At most the amount of the charge."
+      },
+      "reason" : {
+        "type" : "string",
+        "description" : "Why, in one sentence, for the person who decides"
+      }
+    },
+    "required" : [ "billId", "chargeCode", "amount", "reason" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "amount" : {
+        "type" : "number"
+      },
+      "billId" : {
+        "type" : "integer",
+        "format" : "int32"
+      },
+      "chargeAmount" : {
+        "type" : "number"
+      },
+      "chargeCode" : {
+        "type" : "string"
+      },
+      "description" : {
+        "type" : "string"
+      },
+      "reason" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "amount", "billId", "chargeAmount", "chargeCode", "description", "reason" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
   "name" : "recentBills",
   "title" : "Recent bills",
   "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",

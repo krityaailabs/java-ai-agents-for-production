@@ -30,13 +30,18 @@ public sealed interface RunEvent {
 
     /**
      * @param outcome the beginning of what the model was told
-     * @param ran false when the tool was not run, because the model had asked for exactly this before
+     * @param ran false when the tool was not run: the model had asked for exactly this before, or it
+     *        made a second proposal in a request that may have one
      */
     record ToolFinished(long atMillis, String name, String arguments, String outcome, boolean ran) implements RunEvent {
     }
 
     /** The model answered, and the answer was not sent. */
     record AnswerHeldBack(long atMillis, List<String> doubts) implements RunEvent {
+    }
+
+    /** The run stopped to wait for a person's decision on what this tool call proposed. It has not ended. */
+    record Paused(long atMillis, String tool, String arguments) implements RunEvent {
     }
 
     /**

@@ -16,6 +16,7 @@ import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import mobile.nimbus.assistant.loop.Move.CallModel;
 import mobile.nimbus.assistant.loop.Move.CheckAnswer;
 import mobile.nimbus.assistant.loop.Move.Finish;
+import mobile.nimbus.assistant.loop.Move.Pause;
 import mobile.nimbus.assistant.loop.Move.Repair;
 import mobile.nimbus.assistant.loop.Move.RunTools;
 import org.slf4j.Logger;
@@ -62,13 +63,20 @@ public class AgentLoop {
     /** What a run that was cancelled has for an answer. Nobody reads it: that is why the run was cancelled. */
     static final String NOBODY_WAITING = "This question was not answered. Nobody was waiting for the answer any more.";
 
-    /** Why a run ended. Only the first value means that the model answered. */
+    /**
+     * Why a run ended. Only the first value means that the model answered. The last value is the
+     * exception: a run that is WAITING has not ended. It goes on when a person has decided.
+     */
     public enum StopReason {
 
         ANSWERED, ANSWERED_WITHOUT_DATA, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET, MODEL_FAILED, REPEATED_CALL, UNVERIFIED,
-        CANCELLED, BROKEN
+        CANCELLED, BROKEN, WAITING
 
     }
+
+    /** What the model is told when it makes a second proposal in a request that has already had one. */
+    static final String ONE_PROPOSAL = "One proposal can go to a person in one request, and this request has had "
+            + "one. Nothing was done with this one. Tell the customer to ask again for anything else.";
 
     /**
      * One thing that happened in a run: a model call or a tool call.
@@ -106,6 +114,9 @@ public class AgentLoop {
     /** The system text of every model call of this loop. */
     private final String instructions;
 
+    /** Where a run of this loop waits. Null for a loop that has no tool that needs approval. */
+    private final Parking parking;
+
     public AgentLoop(Model model, List<Tool> tools, Budget budget) {
         this(model, tools, budget, Set.of());
     }
@@ -118,7 +129,7 @@ public class AgentLoop {
     public AgentLoop(Model model, List<Tool> tools, Budget budget,
             @Value("${nimbus.loop.our-hosts:}") Set<String> ourHosts,
             @Value("${nimbus.loop.parallel-tools:true}") boolean parallelTools) {
-        this(model, tools, budget, ourHosts, parallelTools, SYSTEM);
+        this(model, tools, budget, ourHosts, parallelTools, SYSTEM, null);
     }
 
     /**
@@ -126,7 +137,11 @@ public class AgentLoop {
      * same checks, with instructions, tools and a budget of its own.
      */
     public AgentLoop(Model model, List<Tool> tools, Budget budget, Set<String> ourHosts, boolean parallelTools,
-            String instructions) {
+            String instructions, Parking parking) {
+        if (parking == null && tools.stream().anyMatch(Tool::needsApproval)) {
+            throw new IllegalArgumentException("A loop with a tool that needs approval needs a place where its runs wait");
+        }
+        this.parking = parking;
         this.instructions = instructions;
         this.ourHosts = ourHosts;
         this.parallelTools = parallelTools;
@@ -145,7 +160,19 @@ public class AgentLoop {
      * @param listener is told what the run is doing, while it is doing it
      */
     public Run run(int customerId, String question, RunListener listener) {
-        var state = new RunState(customerId, question, System.nanoTime(), listener);
+        return work(new RunState(customerId, question, System.nanoTime(), listener));
+    }
+
+    /**
+     * @param runId the name under which this run can be found again if it has to wait
+     */
+    public Run run(String runId, int customerId, String question, RunListener listener) {
+        return work(new RunState(runId, customerId, question, System.nanoTime(), listener));
+    }
+
+    /** Makes moves until the run ends or has to wait. */
+    private Run work(RunState state) {
+        int customerId = state.customerId;
         while (true) {
             // Whoever started this run stops it by interrupting its thread. It ends before its next move.
             state.cancelled |= Thread.currentThread().isInterrupted();
@@ -157,6 +184,11 @@ public class AgentLoop {
                     case RunTools tools -> runTools(state, tools.calls());
                     case CheckAnswer check -> checkAnswer(state, check.text());
                     case Repair repair -> repair(state, repair.doubts());
+                    case Pause pause -> {
+                        // Whoever keeps the run says what the customer is told meanwhile.
+                        String meanwhile = this.parking.park(new Parked(state.id, state.customerId, state.question, pause.proposal()));
+                        return state.pause(meanwhile);
+                    }
                     case Finish finish -> {
                         return state.end(finish.answer(), finish.stop(), finish.withheld());
                     }
@@ -172,12 +204,25 @@ public class AgentLoop {
         }
     }
 
-    /** One tool call of a reply, and whether it runs: when the model asks for the same thing again, it does not. */
-    private record Planned(JsonNode call, String name, String arguments, boolean runs) {
+    /**
+     * One tool call of a reply, and whether it runs.
+     *
+     * @param instead null when the call runs; otherwise the sentence that the model is told in place of a result
+     */
+    private record Planned(JsonNode call, String name, String arguments, String instead) {
+
+        boolean runs() {
+            return this.instead == null;
+        }
+
     }
 
-    /** What a branch brings back: what the model is told, and when the branch was done. A branch touches nothing else. */
-    private record Done(String result, long atMillis) {
+    /**
+     * What a branch brings back: what the model is told, and when the branch was done. A branch touches nothing else.
+     *
+     * @param fromTheTool true when the text is what the tool returned; false for a refusal, a failure or a call that did not run
+     */
+    private record Done(String result, long atMillis, boolean fromTheTool) {
     }
 
     /**
@@ -199,7 +244,11 @@ public class AgentLoop {
                 state.repeated = true;
                 return;
             }
-            planned.add(new Planned(call, name, arguments, times == 1));
+            String instead = times > 1 ? ALREADY_ASKED : null;
+            if (instead == null && needsApproval(name) && state.proposals > 0) {
+                instead = ONE_PROPOSAL;
+            }
+            planned.add(new Planned(call, name, arguments, instead));
         }
         planned.stream().filter(Planned::runs).forEach(one -> state.toolStarted(one.name(), one.arguments()));
         // Then the branches. What each brings back is all that this thread learns of it.
@@ -208,6 +257,20 @@ public class AgentLoop {
         for (int n = 0; n < planned.size(); n++) {
             Planned one = planned.get(n);
             String result = done.get(n).result();
+            if (done.get(n).fromTheTool() && needsApproval(one.name())) {
+                if (state.waiting == null) {
+                    // The tool checked the proposal and did not refuse. What it returned is for a person to read.
+                    // The model gets no result for this call now. The decision will be its result.
+                    state.propose(new Proposal(one.call().path("call_id").asString(), one.name(), one.arguments(), result),
+                            done.get(n).atMillis());
+                    continue;
+                }
+                result = ONE_PROPOSAL;
+            }
+            else if (!one.runs() && state.waiting != null && needsApproval(one.name())) {
+                // The same proposal twice in one reply. "You already have the result" would not be true: there is none yet.
+                result = ONE_PROPOSAL;
+            }
             state.withoutData |= result.equals(UNAVAILABLE);
             if (one.runs()) {
                 state.toolResults.add(result);
@@ -215,15 +278,22 @@ public class AgentLoop {
             state.toolCall(one.name(), one.arguments(), result, one.runs(), done.get(n).atMillis());
             state.conversation.add(ModelWire.toolResult(one.call().path("call_id").asString(), result));
         }
-        // The model has not seen these results yet. It is called next.
+        // The model has not seen these results yet. It is called next, unless the run now waits for a person.
         state.reply = null;
+    }
+
+    private boolean needsApproval(String name) {
+        return this.tools.stream().anyMatch(tool -> tool.name().equals(name) && tool.needsApproval());
     }
 
     /** One branch: a tool call, or the sentence that says it was not run again. */
     private Done branch(Planned one, RunState state) {
-        // The second time, the tool does not run again. The model is told that it already has the result.
-        String result = one.runs() ? result(one.call(), state.customerId) : ALREADY_ASKED;
-        return new Done(result, state.millis());
+        if (!one.runs()) {
+            // The tool does not run. The model is told why: it already has the result, or it has had its one proposal.
+            return new Done(one.instead(), state.millis(), false);
+        }
+        Told told = result(one.call(), state.customerId);
+        return new Done(told.text(), state.millis(), told.fromTheTool());
     }
 
     private List<Done> oneAfterTheOther(List<Planned> planned, RunState state) {
@@ -238,7 +308,7 @@ public class AgentLoop {
     private List<Done> together(List<Planned> planned, RunState state) {
         if (Thread.currentThread().isInterrupted()) {
             // The run was cancelled before its tools began. No branch is started.
-            return planned.stream().map(one -> new Done(UNAVAILABLE, state.millis())).toList();
+            return planned.stream().map(one -> new Done(UNAVAILABLE, state.millis(), false)).toList();
         }
         try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<Done>> branches = planned.stream().map(one -> threads.submit(() -> branch(one, state))).toList();
@@ -251,13 +321,13 @@ public class AgentLoop {
                 catch (TimeoutException late) {
                     branches.get(n).cancel(true);
                     log.warn("LOOP tool {} was cut off: the run has no time left", planned.get(n).name());
-                    done.add(new Done(UNAVAILABLE, state.millis()));
+                    done.add(new Done(UNAVAILABLE, state.millis(), false));
                 }
                 catch (InterruptedException cancelled) {
                     // The run was cancelled while its tools were running. They are told to stop, and this thread is told again.
                     branches.forEach(branch -> branch.cancel(true));
                     Thread.currentThread().interrupt();
-                    return planned.stream().map(one -> new Done(UNAVAILABLE, state.millis())).toList();
+                    return planned.stream().map(one -> new Done(UNAVAILABLE, state.millis(), false)).toList();
                 }
                 catch (ExecutionException broken) {
                     // A branch turns every failure of a tool into a sentence. If one throws all the same, it is a bug of ours.
@@ -338,32 +408,45 @@ public class AgentLoop {
      * model gets a sentence, and the loop goes on: a bad call is information for the model,
      * not a reason for our service to fail.
      */
-    private String result(JsonNode call, int customerId) {
+    private Told result(JsonNode call, int customerId) {
         String name = call.path("name").asString();
         Tool tool = this.tools.stream().filter(one -> one.name().equals(name)).findFirst().orElse(null);
         if (tool == null) {
-            return "There is no tool called " + name + ". The tools are: "
-                    + String.join(", ", this.tools.stream().map(Tool::name).toList()) + ".";
+            return Told.byUs("There is no tool called " + name + ". The tools are: "
+                    + String.join(", ", this.tools.stream().map(Tool::name).toList()) + ".");
         }
         JsonNode arguments;
         try {
             arguments = ModelWire.JSON.readTree(call.path("arguments").asString());
         }
         catch (RuntimeException unreadable) {
-            return "The arguments were not valid JSON. Send them again as one JSON object.";
+            return Told.byUs("The arguments were not valid JSON. Send them again as one JSON object.");
         }
         log.info("LOOP tool {}({}) for customer {}", name, call.path("arguments").asString(), customerId);
         try {
-            return tool.call(arguments, customerId);
+            return new Told(tool.call(arguments, customerId), true);
         }
         catch (ToolRefusal refusal) {
             // Written by the tool for the model to read.
-            return refusal.getMessage();
+            return Told.byUs(refusal.getMessage());
         }
         catch (RuntimeException failed) {
             // Written by nobody for the model. It goes to our log and not to the provider.
             log.error("LOOP tool {} failed: {}", name, failed.toString(), failed);
-            return UNAVAILABLE;
+            return Told.byUs(UNAVAILABLE);
         }
+    }
+
+    /**
+     * What the model is told about one tool call.
+     *
+     * @param fromTheTool true when the text is the tool's result; false when the tool refused, failed or was never reached
+     */
+    private record Told(String text, boolean fromTheTool) {
+
+        static Told byUs(String sentence) {
+            return new Told(sentence, false);
+        }
+
     }
 }

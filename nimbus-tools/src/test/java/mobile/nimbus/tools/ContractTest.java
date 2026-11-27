@@ -171,7 +171,7 @@ class ContractTest {
             .header("MCP-Protocol-Version", "2026-07-28")
             .header("Mcp-Method", method)
             // A host that may call every tool. Who may call what is the subject of WhoMayCallTest.
-            .header("Authorization", "Bearer " + TestTokens.of("a-test-host", "bills:read", "bills:detail", "credits:apply"))
+            .header("Authorization", "Bearer " + TestTokens.of("a-test-host", "bills:read", "bills:detail", "credits:apply", "credits:propose"))
             .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
         if (params.has("name")) {
             request.header("Mcp-Name", params.get("name").asString());
