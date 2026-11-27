@@ -1,0 +1,244 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You answer questions from a Nimbus Mobile customer in the self-service app: about their own bills, and about our plans, fees and rules. Nobody checks your answer before the customer reads it. For the customer's own bills, answer only from what the bill tools return. For plans, prices, fees and rules, call policyPieces and answer only from the numbered extracts it returns, which are from our policy documents. A question can need both. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the extracts do not answer the question, and one of them holds a rule that is close to it and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each extract names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. The customer cannot see the extracts. Never write \"source\", \"extract\" or a number of one in the answer; say \"our rules\" if you need a word. Do not answer from what you know otherwise. Amounts are in Indian rupees; write them with the rupee sign. If neither the tools nor the extracts answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "Can I pay my bill in instalments?"
+    }, {
+      "arguments" : "{\"question\":\"Can a customer pay a bill in instalments? Rules for bill payment plans, partial payments, or instalments.\"}",
+      "call_id" : "call_dc3226d955c1446d95aa4a11e6c9a5fc",
+      "id" : "fc_0690721b69fa02a5016b09a83b7f1487d0991042e0177f73d7",
+      "name" : "policyPieces",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_dc3226d955c1446d95aa4a11e6c9a5fc",
+      "output" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[2] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Changing plan\n\nA customer can change plan once in a billing month. A change to a more expensive plan takes effect at once, and the difference is charged for the rest of the month. A change to a cheaper plan takes effect at the start of the next billing month.\n\n[3] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[4] from the document \"Late payment\", version 2026-01\nLate payment: Waiving the fee\n\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\n\nQuestion: Can a customer pay a bill in instalments? Rules for bill payment plans, partial payments, or instalments."
+    }, {
+      "content" : [ {
+        "annotations" : [ ],
+        "logprobs" : [ ],
+        "text" : "If your bill is more than ₹2,000 and you can’t pay it all at once, you can ask to pay in up to three monthly instalments. No late payment fee is charged while you keep to the payment plan.",
+        "type" : "output_text"
+      } ],
+      "id" : "msg_0690721b69fa02a5016b09a83cf97487d0bde469a8e3ba0649",
+      "phase" : "final_answer",
+      "role" : "assistant",
+      "status" : "completed",
+      "type" : "message"
+    }, {
+      "role" : "developer",
+      "content" : "Your answer was not sent to the customer, for this reason: The answer has ₹2,000, which no tool returned in this run. Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool returned it. Do not add, subtract or work out amounts."
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "amountDue",
+      "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "policyPieces",
+      "description" : "Search Nimbus Mobile's policy documents: plans, prices of packs and add-ons, fees, late payment, disputes, fair use, and what the codes on a bill mean. Returns numbered extracts.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "What to look for, as a question"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "recentBills",
+      "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1937,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795795007,
+      "created_at" : 1795795006,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0690721b69fa02a5016b09a83df1d487d0906d16880ddde7e9",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You answer questions from a Nimbus Mobile customer in the self-service app: about their own bills, and about our plans, fees and rules. Nobody checks your answer before the customer reads it. For the customer's own bills, answer only from what the bill tools return. For plans, prices, fees and rules, call policyPieces and answer only from the numbered extracts it returns, which are from our policy documents. A question can need both. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the extracts do not answer the question, and one of them holds a rule that is close to it and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each extract names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. The customer cannot see the extracts. Never write \"source\", \"extract\" or a number of one in the answer; say \"our rules\" if you need a word. Do not answer from what you know otherwise. Amounts are in Indian rupees; write them with the rupee sign. If neither the tools nor the extracts answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCag-3EiBVqjBrdP0CfR4wpLD3L4D3QeYUwsNN_onCyO6In1zzqwAjFqoH2Bk7El_aD7XaPnaA6KLmMyJBAK8dEK54cHGjrZSPx8RFmE5SrNcZ2p39iT5A4AtNv8lcX87xTNgJSNYClA2z8BiwzUYF_WT6i2dWJNUE5bRaqxNn6Y0zn3xqTseX8GqIWJSZX5_4HumeZC5gZqPemd6e3kG-6BU_1BwDRpelfTlXIB0QYCoz7FrwXf70eeT703WaGqiU5lQ3nKNjP77EIWrQmw4w8x-LJhZ4plqaITMFcoLWtVsMM-JgfyKx16yXbvufF3gPH_GsNlGPrny4HOdPjTYJY67DXrT2O3lQr2fzygIl3l30QWNj5fraUjCmvXtaGLaI_rruX_Ol9pJnXKWMN2qCNi-WNJL7zJRhhiU6ShIqg_AhJi9mCJRE587gGD9o7otWRRztPnpHpNfzhVIZqjHAF4nRZHVAbyfIRpjEByeepWiuT2XSJaJNvMtqIilio31Homy_c1O65VM8uwDjr8gQgnuz83oUNDPefe-YO4qOkzoa26JLCZs6U66I1hSSi94KdTKx4uc6bvwc5MA4XF2HHjj-7xn7whizfxr27sXmTw-nxFrKQfsFNzV8kZrzItXWx1wd3KQPZ60v9HGHv9zf66FISGx5Jo4-flLDaKg9Hlq3-KzWHpQYWrA3q1Bbr69OGPpKlZ2sywn02Jz_rxvzgm6EIKq1v5o2pjgytcStTnlQyHPRwPqdRCTKgVH-48L58eSg9hfrmO3COThCNvrHtERIw8-IE2ffIlNXVPsXHVUkWm92C_sZKr7qCA4P9xyMCOxqg1SrfW-0-CmwIdvpIkN372sJvyX-QMeo515iSGPparC_wH0XKEIeKiy2az2sLgrJ4TmNhOu3KofgvU_f_2KYgGkYxHxiOSASANzvjJZ8GnkmL1K04opNSoi98O7ckUt6Dgl5wKfdDRwbn-IkXAETinUNU8p7BnmftCDX8pf02gXM9bqhH1W1ZGG8XnjelIIB4VppxnugZuObKVH5UnRoGERogfQ5L5cWL3fyxwdadB1BLu4ZwRXvFJat_As97fYu5lBEDr2Nj2vGjc0cjSaHW16TK-OJBCBBmmOPz6DeJGzi2euNNxV-zC2mwL1BZIm-_0VGfYCyiPtxbNrKkjT2xOl5nnZBzWfoZY59tbk3l2TYnxfchzkcF5RYQIkjLh0qZWa8rGKBxomY7d_BldCjeuBQYTgdQbvn8LlQmigrKcXp7jn85OIRGrMH5fl67J8_EfSdVVdfPfp7u6Ya9bk6yNM9CvPzKPiliegeHLezszd-wINKf_rWYOibvFG0Tc5YFbOqrVw0cvEwwWGB3CJp4mv5c1T0gxRGzCnKiBcXSdc2yt9W4ogSrAi9oYqO7OfoQ3sbOGc1fp6FAXPrfrRS813Mdt635qYjUbVoYnmv58mqXdEcP7pIO6St6cB6R4AshjmOr1g4jKIrNIdrhzbKRHlmy3kXm71prmjbj5GLf6ayrcU9MfTf-g9zSDZYaJ9bgrxRmRrvAkfvfo73Qams_hVH-VJTNg4CD2c0OPE8M78NtrFlb98_vg4A-Gk0Qk_r1SwP7WTcY0eWcooLml00AsY2MLE9DahISrDLjVoixsXOlmZxQ_ZEHikR9-MbbVPnRT5mYwlPVbtlb-F_ZUha-7xkrRa1Tlkwvs2ii09pmShSZUHUwePmMHneT10zHI92ReRfomQnP4i2r3HQPGoLns_ZoU7xSmgNoFMsBhLGivesaiEo3SCJOehOCCLPtT6m3LevAdX5wynzu7CVNfpMvwfKBIx2WynRk8YifsZiBjBcuc1NNCMg4buSravakWofMiSEZE_iB2cS7Bnw2YPuUpwYULx-lVUgFCFaSHst_vxc7-z-TDLlkqm1adCphWZyZNIIuW8b18IgTdwNZL6rhjV_MSabhTKXux1JrfQ1OaLs0MgfnhjD17krE3oszE565nM5PxChQ7IaC-huJSYnkMOWcb2Auwp2Yot7QlXTA7ZZ-QRgRE5FtyAz0yDhR37ojPBaXrD8dlFuUzmAbJ_VplwDqKgaeJltsHbug64Dw3vF6jhcTOPed_nRBk57Q8zk9KoDMToA-T18XG1ESU6OxBEieYTIEtN_dgJkN_rHVyXTJ75ofTFm2aMMrjxZ-DwOETANL4bY5py7LKywPtBJK_U8qw477MCjbZkspUG4NDbi6N-JEZ1fGnictAGZH6G3FQYe9ZhbI0Ncp5LFJtEz5HyxKU8pK3zamOLeTGW90-K-npqQFPX2Dy4f5cNW8XFB0lRHiVec5ZE_W2JvOmu6seVypUKF_qCzcwiVgaKm5UccFGmGp6Pm_goOS1_kQZaBA2ZEZMR2kK23-V0DyxxN6r9fhqCu2-y44-Sy2JkcC_U0oHr1rRWb6PqenbZErSzGfUeQ6LQuqc2C3IhlTTZw3HUjSMrneqgeMS_hB620UZ4kY5oD0o3if4xP-kWRfU982P25RS9Zq-VuiuZl9z23F0YuhOnYWhj84DA2YYfc8gPtIQx0_LFsilkQNTOpf4NwssyCDPxhfPxTcVv8zr0vySLxVTV4B5PavxK5mhDvqcCfslySsHyPGRc8KwFLzXxC-Wk9rJi8kporu3Yy1UXUmggLCqTGyQgjh_qhVffyPNWY-uU2DZIz09h2H3QH-cY3vz_0fB3r7by61lbqlZqKE7hsnyqF95F_IzYzfxylbL6ef-cBuPf632XvPAm6IRGPtWsHCQXyFt0qSd7Xjqv3vorgxhDFyZwOdtIf2eszi3mrchfuj-Rq8S0QRxMbiwgtFRwk58Mye96EV_U80XqWAmpnh85VkOfRNda2V53nOjWWZ13iXQhuHRnUtteaHrxOkjsyVG_NSyYa_tvvD9hTLI5pSoLN0pUAKrrv2cTy7C5okZ4v2RyOgoAc-gb9VmmMfB-ksH3dDQpqxn3BxwXgqeKpst9So2Y6ZBdHFs9LZG0HiWYxmKg4UgMJdP56rjdD6H7FMTpJcTQtipB7tz5PUyLkkM-LmwzcOYMPB5soxfvVkVuGio5Pa5lQFdIqnHH7IBZFvsDacB8mSp-BK_WQMvJC731OPo3lVvGdcivlU7RboE5VsTJXCFbvAMXAffbbFuJHRtSdGCl9g4yyBN8TOZNC8FRZkFtI7P_S7HJsFxygL-sZPSCBEJSamsW1nJe5-_stnwU7laxS-GPD7N5kwTRbYaz_ZDrWjKBPFfuG3vCP7m8dzPBhYG7EovP60anOO5v3beKVayNhN7nqSnHKVXxIgV7-OgzOflccvnnyWA7nzHXu3a_VGPK1_lokLA3rrBTS4YoYlRLnf_JQDMcOqArJ2nBybG5Ku3Ewj8w5RqYXxh0ibZfqmUgxxHAqf7hMkvUxtQuqiwQjFxNl46-IDWv6MoSUcxNaylYlcQpaHfbqDHhls2lS2gif_HFeBvbLzbWsLrfAasanlqhZVc-DxfmsFJNUM1f8orEK5uDEbG5rUjgdP5Q_TmzqouZXay108WDzU2Nj7HB0jamNRIwwaFOdb8klWFDCUyofHA_Aow1HOWUc2tauSAZl-hhF71ZpvuGElgl3eYa-eE2foFySFlh-uzDHxorGPzKJZQPvIEe6gzIed0IgYvPQIXMVsIpRGXoBTgSW13qpzbdrkX7Dm0_AxYf7C99S8nvdBrmr7zeGCmKJMc5bQvFSEOjyZETlmZSKgdm7g_EMw2Mahfc7ZpPSCbRBY8edaHtrTEMByyig6EBcL2o5GzPf70ZopEC",
+        "id" : "rs_0690721b69fa02a5016b09a83efb7c87d0ac87d8a9678ffea1",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "If your bill is more than ₹2,000, you can ask to pay it in up to three monthly instalments. No late payment fee is charged while you keep to the payment plan.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0690721b69fa02a5016b09a83effdc87d08a3a93a417e02e53",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+        "name" : "amountDue",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : { },
+          "required" : [ ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "Search Nimbus Mobile's policy documents: plans, prices of packs and add-ons, fees, late payment, disputes, fair use, and what the codes on a bill mean. Returns numbered extracts.",
+        "name" : "policyPieces",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "What to look for, as a question",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 1013,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 125,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 80
+        },
+        "total_tokens" : 1138
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

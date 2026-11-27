@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I want to dispute the roaming charge on my newest bill. How much is it, and how long do I have?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ5ftJlVHx_uIPw7wmB3xDYfKCwvBEy7FFRuOc6U1YAAtmUmUG7jS8km6WleEQcJO8mxuNZhIeO6V10Q0tShigsW2xX-q0y_2GXRTO_2Y2uhN_NUdDDsCuw6DmsHLtsTQFUdQRru6QTJfImoAtaT-evKhP7G5VhItmgS_LYWkAss8V49VzHLQEm9rWGpGj7imSp2WTIG57Z9xAswhEc5jMjcCAsugiJeGRMPtu2_5ecEMYhf4PIktNSsFD6Q4ZHNyML4vlR9S-y5Fb3_Bu7pgEfD29reSZNtiXCTlNNPMEGl37G3scoD8BDaILLyGK1J10Tcm3QxTgbNaFNnnNoNk-Q69lBvH8-7wtUIFpB9wB-ppVZD346wF7QaV4zUBbFzGtFAn6jTHQlVmUAdyVWmLdPL7wKdSi9Op4xtzwIBJsE2pOUTkm80rjOe2l6TRKeYPhn4tbYO1K5HM3gkm_mEKySzmba1wvBJbfwC1bZChRSTE9CBSdkYp5DpyVWAgTah0EC3WYqzHBZA9g50bN5hqEwA0jDcLUpjq8OjY-dKie-SFT553Mcc_ZqGkZSr_YEogrNpN9xr_aDzh1viKfwpLXjfHFeSQdZVRe9jtcbSVENw0qfWXm31hQ3MEIvWLUEH5-g5P1PLNhPnHQkDCXDAfo9dFnxo-IheZYf2EdtYkHp3RgE6Nteut3pGXeFJ3UxY0Gf0ck4g6cw-EbS9CPL7vMlUgU7QwXcYlP52hbdSD7N8QMgk58SnvgyEfdUQ2EXko_vXLPU9Lnb1haStlNmB1bVgUlZ_h7XFadMCiXDEy1soRvxDI9f3jio0rm0BHvC-W3nrgrBbk3NriVo4_Wx0RbRwUWAzkrvTKbq7Hig0GuGDo8OpY-0Wa6bgI34n-NdIcmRPyowrh4Ysfm9T0VsWxIo17qP3zcJLW1haxJSTKF--wcRfKWXIjZgD63SeES6CousTQS7aDxeReP-I2aL_E446VTRxpeSqWGcgAK0l3uPTJHS0rQOSrojqgcOKtiDGB7oJqiDN-0riD_glHXDi5RKr6xG-dQ74peufQc11wfMRdhJVa8DFLhkRMYD7O4p1-ZwXHj3e_OgaWfuHMuSeeRYqz6GTKr94i6Lzqmf09ykcfHuXUIkD0uqpx-eN5DJiRFfkwO1VY0OdSuUso0DGNQxXhZIknIRmxebiLrogWEGNfyzNsTCNtJx_tjLhiybLFxTG5PHb7PE0yc60VXZoJHlCXJ7WIT3bRajg9x4agSW6m5oskZM93OCeV3K1yKbqiFyNOPQMM66v8rmyuYbypCmIYMoA11sU0TKW9eClOhZIT6TFqLijI6nosedinNJPvLkxRYGQmsCcP67HXfCoXj1rTbgBh2fPY9iIEEpgCx11024zHJ_RDWhUwb0P7KL_sfXMjIsiDyUj5437S2I1Rf2oY0ew6C9OTiVqhihfTiaSupAy5hKBucOMObur-ktv7BKOGnB0Uazj3ahtkZaQTPEOsecefx72zuh8og2yWvlOxAAUcMkUqaxC9xJpPKwgGJqJkVD1xd9cQs9J1R22JyU9slVt6dA3lsEniky455Iwl9Q2eCdlPw-mEEPRrym7OzfMgem58-vE5AEYLIyhuB89fO9lZfG89kCJZHG7_MkPvv-_lQe2szDnxBClFMmYYECXZhpOHaZJw49ao-5GUPJFbtXDNNsxAT5t8aNzPhawEDsZWt2GTCCwBLZmGUNWZx_UlS439oVev3QKMolQimklAt38dfb6qAstDC8kb06Vcs02TQNXzqDZ6N1g6S7UMRo7Ul0hvwg_MGoBbXg_irCdA-uzuZVa53muK-Ha92Y8LKiJWCUI-IPpsFT-D1p-3GHlXVWw2wvnlM0TW8xwIM_igbfeU-BNypOnYMlXoPki3ld3qJBcvevzRDuxb5XM4bwEfWfoOhMM5fdO9-UmGfAIPhZdzjgG9ePmILitOGTXyD62bBap4-UZVX5ZdwuJdNtjvEwMMCT0SWwAxGoMw8rAgxcMC40c50LqiW_p26L88CWKPUniRiApiF-faB7oxMxlO1tNtAHN3MSkXW3y7RnjBkf9NJAdTJA9QxHuCh8flPDwbgAlhkpun-EEakoNS7jhVb5WjwINAOWkzQdDa56ONmFO2cfCJDFtr1FA7BIezRZybssCGvPGxKaPbqXr56rQ9mU77qdp722xOuZrATz3LJ4FXg2-ByZVLcCeKuWJv_KrJaJLY5zR6WVecbW-GHVyLVyT7KvKIqoWYlFsQM1cRu7RXC29-gE5jHU1u-RRE_MS2fjqb0N7I6frQRe-Cd3J6AOL9AH2jhTIXApzm_UJ5gHlM-jtoWU3Ul3ZE4ZeMlgF4eeY15fsMW2SGxy0JntRHdS9ngqcQZ5gEPjDsonnTZX2Yp7O90xDnDaLrF_xTAfX-9nx4dv1hv9NoTGflnyR4XQTZ7jMQ9A_fFUMzIQif865gyTt2NHTiWNncfx6CB5JfKBft5ELr1eYOD0CqnoXZ0kclp2hzFEfvvaNgc4FVG5ssWjxL7uQas1FPyJRYUTdNIYESntFfVxfYY-vcYSO-XE2tuTjD1ryOHBv-5BOiCid1fVcUIH-tN_yaj7t27-i7NLpilFl23LQ8BAyzYMEtQGrHpNEH44li43IXWyGXAFgaas3Jjxk7zWkj0dcV-Ll2Ujx5_mJy001wjgI9XNSyCXVYHAf05dbwQtGPzFlalrQnRMV6V9OiYQGPzPYxXZ1XPC_JhA-cCC1pYCAU1evzuEwi2oX-EJRvCAXFFEBF3LVAfEh_Papy-S4PKLgbfTMLUOBlSwjJWF-Vucp7PeOXW0A7h7GZjS0kXKbYncUVw_WACkFd_q3JP2MczB9iQA=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"On the customer's newest bill, how much is the roaming charge?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I want to dispute the roaming charge on my newest bill. How much is it, and how long do I have?'.\nThe last received response is: 'The roaming charge on the newest bill is ₹399.00.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1392,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017763,
+      "created_at" : 1796017761,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0d74c58a984154e0016b0d0e61d06887d0b2243f4cd37e373c",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ5i0oF9y7jDOWdWnhnyCvBLtuih69husqSz8-1pmBQrLYkXWQ_vR4-GaNGFC3yXq4uk67GP1v6Lo4y-GLsQvHhh-_xtHZeqJJdADth-3BpAzpHYwoJWA6Fr2dxd6cJI4xAxXkKXgpJCSn1VV5OVg6vuvYmLUhMabuFlFejI9Fzh8IGT4uqmiljE1f3Pc_XUgiE8kwZ6hRUIbLoO_iup38YuaPZeXUNSVBN8CKne0t_FIsyRoIKYq08SwXMYS6Hra-2KK1dTx5ZIBF3Ci9LkfIoAo4ymLqa1nqhH3eN3WeExtitTjBnj21G9HzNuuKEg9iNKjoMhN3s5kkX2PCpAJOqgyQ-K4YxWXi23XvvzwQciMcubP2lDxJ3XgfGph-QHOPGRdj6L1zUzS4Kyi2yeepecCc23QgVRuDuLz1MhMHYmSXxyX28n-5-njBFJhlu7YnqRf0r2GyTuxP5cEE_d_Dfn_ty7H85Kz6bx9O0sxBXiGGtIsp0wADhx1m9dOotJI4hDJan14_AKsBYMaB3Irmw3Aq181Q3MXNMHf5Ba0gxKhyKrEMd3JVXyRQGLck7hw_Mp7iptOwQsHba1Zr3pTVYEluPsqU_P2Px6JLhUHW5HOpWRmWaT_d-Ov3GhEF3Dt6566mowRvcEAm41NLkJnMKAEKm0aC4aCQcxWhm1Z6eHqo3ZuWEFW-BOWeCsUCSSO1oEHuAC6D_3WKlmW16wOWrz_z5B2M5U9jPWiMny3yo-Am7IycqutHptyX0CL6l6pTbVIPLFMCjrSbZvx4Uh4v10WSQGEkEBOjlcWPXSjqDWgqZG9eLiedrle0T4ZJzk7MOm5B-LJWa4X1WccJb5w5VAlHrhmG4NzRImI9D79p75LuQSxW83UP0vFE0enEU7x2impLn0UkvXenY47939f1XUB7eGzSCFgYw48L4hTjwwI2crHlvGU2-1K_5MmQ0zphYmpY_rFN1lCg9VQrlm6Ca7s5FqRbX8paRlxr1mOwe32kaI9QBadaz6drKN3viNb4XX5ZiuEGv5ahFmNhlq5wzH-u8QPPgi1rmTXAxjbLRhEFrtJ_iKTNT8ofUM3nhnuj9b8dcVFxuMeL5WQfzEFBQKdBOgUOoE8dUqj7DDmhhRcJAb7wduj90zv0upgElxLtJ14iQWyRfgWj2rAhWbRNEmlBouObgP7p9L-SXLD8UNxbDZk8nFhBOmykhd6CbnxXJPdX7m5m-kha2mSCUmB0LOG6SFv8sdT5kHRoXC14QhvBVdCskOsXjhUJhzPlC4re5McqU_7YhuF4LreaHa2kqn8eEVwOQPFRxMQejryhD9_vUqhR8JsqKyIT5BYY91BQB0k5QSzuuyzeyws2A4x5uv8fqtmhalOwSG7MH_Q14Vuuh1510GZb8r2VISqr99OfAKUwnCQ1Quw_PQB_gm704glrOztKJb1Fysr3KE8jrqL6OSBDEBE7y4KYp0MNNEStZpd4qpZZzsN6_p7_PcXcLq2cr7P6ps4li8PDT3pA9FC72tCs8fqZ6jQrJ0_A7F2VfCIrkLezMbHM07hj5XQ9I1N0_L6t5HCLG7qCgctWXh18HsD9GpsPN-c7etZGzuSXU3DLrNxaQN-MFmmJ908kP9nBuVN-VR597nylCmD9Pv2LIroUurXxgi7d2L_MGvXl81FhW4hzGmYOxLsJmZ11iH7gWiD4mm9xBuIHuBmIqDdoIigbZwtTPXVH_PgA42zzyodEHMe87DD6KpduGDBMtLu0B86laj3w3Jn2A200nP1joHo3sSUUUCornoYnqp7IZzou0zxtbhEHE5j9Mtc6_eGlZqrn2l-ny-zZCOTJi0mPJazrIwzN1vqMwMoYFuJaTjn2hMgPPHv8fVCeVxf55rq4AH17Ux8pm73Fhmfcw1m2KcuQ5yS0LpM7acXjbG0uxLsyaNNdiCwn7RDtZOTN_Mym_ZJr8Pg_k7jDKqcTPAFrF2_JOXIDZ0Sj-3HnwY_YdN-D6OalGYuc3gYcLHUaPcr007UKre1i1VJyaU_3hDDpPLjgyncQl061AbrZfewrGfM6zW4rUvFhthn_t4qmaFiuZC_m9WQATzgD4mbC5IdB0yqr7LzduTel3MHhBs3YMzwg37pDJWg6_p1w5M9WRszb6NHSKDVcTuMgdwdoPrgIp3ucAE2HowN8CEJnxJSB9Zn3COyUeHRItYXeCFeDczaM_4rOmyQ_xOylnnXpnH4iWck6n3um2-7D1rYQLRAG1r0b_hzaGLJVBbFnBSi_04zHVJfPihEoc3Q7ZFom-jJ2KKN9A7EwoiQa-zDM8Utpkc9Aly8Kh5Mork9-BnWiLGJGPn3cdSXcf9gHIkOydI4YjqiaHtcdRuvqOAN3i84AZ42Ytt_Dl-2-mzH_uVklgQr06mJVkgR-wPkUZFAV1TfHNmpjyodMNTpGq2GP8tHZK8TBTCx8N2TmL7eAz_196RsszwbA8R4xJsfxmKsmO-8oGlAvWkBbMDvHnaAui-sa4wf6TdreyWFDp1A96niWRiP0Si8hFyvbekWrsW89jaHIyRQbNnCppR54TgIvoH_18pGjHbflmkpynMyWda8MNzqm68WAMVmGKO7HPtrLewWUv18tHXijGb8pr0E8jReGWZgcBNqKGMwlPdd107Ftk1KpWM8GZd_1lq08Xj5XpEHdp5J7_N8veuoD2s5M_lsGcqaA0vW7i9VGaI9nrm_ELFsNbeZqlTNFdLHdEbIOzrlCdGYxgyKW4p63u7OCJgH9TaUbQQ62V5Sa2783EkyPyIoojoezFboSRi0rIqrwbzTE4=",
+        "id" : "rs_0d74c58a984154e0016b0d0e6259b487d0805927889a87d0f4",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How long does a customer have to dispute a charge on a Nimbus Mobile bill?\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0d74c58a984154e0016b0d0e62790887d09f98b9577ee4f62c",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 698,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 48,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 8
+        },
+        "total_tokens" : 746
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

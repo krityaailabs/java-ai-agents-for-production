@@ -1,0 +1,204 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Which plan am I on, and how much data does it include?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ522vorbqSgboRuqKLmGdT3-ghDZVay822zlenLARdP6zV5uTmjZQ3TMDxEu6_I3AE998GCjWCERRO1J-64WLEU2tF7796hdSArjlLc4zph9LjQN5g_wXFDfGPmVxEqklB1tiieKfh60n--o76WRDxR9w8vyg9f5iiELK2oHLuAdAwLSHTjaXggKmYFKjYIB00ghOulbz1DTam2MSWjLNc-jPo1R8tcpkFRM-iqG_BadxzZNOZvWEB12X4aKIf4Z_S0RFC1tvd25xjqzADd1FjjbG2RTmgdh0msLDj0Gwi0IpNB031GrD2TB9v5pJ3T83UjtejPK7l-fykvl2aSIM4LAllUbIPWZT1zKE3DFTavpjkF0VJL2P_ai2yQAkFTQPMs1vpGu0b4EXY_0iQMNEy-l0h0Dm41PvPZRV66wU8q9ogfE2ranIaZcjmGwg0M9_9BNcWPtk8ac7cJP2NCeAL867f2Tpt3W7j-VSaSnNyqtZ8gpJ-wSKbR_IYa22yrT6Onsq18dR-GrLK9cS7V3eMrUs2LELfyVUrTdjaOcx81S3k7_zVdgmGElqdfnqZY3HkNU9pVuLfuLbTHMCeowpqOv9hIZoVpVnH_YFBxoul1HHM9uEJF3ENHpL_mmS1ivD3Mx7Ky7lWGlXsQxxROf0uzT889IDHXlMKwVsHmOFOXRrg334BTDOyUAtw4RksUgGd-e3gehht0f7XuednGkI2Yd_9onBdW1fhdMGJdvYXi7mZekyns6SC2LTr-A9GtVyGA3B0YPJVFbTr6iNH_VG3Dzv-abb4puKV1AtI_UJmeji17QEl_p-2ZDiATLho1EfCgR1NpxXvuK6geihABY2n4owRfUNWhE0FXPscb-5bixBoF87AeO9U5_FQwUov3RAPxbHS8mqZ7Kng9QayDb-uczRzj_-pbRLlpsSy59kgQDZwLKl8ffIr9ZkMxGI3r6grBL6Ab1oHUqva8sOg-bqh9Bdk0tZa2-plhAMTlUvkjolHVP-UMmqXqMJTSlIUis7VWcB_i5do6sd9JZaNy_UJGMmfP5b1xvE3vsHsxBV6gzyjot41dj8kobN861cqkCWhz1CfAVpbKBg88CCg2EWJUHqd5p9w29ijGfHl7K1ZeCNpZ4sqpMo5wAkkVumQmPaIMHByc5DhhE5oSwxOSr0TqZBrTYB7QAqJkVR4BmFHHvV1vaFhgjfh4tSk1MQzqyKLIllDmH1DoqmWKBelaHmTsrh_b4dgrbxAWBGsat-xQoHMuUvip4K5Q2IPgfdJdHrDj-Ctq8lWJk7Z02WUsPLGhjxhDE4dNChcRTV_v8jJXHIq3HyAp0n3WY-61SZYINy-HGIZMRxI1Y8ryls2LVK5cCp-ZRAd8tjvYaU7OtkMcXYnj-srwlWW8NhmAb8gQaUipLqkaFoKXOom9RrYLeVD_GfJIs7vgAxaBwtCMPq7cDcY0731VEiaEHCOoqPuQ68hs_cOW2cjfo0hwoaW-76Ood6XhH7v2XQo7X6hsKjYci2LX3BHkcmiDCfsH6EWe6aVKc06ALzqnmKHEB-BvPBrW1X8xnXliZ9nFRhsDsVZ9mxLxJ4oMVVM9U2TkACL9D4a6Gsa97QGNRfQhg9l5TqDnFrn3Xd8yivIe_yYmRfB7xmJ4-JYD5TdLO8fWCZc5TtYytYdynCa4t1omHHXxz-FJrflwZqqw5zP3WMW8hboTUCdy1zHfODXKPcWHUoLqkxWIZTjLcyF5aJIQ164jlC5tgBRzjWrm78dvkx9zOmxgo5aquZhpXt4rZ2HAUm0J3NpVV7OwyNReN_4ZGatD6HSeCj8qa7IPOptoGj7r-WCDJlEZbnVQoI_Jt-c35gPhPtACAC-zXhh0FQehnmMMV_BCJ4UzEDs4KAW2WpOXXUuqMlU9hqz1eBocPxepACoZJAzt5mv7_xdLWwPEiQqAT_1YFwmJWSc-Ya2V-h_MMcmY7PBzwc7uJBVbn3_W9z6FtERHPNVe9MPloE2P_0RaoCmxYBGEuELwQnQXNQ5nkUKBjwiX66b2fWJLsmuA9Aw_Gsze6cZGUbD6-eB8yRyCf2k6uJPR9DOLp0Pl7CbC63vFRELHnC1nO6Xuc1VWaQIhmZGLsNuVha4-obbr4-boaaRFQTMeGmdIEZDyiC2a9BTqovgZqh9Qdy7u5gRxlpTpp5oqkD9F_M0ykCx93BxWt_ac0c9MbrFo7-C2jjiGNLRw25Oln-p-yDQax_TjlGJExIwvRDxd9RqxyUqdiC2aXTaSoAJ4-4jojdeP0VqOaEDJ7lo-H5wLYZGpXN2poTT_mM-8cFHWTxdjXHyBF-nFKL4ODngEA1UIF7KtOEiCA1bAX7MsDoasyxdMEK12q3-UmIu-Wq5g8OVbJ6X9cxUpaUJA-2bzq50kE-T0UpQ4ZDtM_bj4xwbnlWLnxuF7F5tW0cVlyyWTIkbKbPBQXXqIbQZQTJioU5rKjXMj8O3LQNaSWf79991Y3SFrfyGnxcLCw7AQ1ei0EzNUxtfYMyIs6t8b1DZNCIIsZfXw42ML-vMDADqboTnAevT3btluGcsBs6KH155TlQhy4HAUT42E7vds6F9yLHuFWqIsUF7os6u81_r28xh5EhLVVRlcz2FyWjfdAkl5z0jF5A4tz8tpaYu8UbrItxDTWsldossrLasdf5qilRAt2p8oYrbCnN4BJmwUd-IdR-NEydFPggc3UkvSXDJasOJOB0serGES6xCucEw_EyKUTPxSP-IA5JwExZmcbtArFJcOYxd-kG1wu6NUjrRYZ8_e2IDA6uNHYjSqQFrm7XETVf4bV1KQpbZZrhwzTh3Gi-WziHKywwwmGdyVJgORQJMZc4WZGHMm-hxAJQ8yIH-HMibMRdc_V5-ExYFJVvMgRcZnroeaniq0mm1dOpkp2WbHnFllFapAxChdWpVrIxHlcAQF1CBRxFWaxZrkB5qAMnm23ZofMncM5OmQHw==",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"Which plan is the customer currently on?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Which plan am I on, and how much data does it include?'.\nThe last received response is: 'The latest bill lists the monthly plan as PP-499.'.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ55vtOdQS5FlyfxNBJdf9wRKzA2mCDQTcWM6q3lj6BYMQaIQQGtV_InUWIlv727eHTABD8l4KzO79gC6inehdA7NhSD_uUBK0_I7NmQ8gxtkHHIDEIn7LXcHj3OOwxroSb7RAUGzxrKTnqOaqZ8Q0leLVMXxzlUdXZ-L69M43KWoWIR7Mfpwz-6EeqacHbBpuyeAnLe8y_j7cfv-1QPGIpbpKUYz3eABXOwc5dNKSXdkZakoVXch7yE1ch9EGqoSif6OMFehB-_pv9nw2MUqh_6M0iRJPo0EEZviMXy9ZwYOZMkrM_wVpVaxUF3s9wZQRgGMzMIEcLp0tPSjQuFvhJJwCvWfTAg2vz4kQiu5562d6jeT2IFqVojXXltjdjhvJfNloIFtsPIIJimN3GejMpqcmnxH0vP0EOGOhSpfu0Hh6tcKewIzbFjUZYo2tRVbhxPoQ79jtfukUm4UP03T565-gISveTJKUCKku778-YCwNl8iDAiKge9CRV2sFfv42pzl_9V0-ElAxDZ-YPH8MGGUM1ipIepoGTMbeZ5EsGRmuu0dDJDDMsYaVHwNa5hBCGBJFLXl2oCzmkzS4iBVYAYICXpU4KJxNd8Pa4V5ZRwSksDPvQYK3djB-IH57so1BotB7XZEnn1coZNQSTalHNLcf7fWoUPJnWjiUQ3vvXQKO__YyhTdZAm2Jl3da14oYwtYOn0gT11aCDeki1UmU97PWOp_O4emFIpBDq_XslBzmWyH8yBSw3kbuOHmfPwg_x-y6naZTF_hadn37N7kCmWQep_3PLlisse6BFsbxe9-sCiW_EHXE6WBwRatfQhdC-heQX1aT_jOXUBzZqYzFECh2pQ3dJGB05klVNyxoJYZJJU7kiusgYbGTJ7dDpDGlZ0JC7jg-BBOF8CHoi3ypQZeZ7iaOatMKTnygAvroZ4xJGwk7FklzkT-QseWWjqRlsoSPNsXHRPeQVJdqn-B7t2DNSygG13DmA2ibuBuPWOYt-o6pCFGV0KR_inu-XibkkCPirSFM4V_ygXkzmRf8ZBH4qbEtay8GVDCKBFNuWvtkbpmgEP606fnvSwSJ_ta3Wr0VYvaPX8ONV3DOhfArkJ8mZpE2aiVTR7w3xp2EsIS7TxwSVpoBvzGY9C6244803lRYv_d6948rT0ygJS5SrSIi3z1eFE7tJFbKtjPAOiCe0tV6hrsenF7yKWxzd6xxd7PoIn2RA7fYpcJLEsQCy-3Fl_A040lPAhtEaL34LnpuKt7M0jps6-oNxnfhMbQHJ_ltpyIw1GC5AYVTDFFCubz5y6NmvcDlmdAwmxXdrIPCemkf4avHlvM0Ikd3ZVGvvSLZsQ0sX3rlpvdeojfnsnTdN2Rklh10kM8Ms5bNWchAWRTNa50p0peO4snr5oPt3D2pyLUbV5NKkwGTH4U4k4Zf8NXFR2iI3TP-2RKwtiqSs5mYHA0HqD4QF57Ro343eafYbJ9HVC6rLzEzOsC1cPXfDAYxihBpjMpszaAPigWBGr31Qz5F3Hi5hd_4hPZrpY4cke91KxizCENfRT6wCtxOb4G7VAcNFg_oQ8-gUgboA2gAR2LXQE9Pnliuq1YU0wJHYpTis6z15h6OTD0StNO7tmLA0j6D4JOBWysyzlVNfuBpwYffe1wZhVNY9WLaXrD7kImX0B5qIiBiRfVKAHLm9Ut_tYHAQPSU4u5gbrGCwr_Igbfq-_s3c3nTbpx8zgjHIpckUl3zK29yl3oAwN9LzbJjGPAHLHZdwkTWsyrkT9g3A_EV_mzZ-Y63R4XSl42xphFcPbBnPZ2rdTJ4adgzreIxRtqRphwaUhxdxrJr86vV2jc66nxT4lLbzSRbQPSbQJgaT9m9LHMO9wycE1-wVFmJZ2QhXjZYcMqtuhtj927YNbKCpBLoo39d_X-EeJrw2JR8i7ZaEX2Rw_BdoPH5fnePPF7lzAK_7pHB1HPLBMA1bB2gf6zmSWm_k8ZmkhKu_0oO2nJFhJDQ3CtTesMDbH1pUCGzHnLmM9MpxxHv-dDGdQU6OOhRsHtvbrB5BXfzZG7KauOBJSPbjfR0OlodpXxsKuEu05vaUqjSXevb-gMlt7OLIRSMheyBiwHYKkvg--hyWXT2feYciWgH-yUcDm8P6_iRkaRRZSBw3FqWMQDwWmlWqBvsou3CFEcLEPON1QDQuJZz_pJA0w55E0tkx2RjRPoQboqQnworgVQdPVpzEPY5fL1zWrj5SqtGHbq186teLS4x2bWjiNG1wpdTCtyGMNPh08SpcquHlb0PAKcdB8jUgLT-X3oKwRdP0Ica9RHNDoVnJiBa_gzchscxqellUWT_kSVWDmrHr3p9tPG6QPMKwwvy803mRlxpZK0WXHEJMxsGFaj_9Xi8lMVLFFP9hEHYBKfyh8chq6uukeOCjcgXZd18tzuticSDigXRQdYH_LtGt1e19_zaSnVvwUcNcXhuKjIqkB1J11O-bR8KONFIRJMwVtxn6sjSOUUEJJQ0oM0CiTIl99rtEkD7BH46uWqSJY_QZTJuklwP6vzR2pNOadXHCMqqYTJA-vpijIaDNIhWRium9cw8xOxMth00SzUKbuPntel1_Ky5IzUwmuGMSmaFtpxVjwSHTMrsEv3o7OYjLoXrjJQ_8Xa6uvT_T-fMTtAhhIrmCRVJsiA_3GNv0biCdB3KWAkA4ixpZEvLqI-W4CfW2LnHsKZkwj-zGvkyAwzuae4rEaQr7x6U--XQ9P_YKriqQdOyKOs3PlHl3iv6u5eUPbi2tDDmqszPpIM3HYDk8kOKMXHnbAJA-KhXnBplIuDcIrhFZ6lBL-Z5lLAF5SBS21mrINmw==",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How much data does monthly plan PP-499 include?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Which plan am I on, and how much data does it include?'.\nThe last received response is: 'PP-499 includes 40 GB of data per month.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1250,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017789,
+      "created_at" : 1796017788,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0173bbde6cde33d1016b0d0e7c6ab887d0816d413541b722ea",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"You’re on the PP-499 plan, which includes 40 GB of data per month.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0173bbde6cde33d1016b0d0e7cfc3c87d0a2be4d8a1a2e7dd4",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 769,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 38,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 0
+        },
+        "total_tokens" : 807
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

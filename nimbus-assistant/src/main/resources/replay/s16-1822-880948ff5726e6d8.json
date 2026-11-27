@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I bought a roaming pack by mistake. Can I get my money back?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ3PF1kTbuu6CsXBGxaZS9SU43HFjz4jFyx4egXp6uXJ_AotXqKaNI9YsfxfSFuNndhTy-QgHaGX4maXwVQ8jVY2HF58yCiAJLNh3COFEYxh0xlgZQkxajWGZWlXGnfcijlTl8lzRG9wPgYgHHQrLhlEp0xTPdZpsIoDd_vqF1XxL5vRVdpiYhhciMWg1qtaBMQVr16LWHWN72vEWpN_6t-c1G2BehC_f0Zh99KEE_GJaco-82brZCznPvJa6uBnq8jrIrRxP952HTZF6EFqxO4xpYp2lZBBugMTv59Nw6kpzEa87sB1uwT0W_tZdlfmUJTmi0EqmCl9u3OhRz4lpR7FX4hNpehcr6tvvorDgXucfmuIbM_5CvH4vna5Pb6vfzJZTh17TMzVRI2hJtoHvTQqqfcVHv2C5llTuQ7sUtnKdWYPQ_Or4iXGt_aMtedRmKLTwgTq7v2QulN3PqJp9VUFUumCJ60U5-0WrsuF4Cq4W0bMgpQ2d8L-ZjbcWANUWFE3CfCmMFScPAQAZ9s2R3rHHjoNa6_DEpOFdDsE4Vnr8xwiHqJEJdswpIBTSD3TnuIamODJTv66sgNK2lidG7wmXqhI31S_9gvKNTvlbymJA2oEomJHn4Top2v5YKraCorva8L4IkCvoKpuKU_EZmRi1wqnBw-4fpTH0850TrqnQj2ou7GphG269dIPCMR4B5G_NRvSPC9NqKJQUGqHg8O3YscXAdSl6FC3HZu724x_Sbs1uozugbYl84e1TTATdy_t6AcbkBYPNVIggR--ltALswTc4yqAtQQZ8FfZ-NY9RJ7Wtgqd9oSrlhv99tohHx3dqNonf60RG6f8WhuSfoNpJhGLqZfPZwP2I0GBfU141CvJUGNIC-TiEEtnCUIuSDTCBBj9V-nye6lwxjgPKEHzGofuoQn4lms3PHxetIJyhXIabxrZNAX2q0PCHzxrnfuL5gKqqHqiPVBXgnSNmgdrjf_lpYOWyDQiKIeneBwPxD2vLHEdvk7lWurNafQ9ntzuSLF_wyA7G3sjfzCfgNoaEJvEjUdzWg-DHiAIjC5wT0HkP0cLeruerfwegRspiA-02MXdUDoaWeWEB7f5dxLM_qOaGxHXEPo4YpgGzMGPLWyQs3lzz3htY3Td5bLccTws0SZM-FnYnZkkUkfO28ieiPozK3ky4oKXCW5wtpDeDgydXz1-xvnWLlL6PMHi21xVFeylmimMdHn7brINFwHKbLDcI9id-fix4Cz2fZfQoh3wLzDHD4_0dQbPDXO2PcFGTGnPyLTgNRbA4c60RxnSyiASSZPvb9eP396Amb8_ARsVIFvhYDnXe0tLExhAUIC5TW7Q7AKe9p7qEMx0Nj5M33JnrYLK7QhLHOCpl21iuixpubg1kFzvoVahKyhl7b2w87QDqnIlmqebdAJlmM1N_obm_8Rq3TDokaSYOZ7g9CC_TE6bfCPXhrraYLKK8GuC8JcyRXyJu-pFheJBc-w5OTr3cTy184JOm_VvaCv3pTR0OQSkQe_uY39qedxW3al5V9CGWqlV0EDHDiZmLmXJ7ljG5ZG4L5vni0lyHDn1wYynlFa78P5LDNZ3H89524RxAjnAfql660axtTOSHaUD1ZPkoessWmzX5DWpVzFn8_qtCkXSTZEpNcqA-w9e4LxdkThlrykH5q9NLebqnvXWsjDnLE95GgBc5iwf4TIb_xH_c5GdBwi2iyU2b4YHdRWUe-8qcs2DTl58zbmJ1NkDDb0s1aUUPJcTL61VZkda22ARnJPSWcDMIV07rP_SFE_Yc2m9XjwUEDuqXUa7qzujfIosJFIOBIBdiEi4KoChbfEmRk0MT9w8YmWkF7U8yn_BN9tHBhV-lGlwc0b42zFIG0LRUbB800ogpdhffB_Ap436OwawtY4defSqtP3daG1HiPFPLG8m3XvdjAfUJtqh0LHxCyHIGoxYqPVk5bM4haj0G3Q7RGYqIUFJSZZ0LS4jHRxQg3Oz-gX6lReSeTbhSMpJE-_XMKeJQFsESuJCqtiMFzETyjW76uWa3H6vT3RznDZfBDpp6rFuLt08kvQ0t4MYunkbvrpG9Af1_vmZgupJHf7ZZU1kUWN0lPNgxhftDHXatC5FaQ9StW4F3EAEUzj7EoImpW51G6a09LQSjy0MhsMx7G0oMho3M6mj4BK3LFuOv33RrFgbj92jpnruEdow-mGRA2KiLwpvSOPRj79dWEKrpuq4nd5gbsq3ev9xoHC9v6PA10nQXKcTxh4QA1LAlOf7cjEliVH04KG-dtu7h4wtT6eIYjuswbRQblfH0HuUD346niTpTaYHli6Ab9VqEdLinvhs4XKQWT1GQiUhfK3iPXYVgIRlsP0I-gKhL2E51mNshPk-rcoTtGKGnfY6-k9ZhZBdGkqQ8DKnY5VkZpmaQwxS3o_nBlGPj9kjE7uv836R58p37hsP6pF62sn9w8BpCbTkpusxNEXuivlVV3yzdu8yY5sXLwc8rMth757Hq7M2qWzWma4O9eE6mkROsV3VpiF1IoQgH3uwsXW-_XVM6LDoBmNTQLteT6b9IqINeEIDqwFeUjOwTy_lD2KgG41WAFyEkGCtPYsMflrdSBre4O3YM-lxBpgJpk6PH4Yq7XOOtizTiRVAN-9WFZfpHy_3k3u4NGGBo_ZnjnMPulWgGlyhWEqiwFPMlj-_FACr1_4LmoFMJ-QERdmnIOFoBQGrfgf1yhTSQlXumcJi2Ktl17VZxbrfFPoRgKxj",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"I bought a roaming pack by mistake. Can I get my money back?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I bought a roaming pack by mistake. Can I get my money back?'.\nThe last received response is: 'A roaming pack bought by mistake is handled under its cancellation rules. If it hasn’t been activated, you can cancel it for a full refund; if it has been activated, you can cancel it within 24 hours only if you haven’t used any data or minutes. After that, it can’t be refunded.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1572,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017617,
+      "created_at" : 1796017615,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0d3f9bf1b488c127016b0d0dcfd35887d095a20d6ac8f197d6",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ3QDdgH_pI6d4cbzHE69pS1fRhYkfsHkfABYuNciA43epFLcPpWi65zGD3flGSruvUMZxEsuHTFAfRn_8WBVYB0MEJskhC-FIVbN-PiT7rHXddFBfmOP1iqq8QqTPwoOVZ0YXrVEJSLb0SbF7czf3rBVKU5QotdjBCWcmSZbnxcsx5kfKIMCJCaM7-EYhLvLgUmO8ClRahl0b7Kkbe_xgYpzVrQhRB7lhmODPPc6XCj35caTP3BfzPeYDOoHfPGCy0i9NfRz2DqolZZrQizGaQs45oRrbXhJXpNffM1zOqv32fVjMuwAYZdAK4dHvZtaPOFqsdXWPsiIZvta_udR8bAEhD9-0FvZ_b4TECu5kcQQL4vLdX0t4wuCrsfme_n-WNM5Sj6Pp7DMcSGH-Tk6Qf4XlJYh48wFcgD3cCrNWxqd5_eMbTt1G_n5GdiAkda7ZPQ7iRyHmvm5mOTvItydYQShrQOAIGNO5zpdfVoIum_QNuPBG_83U4smyknTrKZHxlGSek52T3IW8I1VTLgtxeqlSkznNeLTaOcoqGEBTb6Dd-DcUWvXgzBo0FbrPe24jEBUXST88mKRBGc8yFu9e5Tyo3CNnxv8M-b6bz0oGojFNKZ0K2g5w5xqDcmRjhIjtUAtgOMDEzbsWeIBaocrrggwzAalypuX2klSJ39hs-qIIZzc3mPnf7kk7AudMYXFaeIW-PyCo6_iKkeTKcbPgFUOE5jqRD58Y-mdNdqUhBFpt6rdqn87Ss1icaQO-S_8VxwABr8fqMqHi78kE2cF9_UOP4uU0cOylOLRwlG0pKFmc-QCuQzeqSLZj9QrTLQi3_pDX0J6u3U1-O_wcYj7Z5O0WG3ows_FupXoFuj1fvfEEBnalTM77E6xukX1E69plOXrO5lmkaQHXkCDyC6kLyTTKj68UKKtdSfR0I8KBh0KaSk6UPY9OTJjtPt9FLQ034ul54ZbO3OJ6YbK3v1exSORJFz9MIb9xtCuOdys8oyLLcGR5L0MKXVOcmt8Yr4Hj8fruLgJ7Ic_NXOO-h5q9g2t0Ph2NlZEV_8sjq884mCx-Fs9GcpsTt982F2oLo1XQPpXFwNFZegM1EtAQec_XqLGf0kAebnjbf7Sn_DdkdpyqcZnnvZSL6feUjW3hrzAfE-CH9_eht0QbA1M75hFQeJmVAO1jZRZcWJLF64u1Dc9n_xzBfdNdMYWc-9pb1welPk8MqHUSgZ8uXfPXeWRtUT9Z7O3YLLdgK-F1kDm4Whzco3_gug7KhRAUl0wS0kcPaAm-U0toZWJ60-5S5fmwXO6ctiAE_Rq3vnJLDAE47ixt06McWWuLnEYqZUlpXkGEM8wpHGLXTT7afjrwK4AM0dV7BY0MgpKyV1pqdgCz4z7qAc_ZBhkQUHc1JcEzwtdhoiqELMe_dqgVOP2H653v3J2m1LznauhNqAAHplHsGGf2XjHkbj2gnvsFXFUlQiTIdp3lZEMii0lwOnRo0xPP7w9Ebpp9FHo6nqUJ9bA5TURyyZeX3vci7k_TlR8kkfVeaLTKNqjZqPiJ3PlJ5UEE3SA8_RM8CGmYytvq9lS07QjGvVj2xUjvGc1MIUn41Xqk3Ff-ffbX0QKs8H1ZBEBrfjFtP_1_xZUawTsA9j7PR297V36soLxCpWITgcOzTnBRc_XAgDxn84B0cs0D29adAOTq9eQW4WodWXinDfIzNUiY6fPiDQj7yGbH9CEW4U8soum-Yk2MuLg-ZLYKWaKCwb3KtlRppoQnKfytzGrLsqboGBrPVnVF55jzykgDhM54dNE_XTZdaiozetK8506CYzhlo0mH4SsqIKnyPQIq72P1ajHupPV_S4dJFaOU7lMkmKH3N05qHBVuqh-rZ8me6xfXse_WWEvJ888_hqIZf5AE9LFmzRazR47Pn_xGRf2YgczPkzmXbhi7icKR_cR1Qc-FN5E3rwNScrb-CCk9NfjXQnKdhvt54RHprYH4NaP859wlE3KvTCAJOgLVkhtQbDUoxrTHYMQ9ArkLs24__t-DOyoqXbLIEQLS2Z6sr1QXWJrVvsFVCF0vUFkbxvDtgKZFfWpu9_-I79k_L6sNuSDGoirBtX26HGyZeB5y1uhVV49I-IcmFGKFXqXZPnGFk5fyx8oX4iiPHavERL8RMdM7EwHrifotk-eUQAgH2OG2CW8yLI_qxJ7JfjeKQq3puCAiWaESAR1joIW9IHXI2-5eaPLOP6vU658Blpro6HuxGJvFZLDwgaco1iroi_80vhmmg-OSRo8UqfaczDqkW-PSFzl6Jd0ngsNumSRa3u18NQCMu8sNSRJAXD3p3Nij-opad7cxnsDos9UQw1vjJtydFxUo58FA60pBgIJbYTsDL-qlRIJ3-pb2swI9x_X4_BjgPHGCvSkgF_HUIrHuLO0Vso-_mAsBbEFVR3p2Ip4zAXE4iUUVKQRloGtCWATWFC_5MhUkRQAt_KTzOYoUr2DmmNKOqGwA7QGbcdTHDZs3ycnHagB2gsqYB4w7HRn4NBFFcNSDOopRhdw0M41OcwBXOTW-adSklKJbWwYuECOA8GrkMmeHy3Ec0MvLceHQc19gFuMsCMEIqlDN8JZ6C8lD1liGMofwjfXrGMD4r7MSiw1GAb7_Sy9Ne8Rw0NuxrhejJ-Hu_qPmh4VXzfc6woYVAuJzNMmRC_-zXsJAeeeYxGwwtjlag9Uj1eF1YNFlUzYCmeVa_owGfcwdH8kGBvNwZExLLxg_vzM4T7-teJ9DS5sC4su46ATWffzjLnWaTHB-8s06n7fQWfSwTqjnEThqIhfLeHszmRIdWyJP1fQ-DO7VuEe4ghmTrEHGTanSJ89IZS1bvNzUTNPeMxbhpQKB6uEQthFwHWP2QlO0aAcV10jEUGUTMRCW7xeYp1XZ8vAg==",
+        "id" : "rs_0d3f9bf1b488c127016b0d0dd070cc87d09ef6188d662e27de",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"If the roaming pack hasn’t been activated, you can cancel it for a full refund. If it has been activated, you can cancel it within 24 hours only if you haven’t used any data or minutes. After that, it can’t be refunded.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0d3f9bf1b488c127016b0d0dd0915c87d0a14b76fcfdf2ece6",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 724,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 89,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 16
+        },
+        "total_tokens" : 813
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

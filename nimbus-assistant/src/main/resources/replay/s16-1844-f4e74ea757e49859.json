@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'My internet got slow after I used a lot of data. Why?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ3tgum0iXVK3wpLjicdHH9eEmDsvVemhNfOyO8sFnTV0HgmbiXVT16GDIJftGwdqCTizoG7LcQd5sspOsFr5bwYpLXK2mHGn88WNrj6prptJbc2EXA3ClRgAd4n1rDObCvR4s4itVg4C_TK3rEuJNTGgpuMEWc7cSootTxP7u_Bn-5TzIydDLBQEn6iv6KFQrwg6dfUGzAo9A2kw4RlKHvur44XuGa6iS_Y5TKXjcVI_4_Sr-O4i6xHO9iul1tIvTg9woSCHP96yqBZer2xnM8WmygluaZ89IGHRWgNDQaEn7UtCqKZjUHWRUcj80WNqDNekM_eqjAfkb21RqgL0cmy4JMysmFnDRyYiEb06XZvMRfZkH-DqsNKU35SGwWmCCH3UZL1jT5zyLlrlYu0AxDGEhmQMKzwU6YYyEC81JIavO21Lyhs-qOiVLh6fxRNRsU4AZTD9aNCsUSY6JFVlWRqtgZlzpcSq2VbwDHGz6ZzpppGYoHIjEI7l4fgksCitNvxyLI_ExT17jOMot_rE1wx4XcIQgXoUZf5zOjwLeoaZ1_--xNNI27A04NOkJesCdkJSthpr0J3U9F5Fv4V76noSB4rTxCeGGu7KA3rPg0ncvqWEiIK53WwLUrlTPKg-30422XD0QJlFMWlJldIZTp2d-LQP2xMaE1bXuHf87O5W4urbRfe73csHx3lFxPpPKJlSegklTqr_ZVdlw2kfJQUmPgd2ryh3PhkzeVqLC73p_7GH5Zmrj9EenfbdpZI2gWTThJFKq85Y4ZMcg8XgH2j0V_QuJOCDzuoqIooVPd1Z9PWot-FeO3mZM2iaGVgJhvd77gFiPklLd3HV446fL0bbc-0ihS6VUmBZvGmsTal81NQ5fbnaTUTRSOnWZUBW4984e1AwlU_2sxosTCQyxSYFxWOXuLgHNWhAwa81WK91izJ-TofQM4RndMavHwiDS9457uh_1iY72eJQmy-43ohq_iyI9Ym8VRaBgXFiEH8580-IqMFV-QUVC0_aTsc8WCxfplFeRCiQg7cqckhZQTMBDIQkhDbchG_Ybnqj4BdcOtULFJodNPbuNP0gvoL_68PqJsOPqbk3hQY9qtLADe3sFe5k6laAD8wBD3NU_i-iNmHVG9cudup149mKKpO7UkPj1BEK1mcHtxCPEjq7g5QXdXs9iQtnL1QoNsgJR3A9Rn5jgsdjyp5IvFDHV33UFgclQQWK8DKMSrs_SWJ-rxFn-UiX-e37UhTS8MBvc4wuhWuZljvyT2z02SjfGP0w6nYwOCkjBod5H3qReyVvusxxvGEQWSAyi2I5PAe4GbYLIRgQj4jGb2O9PXJwWBTFaZaxGrspiiv6VJjFJKZxF-lKc2abY1X2xOcYUdSxY4dlhKoNZKG_Py_itDo1WMEZy5zOLk1mA_o9C4lvj6GsQxK_sgSs4wduBPuZZvdmK7HhuxtGok885j4v6cofDo-Ra23u6zR77GPrGVkGjXWHtZxS5iwytOXFm4O8Hy9i_jEGBsc477L_QxJy5T64i3IWYTQ0HDjjWEfouQX03nqOVOfX0rTCGawFc_7pv7bWiQLu2abmC1jlFKI0Rh1imIt9MG_lH3WYFTeMCM63Jez5ZX7Gtvg6LYnOo3QgkfMFLxIQKLz0BGtHBl_KFqL7BBrOZdXFtPIv1wEcuupsXGaZI2c45isPgB9fqA9M_UV-m_ahvpuuumwf_V6HJDZY_vIC5Fmfcz9269X5KpVsWozBbDu_n9bKMlfv9NeRAxyc7ERT0fG0nQR2CJb-6d0tKNBh5aRNkGo4VVZl0ItS9vO2jcBmmHTlTwqqBVh2tBDgfXURPBEYXbAb2PV8YOtlWUYc2v9QF29bG1GdzoQj_zS6Xq3St5xGlhUlP8mNI1PKvLAYtgpdoG_15avdoyIRBj8dv0XvAOEQspmmJvpey3P4nir7Uwhc-l6RTpRXj0-Zp8D5Dya6ewzceF7HWHFehwqkIZ0Lij3e_5YSIBr3f9SZ6GA58-xSsKZaksPvf1aUhZ8wixYFGMUFmI1WlnyTDpoW9HygLNV7a0TYif6JXCCWGhn4t5qEhOYvyVEIcMIcIBYNNWL1hw-300wf1ssCHpULJrNbwNButthdFWcqZ4zPLrfu8vLQrwAMhajbDhV97ZXAXPQU2Oz-6fIWcKNkUF922EEiQD-f2z7dzmaxSrOXS-Z-ODcUZDj7Wiw5CNmvRo_sHHMJQIetJh6quib1-yME0z4j6NRkQZL4nONnk786fXSS-nQtuGqDUZo-D9NaRc5a01yjle4XrPNXZp_ch7o8VZrn6MuypN0qmS-Yn4MQ0DnmZpSlmkgr77E9mOvdGyfgbFxGDsqHR0tHR617Kvk0tt8xPdkmmlGmZ6rYSyyxh-VTvRyTB5PQKnIsY0rbU2Asn2ML5Ei3isbzc10u-f-xT1xFruUqe2oV5tsl8a2YiYAIt7ONr_p9h1HRURPJTAUDZ4Wl3zpWyS4LreZH7pGomTqow6YLGErEa7ucQqcBrZelsN822XXhTQFIXHV5HZ-OIcXcbtiTw9nAKkUqxco-s4lTdtBoc6es3Rw2ZDQrJL4s-DNFLzx8mEOeK0jGAJV4aNTX2JEDiAfAWcqTWYmtPgqXpcVrzDq1PDBJTT8_je1uw==",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"My internet got slow after I used a lot of data. Why?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'My internet got slow after I used a lot of data. Why?'.\nThe last received response is: 'When your plan and add-on data is used up, our rules reduce your data speed to 64 kbps until the end of the billing month. There’s no extra charge for using data at this reduced speed.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1541,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017647,
+      "created_at" : 1796017645,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_007a67d2992fc8fc016b0d0dedc81887d0935e33ad48de99be",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ3u6-G7hqUSQyFo8UjjtARbri6uXWR7K13OAjgGNeWSWFWm76svF4YNiOGvSYoCnpKByPG-Qg8dTISv97TuPIvPadNA_FGe1RZ0HtRVEopOoejJ6wFRaNrZicibgF-eAqPMrGp4vXr5Z_r8577eqMzLU3IyTlGQ-5cNUh00ttpcjlHUBQij4_Bh3mCFAOInj4o-B4tC1JRCwBlD4lwsiI44ZAqpHPPkNFz5Eo6Y13td5VKStszY92x-kxHToMYB1DkmAz5bUdF9t0zex_WLacB09KBU2FxpjX_aRWreQXCfHSgYEa3rWtPQXtJDuqlnINbAfQKFrEJh5ygM6-0ngPQEqeyTAIr9zlWz3ps0iEm9ZCOskSWo9HjtTLaeaSHzHl1aT-ZmOffEJhgLsYudSmOBMqAn3MfHfD4ig4z92CCRbm41yg-pjUEE2iW_vDarWsR8ryejEkvkuaNPXCYvipTSzY9A5zDBwJyjpsBEJ5aOvD4pCR933IYcSpS9x_ZCHGGvyTvOeRCc4dOFO-NjMcW7_ylJ08l69oFAWuUjxmsJc-gp6dMJov3WdcKq3Y7NJDHqRSvIzziOyYKtuR38ZvhjWjqyFEIZQ2JPG-NxiK9lyLo1NpA5oe5PnO1z8c-3JtDmq6b9ejV6FQe9XXKb_urcezi-tk3jUTqAwC2WgZn1_2W2_bnv1wMFRk6mJTez7QLvjd6GFpcQqpCETwpNOaf3rgFHuWsB6m_ebM--rnk9AnhmIwFRZFyGp1ZrG0y9A6Ik6kzEeZVyYSonuNKsZe8uJWqlQjceGELKJfVHrlNQtEzk7dpRK-jFBk00sKf0YipbqZQAEb7d9UTFC0pHkCJoE5Q5cQHmUOvDbisxWGLaxp5JKcqryUw_03PVRWQJidc9uMLa8H3wkA6MFRfR4nIwftgeMvTDHJ26uLNNfx9NynoSYzPN63x_h0EWxhFf8zkUrphHlnfZNWxzEtMSSfu8oAthzFHagDEBIeb7K22ukcpXnL_4E1aEXfFllbLruTMF5SE-xCwX0agPyd4WSZJfTLrmo2Loyabt-lHgWMd6R-crpsN1gXJ3xavAXNwuCPJP9ykjRH8jRVfn9BiE-GvbNyTCdUmm6xKRyC64XuPHN1u4GbL5uqbB3QrhMj14VxNkUF6SR0d5zTpGKdEvFz8qMM_iurqUuRL03Bf6KE8fJHL7Vf_qyfGdU8iHP53504MGp2e_8YDr5qiz_QzLCaAyqxukoXvUq0l2LXQtAR6HTtheDXqZmdR1Cv9UC-SYhRrrEEYFJYzSCAO8LU7P9YL5n7ZNFw59LRC_itQrSELNO0pynDuwvSKQzatYMcWJjJsWQ8qDQgOciogHQ7PT35euu79KDDtFr2vFS2XGP-b0uN9J28eVdk_RlNJKJhlKNsk88dwKkyy6w1ne3wW8NlcbVlPxzJQUrI4wGx2U8bv5mUSDaj1TM-iRBopGlloDI6nwLizwJplNTqoVZa7V4fjlojGaj2DFum0G9sqzFTuk_IJnirhcGkKcePErKdUrLKrMmUYwITggL0lc5NpkpSXPzS8TYq_MlJtuArQWLRvg1nbZmDWZHBh9DzXM79nkt8zuWR-eHqZwmOoitaXrsp2d5DADlKjwkN8tf9nEAESO6IHlJ8hzSu-mAhBbf4Jyw-IBpYCoH8G1s0fg3TsIWZ5ekhPPfqfarrhRImZJjKV5XsT-jYixW3MhC2RDNqb9nV5yconCwJwZd6eDcFfUFws22d0KucnA2WTrmOtghUob0hOjt2PUyZAmJXe5Ds2QOKfK3B25WdM7Zm-kZsMLqvf782B1jupsQl77JwX2yV8c2Nj7pybSO9Au2dRagD-AuZYi923hviH1YfEySHByhJoXVwwFk51ameZq50wrGG8zW34WV7LrNHrI9LmxB5prMeYSW9lV1Z0rgx4bG9OoiQgBNS5cZtiBmKyEqyJ7iihN3mjONlcnztCvhE6jH_AlparFNvdkorALtjgFSZujy_z7MO6_TSd_lCIJdOV7qo3UdiF85C1UVjvR0deuVqxvLH_kkQ72MiGdmxiLj8_S0HszxITy3VanNIFIP-XuhdFaoJ6yPPXRkdLu7xn6TEfMUKsaBAjkY-GMgBEdB07g0ZVd3sRFJSR21Ry_3tq4HWR3sIeiI6TBJuaTQHv5IuDSXYHZ4DSvhw1FGO5fbtBNJaJs8uJbsEjHNcMeH8TsTjduu_eSS-PYaplulO_hzplGOGku6YphJ2eSDBrBT9fCb4HUA9n3e-Otjs6JrlY9LGgJnW7trufhScrG_s7E6olj2yXOhDtofa-mhQ5sfTMhdnbDHd8AHeMSiiNDxNz2tL40FcWhbkQKbthvuf1M2I5WbT9Fv7f4gAlY9tvazGEJYXVyAYujpkaHogZHKxE4CwIFQuuTvOEW8gFQZZFM2Ya7umVoZRBsKrUFsjibxl0UcCi-EZS-qMr3A0tf4idyqlQERp81L2EcxZwtF_Jiv51_LGgM3y0sacbW6j1uRBKga_I_JYbgYaroIEI5GYSDMmg1tQ08gT4jaat63eKh5oLEmkDEsl85Gikic6sEqpOU287CcF02-8zw2Aq8qS3fKJSU7MfXT6z-CaNO54l_wat4vkrcAKblHDL5bKFfTbKldLXdtN7ZShvO53GIk8MM3JNdFtHbVRsrnuQM2km8w6QY68YhPlBWnw-PV65Oko4pagM2kjZ5XBuNcA6dhN4AgoKvIDcS5uq_Q1RXoYvZJdB80UW9hggB7zknDfJ888CGbwcJxkAP0nJD9OxXDflKL3ybhQFgxiKZuCl2L35L2HbKB2l1ZlZZCJjoMxaStHP1CE3hRVq7maK3VeFOfSnHBgBClaUtzWygz-Sn91XSvmBn_fAyOcgyWebDDNoukYRIYo9QfM_l8VWDRGd91bnmnHW_uRdxhrj9_ODMml7mzXCSDO2YqBXJZsmr8tmTawp0MYdI9A==",
+        "id" : "rs_007a67d2992fc8fc016b0d0dee552087d084821ff0e20d3d0e",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"When your plan and add-on data is used up, your data speed is reduced to 64 kbps until the end of the billing month. There’s no extra charge for using data at this reduced speed.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_007a67d2992fc8fc016b0d0dee840887d08d44b61bb2aa8095",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 695,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 84,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 21
+        },
+        "total_tokens" : 779
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

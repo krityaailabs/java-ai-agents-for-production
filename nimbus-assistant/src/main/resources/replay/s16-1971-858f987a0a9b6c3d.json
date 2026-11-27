@@ -1,0 +1,174 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How do I get an eSIM?'.\nThe last received response is: ''.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1011,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017821,
+      "created_at" : 1796017820,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_09f696a0b4239c2c016b0d0e9c954887d09550fc22e647289d",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ6dSu3FF6EmWAC4WPCQHmDqiGQns3V6gPVpSNUrEVE529T2ezUCwi7IUNyubRqRwSCtTCKoOwGDXLF6foX-rNxPZEc3qbyGC59dVp-BYryp9Y7-3lP3oEYduvidWp4pbdPeAov_wZBunhYRBixf8IgPDVIRDPbo3O6nnWpzW6sj54uIB9sb79EcmfryCjr7uDlHluqBBGy7wIzGsVy5gXw1TY8A7plkFRXLnhwK8PBvdzec1zG2V7yQUN6mnuPDahlCqkPPFCheX0sTMJlJnwC6YcWioyIidB_21n5CvsZdOlfIjfzC2MoPK6bmCYKWDq6e7hpkxY2_62DiH6DLI1jG4BMJ0l8ayArzz4q16WfJ9dYUNMN3WVG1iwidm2a6x9ADfNJ8DOG55dW1JzslbTGDTv8Nku85MFInt7YwmsZH1YDZRG84lOtjrO1Eo_Exte2TEbbLQZndUzlnMiQPFiMTlN9iItEeHoDoXsM5QF2ygqW7gJaEIJ-VWMbWtol0Tgx6yM2ufYUyS2eRe2jZ29NZoVS4gVUi-f9UlISM3GAgSbtIlrtnRUJ8gOM7Q1Gi6EYl27w-Gof6gRN3XESJwP2LOn_nDXwoU01gvXVOsbywK63xTl61Gr9owDDZOdhGREFbhtFNZ8Q5IAHOZ_tIcXByipVNxwjDHLgndaI1k-Eo7tDxDktdVRejxDsLEOt0k6q_nJSCUWAEIjW0xRxp4JwdFlnYYiYEl1Bs6D8Oa8cnzDa3adJn7OQxWl6FRr3ZvDq1hgGTLTcMAPFFJmKL4w4VjdbDPbfbyg80k3hOu9y0RJE7WRqpi-sqyrOu0aO7oRWOnk_4jqCJxHhczfikSHRYuoj-1dJbjIwFhYy1cxHaIOnN0xCnWFVLCBBwECXFZ0T4Ga80NpIeOZ5roBP7AUwv7RrY1tAW2sA2pBQZ561IdmMZOsEk--oAUXuqmQpopkSng-J_3DFT51FqRllU1CYN6MzvtVU_61OAeZmopTtiqPtvpigdRBpp9w3eIfSVFhbYDEtFzWVLsIr17B_mSW199ZkakFYVnCrLP8t8YamrAEVSrbCbn5AHiyWVn0U38_Odicb9cUmSNg4NZUdSvYhQC3aYWggdXrEgcdIxFxoKuDi2uGFnJLcuK9pbl9NATZF7ERAkRiOkQ0OUmKDR_kfjO6Zzj9jeuE-nf6jGVBOLzRPaoWZ9cdBicv2k6qTg0xg6eHX034dVFviaJkImnon92qBAb5H5FYSvR4uKhecaQpvWlk2VlViux4kt2VFWCg-ZxFPukVtLf34a3Z-JW_XlTU0UtA633h1M6Uv52mgYowU13mCdsPHafsk3UWyp89hlJYEbpoSCcwWEdTxPrKS255kkk7FeogTtK6y-2sDzzzvJ77lXgGLTWUpuiWBTS0Gc7dOgVxKiB-bZIwzNA0mIN1oL31NW0R68fMg-6Gpr7yhsKAWKSPXnuZLLAhxtzlDU48zt7loM8W4jvLoIhrYcuiPlLp_n3QZrU2Ad_NegEO6lICSbeZtw4BHQoipbQPAciuU2R6S5Qkpla-n0MsdVFyXXW2WqMoH4ENBaG5RclGNLPV4l5gCddLxIHC2weJ5iH4dRE8kraUg7G3F-1rTBDbbwXtGYNNP1zAwFWPQUXiKp-4DllbXsA3NNAWsXcsrFxcvPxjHmMWePafrqS277zpIwlmKa7VCrMrJKvBSxsY2_QzVs90dk0ry3OYFSbnSGhQeCPk9YNfOE76EE7yphkpOr-XIoTxdIayeFBdO_1eLdkpQMT-Ltj7arn-BW9TTYd9U-cOqfBdkqKpn9_bBHnwPdnAcybyydvKQGwUzkNA12l1cfgswpxyNLzV1-vDnGHcasLmuJlO7towQ1EzqGm4Co0QeDi--oB-IGlWKQUXB7EzWNyscU--okXdkEFztTthGm3L6VKFhj1_g80mKYctYO57pkw7qX7YOFp9UMu7Bck7dVzUJ4o_Ybr99_gW0eOLGvdj4wHIQSyZaxz2zHb-ZCNfo1roTIs_zzab1zjWGaFLwQMwjCxnWgr2cHwyOCLARWP2W8UbEUULyy8vjIf4lwSdiunHAM7DatQfK3JUqFRyBz7Loq03pWIZhdrJYNWhAQP-km_-p4fEssEWJvXFeDwWdIDqmx1xwVYxZiTq82G6Ysw9_IRO-EnFn--5gUzTINpssGfQ5ooia6YHyj9KDu20Yc5zgJdPQlY0e-HP8NaDnAxqDhIx-9FJa3EhHd6CoOKEXViB4pahXayQrx7y_YQp1QPbevUlpEbIdhC7lnuAjppZHbMdgLXzMP8oIgX0jYYZjwux_UcKw6lgqrTStYRJfR478-V0gBE47gr8vjY2KLvDq33hPxcnGkfKOMwmXf7OD0tY66QuhLmY8xB3lTzVgFVSMHaMiYZ4OVtQYgV3V2xd_2lL-hyzx94nDkxIRzkaxhmrqBfz_j556CPA-CkGE3I8j1DF1z0RiRL_2MZqRPdgdTiJVCOVanioqM56ELtytJvrpgWFpsCN_AomN_SJMrty6fETxclkyD-04wpPwfSjSYwbmicCXmUiWbHiUq6inSx2fR3BSooSyUUzpRb7vdfYm0qFXFCJd3AT4=",
+        "id" : "rs_09f696a0b4239c2c016b0d0e9d0c1887d09dac2d1c86cc304b",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How do I get an eSIM?\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_09f696a0b4239c2c016b0d0e9d2f3487d0b90bac38fa29f023",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 563,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 41,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 9
+        },
+        "total_tokens" : 604
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much does ROAM-30 cost?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ3nksepbXyj5onyVVO6Swpp07mpQWxPmyR89PRvkFivXQcO-J2v7rGPWMwLCcnxjUauLAr8nBSzsRavQhgtzL53XQsgdHpvNi12ZPOuUixWg6B4uGDn7JRbqwS2KWT45KMaC8Gyi3ZIdtrDcw24tC1vDtXkPteLOLiE2Mk56wQ-1SUtmjD5k4UDzvwI7niXRCZtc_haRn5AcgOK1kYW_IvJs0VIZ1tascMmAAP7WUv4q7r0YYqpVMMpBLVhFht1o6E4QwjaBSLwkKR0JXgdUYf3_VfAaPoo5ogUAXLZmngezIJc-bKF-jkw_oe3xY2DgKIDqQRhyAlCb6UXvmb6JjiZGmuz2qRq7mIzxa6ChVO3u-6f2M-g4x2LQhAm9l9G5lC09Y_2qdPggpTaz6anVDy2JN-g73WdhmAR9m0IwafBaA5vBVRJM_tUwY9_In5Pb7iZ0_fPY4cRz-vhf_6AupknoEuU2oLya4--uICJid5jdgsPhr8TMqeRut5kLFzbYWqtP5-N0jJTB_hbk3eGvAfVxN7S8O46lv4_vTY0Cf35im7ltY9THA3RRRdET6SoV86YIAkpvYdDist6IRkCpxvuldNJAljn4Q8nAwuI4KhjWPuirc4QLSfyS3qowuwM4bDJuJPxm-Dfnul6FzIeWZR3C8xNSnQdlHjeDM8zr8ECCybCkzYgv7qo-aNDfROQhrjDlu4hAplYEXKxREE1AGUPwPUIzf_St3BX_5p5duy-f6wpq_FEQpWJIFlj6Lp4zFkCHg9rsDW2mCE2mudSE8QVoZc_tMIQlS5-W9HuZ0O2iEq2jgtEZAoP4GMQQ7Q3_iowDBiIg2GuonIgRBEiYAvwj8KUp1HukYalsy-6zir-Bjoo0AhsKTrVUpRioEXCAiBUjlgcGpAfpc9j2Z3ZKHeQYE8JUqOO7B-DCWTgySTACb2NI5vyzt3DWipORfyPRsCpClZsUkNhQ1rqp4jBTSvtj81PgO7V1-8t7Aff4MRnVadDU8ByMsEQwvjbKAiiA73OOGMGk0MR2oj7ZYMH7We4ZvQkGUajOqh3XU9hN5mtXwZs0Y9HKX_DDXSbq0vfm8ix6nl6wKwivuxxNrGKKhy_3Ua4BmkKXiXIBJPiUB2IYGBcjIcfBSjJ01r32rbOuPs21IJy6ZGi40yxjZCZHr0Ab-se09dN94TajQKxoDr0ItGv-VVGqJrgzc3AQpThsF0xdHdHRyZ3RSYBPZRF6BeqO-zvlrHfEo1Eq3OJO50b3bQj17knC1nTarYdUSIhVdTHzFDB9YkcdNcj-qBqh05tSmX9FR3Wt8pvgL7k_8LdsbUltJbT9GxhYA5pF3MtdZfwBkgPX5ReykFd86xL_4cPQfzfg8Aja1X8JJluZOPoB3vOEFs5Xre6BApN32X1OZVQpbkFrJsGOUtIbNWFKPuO0JwlHJx8HWnT85WmCYIFDSilIKyobl6o2U5iYC6sB--Qi3ne7abvofrOy77zbm4nnKRJCAvr6IQBI0-I2Kzw97fhkmySCxBoQlrC5XshdBItCyeBylvdAriK88ewZaHhDv641bibJKTtWVvw92omwB6z8LTsy-Yq0oib0vrWa9u8Cx-Nbezv8LAdzple2T1daku6WUHMDwaVoKkQzx5lu0ceGQfWpSFrcqtAKrtFEtvZ5ouVnQYITU5YGKFjEOSCce8dj4F117COBnEY5NFucTty6Q5HCWQ4LyAdx5qAjzom6AHQ2i3xUmliaCZScd257RXGSaVP5ssmeUERmf3CmOE4PTDx5Yso6gve7vKUhZkPlGJRsqjYCzE1ypmTFFprysgWx4ZwkOEckmKHw9pbM1NQavFkqjfPXpjCcJKq4gpAz80u4v4MUkDidr5tBU62BTNewRzm_S97TU93Q5HGvsILUdqUyaxzoZYrEULVjDHsX4-S0xcm8rD_SuomNkxesfD0s1VAOd41cZtDYxbYdr5Kab-O-HciYrEmLoAiOlOAxlLgbWJKxkI6WRFpN3a-GnTQovX__gIXPaXyGfICqnD5KywSuljbzA8bdSqrp0rB60qneuD1g_n4FytcSBjx1kJSK-jILQbdr4KpBx-J9CxJwMeezlZOpFnTbfYZSd6OOLlD7LVnm7xV61HUVa0RRlwkY5Q1r3Ii6yYgjC7DPJTc9ZqJYvN5SnDh7WSBaGISEjhsKSN7OMMRWbtxF89Z4aXNYTKR9Ke_ndbFzVZowy_H7uDL0QBauWXPlfXwCHm5kK0muhUtXxqq0dkcALUu_F7NO24M8eGM1vH0P0g-tGTGyJgbRHDaGwEKDsZGBaSRWapvHkOlzMz5tbMuR3BgEyIjRlg3zvvT9sRj8Ae1M4nzYLlsprAeq_tzFb1KmHSRb8gXgQhyX0L-JHJBcHlCKg9-5USwSuu4U7tpE-x8lJQPO3ZZl8Sfn8cM3XNI5pH026NMQC5blW23EA7ClHJboE-QbAgK31YeMM0FV2kf7e-ZeufbSTe6vN-yX7-AAiU9Q5RU65TilbAzTWpTXOxjgVY4-gc5z3COkdB7PdTemOYTreXTAL7Ylwus-QzFWPAF7DTXpSXWkkWZ5xuCD9WLpY1GFz9M-b9BGxYnsvZCqFc=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How much does ROAM-30 cost?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much does ROAM-30 cost?'.\nThe last received response is: 'ROAM-30 costs ₹1,499.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1113,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017641,
+      "created_at" : 1796017640,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0594b51a280ada8e016b0d0de8728c87d0bdbfdf646c6a52fd",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ3oetA94sLzClMows3Nwyprp32MEIpHBK9qZHfi-nJV-GWrUMNVihf-EfQbOkrZpom5U6RqHjFssz9a1EQc645BeLZS6i7JNxLHjBya4Jt27gjRUD351NQsAAbcjWroTdx-OeBnhu5e784Vyk4Yg8emn3D-3kT4sF-vjVdo5QFjR0ooAUlNzN16Ic0qix9_nQt-Np8Fb-fllDnzoMwAq1cFadyE0RDyZid_vI1lOSH8106MlGO_qRg3aSVRwSjR64BspXisnq5tJwIYlm4VLaF5uJOi50PjcjrqYhMICkmXodcDiXf0GdOaa0Z-Ue75OUztReNHK-a_BX6t1by3oqAKPIjevlTdc-2bwoVKfuCdT0woQewLGVKzWFM8esZV1VJqVwfEyh4qap2VFWCKN_Jw6O1oSQVAJP9cqQvZhVf7F6PAm5f0E5iwEW-5SVsS3LEMoIrx3bvSU85POcMq7vkHnYeiPbZx2Q7J2B7FTbLPU00JyTr70-xNsyJ6FuYbEsdy_qgKpWtGtx-APG3IMnRDuuoL9l7CB4my9sUGYGa0_fPV0ByGCkqeQ2lR2jDFQVXBIvLbX_XS3RXNfs4-4Q-W6rJtLACUr9GOSYAAfTXywyxMYSxHQA86wpmpQyP_856KDxiDxs3jUtoXyMxgpNFhVWShjOeppA46gLwCz7dTnA8p-3XSsivUUwHF-LyV_xhzdswE5aCBgOhW3BnrGkCCJXWCzCsOrTFf_BSUwRGmCFcfytKuzyQf-HrzDvf7HB2-IT5oD6XwijtgxFS-REfBn8Dsz8MzPPRDvNOIOb1cmmtNn-iDd8F3efyvYwTOrXg_uYTggFzsH3qHC4wJx_NeK-Bxt4iDdL7rEcSqq4ncFc_8JSm__-6ten4YGtztnI20ANBfWyVqsMyZAR6uvjB-2YUpkwvIOsMCQTfuqyt4LvGiVBa1A-lmNmBk7Ge817YERallgvN_oMqcGI2lD-ZR1KyE6hCB79MJOT6g-Ys92F-Md8CF_WHd2AH8xkroZrO33hRHxaV58Nz9evTCxOIkmm5c2JaRThFuJyruGKgYCh1Szfl1sc7kX-CxwUaemZgJ1djSPgtYch-JM9OYTC6YNufgBkuXejT6PE8cHToSevqAQWdWrTm89wBM7oyx8bMpmCsLtvSb3ZzLm8AkX_ot4k9Y51iO7UM7Yprye8M-LoA96a0XtWdy49XtMrRmox54w42GRE6pHFSIA6YXgfirzfVumlRtRYVDvEKCmCimlhIuum7WQt7VGIG0zX4Ff5XAJOlu1g275aBfK7MTZiLWBJz3DbybtWw-VAv5XHg8WMcE4a27f32pahQrnFhK6nGTfAOvMPmgzKih4_mt9iBLQ9fLk8nt2MTt-gp1yDqXN9mxVAZk72LTYK-zUaRzEb2Ik70TiyrKTEzYwk9XNLQp87GuD_crZK7skafg_bk_w5McLg5pn1nabK5SxcDha9YL_NvtmNug2wDdvprlVjkBMchU7GfwvsVYHGArBcljZOy1mqilby9PAabRRXVPLtGsIiylDCwSYct-GTpD8rTIX8fmgRGtcr4tvNZxKt6Hz7A6cVMEYktT1TX22oV72irtZc0K3juYKAhG836upb7X9jFhWIl3EdZK7cy0G-okS2BLFS-T6Tycoojqt3FeNkZkH76tq_63jmEQDj5i6ojnIdyYOcPg8ootry8c7mcGkM9vyjgfXst1OUscz7mBeFw3o8Rj5yd4rki9kKORfE_aArjeps8i3i0dkTXprCG8KyyNKsNadU55RDzEuGGa6ZSqHsliejSWVxvQvSXzSkW_d_o6LFHxd2IK4mDhiqu2iEovjPbzQ8i6wV5BtGb5po_MdJl56wgcqxesgIwgU_1QthpynNU8BliKW3e-zWRx14fSewVsAmB62alrRW0naDlRji9Fr22-4FykJSemeMC6GEFy-1DopLUOgi7gFibp2UjTPx6YstmbBiAYK7neGFytljw87a7yHAfDqSH236LeRgnvkXIO7S1V6Qnbz67VPUFevDsUlqOiMm3A4QzSN5goYaliB6rgeGMNLbydc9zJmBcLgHQvCPtb_2TtzNAEruFh13KAu31t3T9JovPc6sv9JyUEhCU1OEG4i2uXnfgW95tEga0d6Uobs9rpRB61dJXSvCoV2L-CUga_bdACmpOBDx4wiHcM0p9_SvAjOLhd-IRAyc3sf2YvfI1t1r9BjmGKif2N68WaJc3LiaWimR5OSlY1FJ2ST_eEE8TldYnaWeQgneOrhA3ghSsMoZh-wqwuF3Vji93wbzR1dVkGeF9NEgD9dCWX_fUnr8I9ODae0RwFoarrOnmoZ4jsT3GtnWbpBrUAweo1qQjaAbHgK5x7luATPsSvQxXoDlqjY6rD_VUkTTvACwRx7gZpSvpBYniR_Wouyu0yzZW-RqxuvXIIvMtlGtxxnSuoYhCZKHMw8cdDlLDudT0vDYEHKDkqjYuHV6V9vkwt6ti4e09HmTL_2IDmDVQj6B20co5mBWuj4iRmQBemUfwNEpCEv0ElfK1gKIaw9DgcQA9hktml_mS51Fsmk-SwwbkmXOpp88K94snDnwuri3vO2fSyh2ZXCA5qphd-jo-Mg6Jrf_1fzyWaS6ju_xOjz3St3AhrGfp_X_NbDSGdLlyfm7i-DJ_2UIjHRdvq4qr5vzGI1i9XPV77HZzdpZTrEXgYlY9bp7HBHxMLRArX2sHQpkPhryx5iUifWPRdEayp2wQ0ZvsMILPc152ckusuuB2tn6TpjEsPEtn4sRR0MRHGFI6so9mRJqHeZdHd0VpmzpvgnnDsnxYOUvsLGBBJFX37j6UeK-g8NsOlYHryZvNIH4Fz2hNT2fGsh3Fd-I-3EWUG49EqWLHndrYty4aZcj4cgcgdfhhOB1PkbDJBrPLx0YWwNJz-KN1lKkoyumCxktlekh9vpWq2m6NZe3RjLRvmECePhkL03B9Rzu-5-Oia-ipQ70i8qXkxi1UzeyyiV2M-KAYcZ4Ar",
+        "id" : "rs_0594b51a280ada8e016b0d0de8fa1887d088915c319893dd03",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"ROAM-30 costs ₹1,499.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0594b51a280ada8e016b0d0de913fc87d0bcf370b0c23a65d0",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 642,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 55,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 24
+        },
+        "total_tokens" : 697
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You answer questions from a Nimbus Mobile customer in the self-service app: about their own bills, and about our plans, fees and rules. Nobody checks your answer before the customer reads it. For the customer's own bills, answer only from what the bill tools return. For plans, prices, fees and rules, call policyPieces and answer only from the numbered extracts it returns, which are from our policy documents. A question can need both. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the extracts do not answer the question, and one of them holds a rule that is close to it and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each extract names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. The customer cannot see the extracts. Never write \"source\", \"extract\" or a number of one in the answer; say \"our rules\" if you need a word. Do not answer from what you know otherwise. Amounts are in Indian rupees; write them with the rupee sign. If neither the tools nor the extracts answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "How much is the late payment fee, and when is it charged?"
+    }, {
+      "arguments" : "{\"question\":\"What is the late payment fee and when is it charged?\"}",
+      "call_id" : "call_ac61c8be2c404c9ba743444ba919a28b",
+      "id" : "fc_031bb2b67b058beb016b09a81ca73487d096d10e39ffb73d52",
+      "name" : "policyPieces",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_ac61c8be2c404c9ba743444ba919a28b",
+      "output" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[3] from the document \"Late payment\", version 2026-01\nLate payment: Waiving the fee\n\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\n\n[4] from the document \"Disputing a charge\", version 2026-02\nDisputing a charge: What happens to the charge\n\nWhile a dispute is open, the disputed amount does not have to be paid, and no late payment fee is charged on it. The rest of the bill is due as usual.\n\nQuestion: What is the late payment fee and when is it charged?"
+    }, {
+      "content" : [ {
+        "annotations" : [ ],
+        "logprobs" : [ ],
+        "text" : "The late payment fee is ₹100, added to your next bill if the bill is still unpaid 15 days after its due date. It’s charged once per unpaid bill.",
+        "type" : "output_text"
+      } ],
+      "id" : "msg_031bb2b67b058beb016b09a81e1ab887d09ef0a8792a59f9c4",
+      "phase" : "final_answer",
+      "role" : "assistant",
+      "status" : "completed",
+      "type" : "message"
+    }, {
+      "role" : "developer",
+      "content" : "Your answer was not sent to the customer, for this reason: The answer has ₹100, which no tool returned in this run. Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool returned it. Do not add, subtract or work out amounts."
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "amountDue",
+      "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "policyPieces",
+      "description" : "Search Nimbus Mobile's policy documents: plans, prices of packs and add-ons, fees, late payment, disputes, fair use, and what the codes on a bill mean. Returns numbered extracts.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "What to look for, as a question"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "recentBills",
+      "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 2408,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795794977,
+      "created_at" : 1795794975,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_031bb2b67b058beb016b09a81ef7d087d0978aee267f97b87d",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You answer questions from a Nimbus Mobile customer in the self-service app: about their own bills, and about our plans, fees and rules. Nobody checks your answer before the customer reads it. For the customer's own bills, answer only from what the bill tools return. For plans, prices, fees and rules, call policyPieces and answer only from the numbered extracts it returns, which are from our policy documents. A question can need both. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the extracts do not answer the question, and one of them holds a rule that is close to it and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each extract names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. The customer cannot see the extracts. Never write \"source\", \"extract\" or a number of one in the answer; say \"our rules\" if you need a word. Do not answer from what you know otherwise. Amounts are in Indian rupees; write them with the rupee sign. If neither the tools nor the extracts answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCaggxh0w4zK341Gscdyaro3jmmrLs5paTGpmRWgcs7UKJdJvAEWPvh2oDKpPaBuyz37H-BkG3sG3Cyxm21DJeNYfgz0GThxOZ_1cVP6sA_8DcQ6Kme-f8hzA0AA86gEeFhYNs849cFfgoPd5zWIj5ackAPpD_O8NWKsxRVCyElHJNCW8UNj3_unqHtnhxLrTb78m-YrF9Xj5V5UYHxEBQKFTXh98jS8X2otGDddBdPG_UX7z4JV60Uf-q3RPYRdGUmKXYL3c2XlqXipAdcKDvkm5vpVhRSn0pCKzxackcsXLvuo32s38aMyInuciLi9FIg7Paj0b8MeOk6GeMNyIfO9KEYGmfRq7Gts5bF8mcCrF1UFwSxgyUBNF-scgtsb2PqnZjgJN5hLhYo0bRG2YjnI2yrktdFqzkzrza-quHwuznx1iIFnA5L-0aBOdioFBtMNlkP-H5cJWSnDdjnI9JXtnWH_N7tzKlEtuiMwgaZFAjGmI90eN_rJwmu2nHHx0dVSzAa2ScbLFdqhj7TO-FJj2WA44fyhswELWmCuuSvarFL6qzcCVuehHx1CiXTbm5DaLPd9O-yLLY6YekE2l0gfmSdnxtcnXbii-4WA7cavCm01Jia6A9qN5dQSae_IorxdTGvOyUKijOriDo6WFhjYpXZ3QJ8tn-EGQurvTWGxHITlKP7Jt1c2gqDMwgayPN3fiimGNYHEsdaFEmCpas38d2-bLppPlKWzMabfQihl75sbzSs9qLY-dptM1votO2bEs5d135yW6O6SMswD1VQxRfqhiWtZNJOMH-ltBLjKDF8j1asVOu_lJvsgOpJkLK8jvkSS1bhArQ5lvNR4YCcVmyZO7HysUVWD9_nGg-G0m4z6ROkVWCW5zFdN1lE1v2m5eJPlSimMjq06oR90g92322HczJWV0OJztZIxKC7oWx-TwW7mSYBNZ0QfS2s9bR5Clpntfs3HPHTS3V-7HRIVH51pnnpvpsosLMsrKYveCXWuSUyvtAs60BGcLIOpu5FGaK3VZDBWCMQHIhx63SMBA5ova-ILVaNbEHRZLLilgiBzsRpLaJYPWhrNAUs9-ZNqFYRDLQVR7TY-XgvM7HczLLRGc0WN9jC7tvsHFdxrDxmiQQ6Fxz0IcAtpWLBr9oISOV59PFNm_l2GLyf7TvNvWeuIvPMELYbVEYLsXo13LjplmFa6fDzHVrSPk6OG0Lw_qMlsWXbNJUYWE-vKvr3IbaUqvXGV0gOxahwPGy57M2hqHCkSt0ijtT-D8v3GVEdcd9s1M_R8Ts2KQT0zM5aaTYAlhfJcNkHLY8dRRtvq7kCP4zcygu7jqxoDO2tJrFkX1uktVNdCABoZCWvKoPUkVUQH-WdhoJpvZNT_5Zi0WC8tg2Ft1TjaSXklmB2m2xgb3Qrr8Mqq-xbHdZtN0spj5Gt75cT6MwKWzLm0ZVGmFqfYoyOG3loBubWMMaNlD2jvitu8e2uxKUdt9aZjO2l11xrNk_VvIJvKes4PN4M7tCt8H1TNXGVUM6N8_wyaRcN7lSEOEhcKJg9f8fb1vkJExSo20aIuvdH71YL1Nk4stDI-wp4_OZsYdSqSke0__weteTnd_HYEgcJrGoBN0aJwWVXwOYnL6uWlJNtoRBn45fpCrAbduHQKXsQLbPs2MmPMilBP59J_2Nc1cjRFaM4B4UcWtJOQrkOlAhwKvmdvgE4eHTxgBpqGSK2pMdjA2lauzHnGoS9gXpdMvPWMaXyeJuld03EyyBSqcbsb5N1TclY-GCbrkmS9OpOrhg0qOQJ--JDNUvogKvLa1fOKTCLl66EHosmqrofmbcnE-FN-UbqsVUQS2bqMTSB5xalUxIQ_8ktf3sfeXQeksG3xG4Uv-HRAHLRbyIGP0FCC-74BdmwEqX2JsCcPQWzgLQsWdmUioVU0lmhb0YqN4zJ8ZLUUEKdqSdiwoMq8e_tXGpcXiileyr4pRYnlw9bmQID2vx0jwYuug3MzEznyIBHsUoTtwiim37C0iOOdlbviZamJzUoIFthcaycm9LQQk838omtl8yh4CpxLPwfw3gADDF_PiXVY9rlyWbSpndZAvEgfC4EonQ4VGP4OlV78rPdDGjCrYaZqyv9yGVaT5tjRLHSmAlWJ7bO8061krxv2u_OEP4lSve59O7g7eGQewL7qQdorsuucMVk5sr4gIga6UAm_FCiKFyItsJQHlRvLGB3NiQl2ga-YkfNbQExkgRMXI5NPPSlrM7QPgaaoJseR7VPuZwstZf2qDsBqZRS7PFxLbk6eNx73HDY9oyvydeTuOsPRG0pcIrB78C6oDnYUK3OmO52fZFn9uLmxI5LdQLOTIHb1fcJ-P3I_XbFJdQ-XwS2hyZyV-pOa_PUY8hb3kfuWz0k5QPS0MYze7pPYo3s5V546M9srTAg8f4xQOUHpGVR7QNTVXRxG3E4BS2AWRaOZ0U-2NcC5Nh_Z_Bk3Z71IZHC8dP9fGn4MZB0Go81GSVm5d--5hJUOXwgG48rDfyJ2-aTAtnRdUUVHLkXdPESGU75wiqRD12JLjqj6ewwXOmZFqxr64FvBClM2koeY5uKbJB6Mxpty-kjvNoCPiAKTbqen9hb_Gx8DAoo6nppt8ftqCwomm0WbV6dnysM3e1YX5b5FsWnz3zva7kdSugflmKzXj0XlOHEciPp3a67liYgSGDiQPklgLxZcxAhd7WHnEolW7j23pIfFdV7beDYlfwyDKOw26Xr7d8uH5htw3SpoLTnAEpnHHFVcTFxCx1qQ2H3IwnHwNruYHQImqkmSjRzr7WKbttTuu7Gu7d3AM1oyvi-hlT8j-4ftv4fBS6ofqmPPAoM79e2-OAgjW3-irPW0NLrn4SwE4xbV2LcvZQfibfpWN8VZZhdKA9OqQH9upnUZpVsKjpLuf2UmHXpc_04wuMVeXm6wwh9SfQ05RvqEe6XpG-s9gGX9c9t9oLfk5Rp_enwskMyYNpccFMaKGsZVul23jPkr3outMYnm1UtrMBI8CZDAqzfAlgvPjL-PFMsoS2FgCqKnu2DTbffqHbZPavID8MmcHaxZZs7WI5y5yKVdn5yUeffMiFbR8bC0jBZYYha20oAKyCD16V5T4NpccrTe0elW25x_WPvlR4OacQ9pHOFXlJ2Mo4SjSuiOT1kQlI3Krc3oY2qH99_eJKp_kozd0MVwCal0yd8gWcNuIerO-gjxgg-vNt8wH1TtN6IypTONp5aEazVvnPKOZG8g4flgQNbJ0A5zPaV6oIko0WsEDUd755jxJnRgY4QdjnvT63jXhq7yc4JCKVCcWVcg3qLYDHwOcu_mj40JcA7y_gYR313jYlKsQ0pG3SK0OnOXhYpwbs_S5zV1mdGgNKmiFSNsX5CAyrUS1bM7PioVo1n6aFlUsb_0U0SLKccjtef-1Ke-wJZVuNy9rDp_3897L5L1sqz7lJ2Fl1VifRAJlEWMbuneupoRd31OYHKjtDIQqPquBFjIK55QPNDuBIN3Zb6TCrBHrSi88WOkKylnb7e_c62fJ2-IABKtm7sm0NvoqlIMDERhIc4xXdebTXDonT4MTc029JfcAyWwv2zZLor1HFhmQ4GwwiEqAJAvoGO6ZH2zKTLO-VO8RzTdQwpfjDu-WYuEkmfoHBrTJxNsvH84RVCC_vWXfhIyo6D6oBD_ZQAZiFdab3ARhjsLpvId6k6MEsbBqb1aXEdkZUiTCcIWK8OSjzn160PEqx2Rp13wUoqLYedHbC5GEoNCcArfjjczgnBWWCMaxEqXS_b7JPmEdTJBCe7XFBvR_CmNWxTKL_OMk0-I1JhiE96U2phGkR_PdHjclB2ICbtnNC6UAHL_2wZSJcx668MUJz00LVImgJ_iXvQ5abplo3HpRlTs83UZAS99TMEf5kqRcxS2tZkCJHFCKFYO4-GoLRA926TvM__c5PosUrdkkPKLkcGCqcMQPFDopko8CmjZ2NNe6QGz8QDKp8SORbCTj9cqAkW8u5lYQu2MrsZ0PXJW8Z2TjCu7tjNnv3IJvFExvEb-pjRYIEH2ChCsKYjTUCg6NQ7T_qztikczjC4MalozbNFQsKvU-ZUHktSQv5f5-yJOva6Hqs_0JTwhjpSr_-mDukP5SRJXXpanejJy-YtrInyJSBZctHpk91oTswuOvJmFcZT00-F2srehq3G9J4RZzbF08F1I6kUKR217Nfl4MlXRzwYPNk_7zZ-PXcGkDOcCNL2q9al0fkwHlkDTGUO20hzPRngCZ4p8rU13_62rySByrByzoo2DYwSFprNQxVHjiCx9IfU4vti4w9YqJQqjgIK_zIbM_JXnGtHg2-UFxXpzxNdtSRJKnxLjbANRRNirZUehNisQhly7fBBsTTA2yMVOhs1gBu481rjSdssJDllGaMKT_2Ojk6Cmc-iV9rrpj-TtSxomVTTJhHEgwhItF_J3Y50Wj5Dqgjumy_CQPp5EGXbPN3FHEKFZpqL48Y4dpG2sbxaZuN9Qi0huZltmDJ_75AcDFb7aZG-gup5FhsMxUq5rnN0ZNTXTlSNufvSk6bUZYRjsI_AvD_FSC47zJjYI-2cjhv3fWWnL7t2PhKp4KtDwMfNt-9VGP4aOh94jywQS7eMyzUYhVpNBZdiOq1zINE1NRfHii_uIJN9cXZUh1_z_cIO5znsbMyWeA3IFSqKcNdxUvlkv8HaqyBXNyQAvZXnIA0SfWj4nB0dBIjoAUaC9U5xA97EqzPYnmkNGAbv6Bs4-M6R27QIoe0gq8APW20nUEL0PEMG8mcvGQ4xGN7YMX1AsnmV_n2aXMJr4g__WnrqKxWkRfvYV2Aqpu8ywyRVz16B8wuzrI1UoL8LG4LjCah6SCC__fRF38xOsYfWysdTahYaQfFNWoX4Hi2QVZFekIwO6cmRLWdmhfOZl0C-qz_CgRWADnyS5lWe12Jwlg-ueHx5ZwIHs3aOreA1tqYUCSFGRDbnDQP9ZJzeIQ6ZWukFWTkgOp5GAtb8it",
+        "id" : "rs_031bb2b67b058beb016b09a820709087d0b53d03b8c5eadfcc",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "Our rules set the late payment fee at ₹100. It is added to your next bill if the bill remains unpaid 15 days after its due date, once per unpaid bill.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_031bb2b67b058beb016b09a820784887d095bb8541076f6e47",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+        "name" : "amountDue",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : { },
+          "required" : [ ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "Search Nimbus Mobile's policy documents: plans, prices of packs and add-ons, fees, late payment, disputes, fair use, and what the codes on a bill mean. Returns numbered extracts.",
+        "name" : "policyPieces",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "What to look for, as a question",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 973,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 208,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 166
+        },
+        "total_tokens" : 1181
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

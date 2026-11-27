@@ -1,0 +1,186 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I bought a roaming pack by mistake. Can I get my money back?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ3JIFQtrmClPwxhLzZGD4LpFMoODlEMURjGcLZhfcQ6U1s5Lt9eVtitHXwoLMEG3h56DMOMyCKkJnq92L9r5hZ4XHtinT3yjgwDYMCf7PF1MuJtYVwCzZISI1losYHnPQOQzeGlkqtw0ICF_XiQAPdRopzBROiamchTb-Io7ZAhYRhzRLe-u8-ryReZghMdcWEIEINC63ImJ-jELH5Yqer6hcry81nXv-PtPHiSEiWic5L3UXqQZ57bqQS2WPtdolxVh3ALKRLBdH9i2fl6DeDYrjtTmniErRtgdpsJrkNm7A1VJ816Y_eeTZZqSRvdAz6iisOT9rR4aRoI0vDMvoQbCJZVo-UbLGrF6GQ5_ZYPVMGHAJp4Drss9qcGFURA9QG5LySbwVkQ0qzHqejL7Nzh7kistiOF7wD0e12MUzAXiaSdAtlaZ4IxKUAXxPRsfZ_tM9xIIj6ZP3cbJJdaoq4da4Ccv0w90A_AUgLh7nKbBHsMmCdD97QwTQWqB62X8xdbYoq6pbBRGCcrz4xNrTFmP-sxbu-IARkbPcrj28NGkjPj9GhPwgMbmVZRVrJDq5q8tR44T3vIEPZKdXfQLzD4ys3Oy0q7wa9v0w8CH0rEk3Mf8ndeY3EXqFO49Kscj35_6FUEviILU22jvYJyqEwEMYOExg4hy_jlrv08FyT6mk-2oU4XRk2H3DqLFHMtNHaemVS--RpUKTIQ7VVlmgjT04dM5hqNFRzk_F-2V6iQAByEQfQSi3rKdqVdrjCBmRacnkhpHvrH9rvyvtyCZ9vvLbedaMOwod0kSkaC8nmMeMFq2CxszXklRT3ZteV5j5RBwD0TD32zKuyJoc4rWBZHXyDcZqWRYxjxOQW9Jic5iwoCoVbQWDLgyDKYJK30Hw6GYPk7A4Q01z3uMW2aU3s9e2X1bFvvltuTrPhU2_CACZuG6ciqSH53BhsGpoknKMahtwegVo6mTSRXaU7gjYTd4DTJBRIu7hYvdbzdJ3R-zYltaD6nm7OWEczm7CVPKPfL_wjCGWy2leYB3a8hXd2bcqZZTl-9pEdluaDg1TgeCMFo3bSlJVxhUt4Wi8gO0P7q6TDyuxpZz_SWDUFrKjK7seLHkpxiSLUkJCXow4GLGefEwwezFwn9AD-_tkRGwLLHfy18lJd3lhMX2CCRTJpv_tOsXDx4DmeJu2JkK9meIW7tdcimBDY0mLqDEsWlen601MN72ufaOaAAMLrJDE81CyzkMs0fwADtA7gY6Yg4NtlKmTzGL2Wi7d4qs-hTgurjP7Zqpoj01OXpn8NDNkQKOr5FGY41Pd_X7uW008tG_M5JsV3v8GmD2tLehFwTNGG464Mvw54RC5veeh6tRP0HeIcyX3Fgb5zfY0k5v0wgCwF09xI__CsPhUntIATTNW_xC03beH126TCKeEHYEt2j9KPjJxSIGsWRLVb7oKwZBMCrgIB9bLbw7XYHZ8uhncd7iiv3GBPVfxEhknJbDz0VVzg0yJFyX1M3vSRb1SJ7oJU_noe2NGRjXHJ1pau2QruSgMk0eC7gEvnRLq66ucCUS7pYbW8HCUHgToVQ-USZF_Kxg4g-J-Rv2SBciDdPwMLt08eLepSrhjn3KWXJgRARYhFm-ZxncjYfuS2qZP9F03ccgRtXCjn_pQYAhL9H4vjJIdfZ6Oq_k7n736evbbGrmsUymam5b6Af6I-4UG7b1DZirRTpNlRIG5_FHg81Q5NrN8bVFD14ctSoJ6rgXaDdAZX-ZZX9RZvgtU7s6OmDyWCrrNdZ57rs_2itFUeZ1zQ5PH4II2HsbwNS-YJY45Evn_MeUklDseStetHeYCt_nWAabSEALGtywJjHYJP7jU8fMCzaXxREvZSpA46TOeFBYG-wTgJk9k7Ssa3Cj6Ug01_1yH2QIZI9PhQAz76bL-kv3y1z_Vri7b-ULBLVjpWW4f71nAZ9EziT9wxfYCM8j8OSi-JkpbCg8bOXLap0oELsx3FvItm9o2KTogy-RVJ55xyjGgrntydB_GNgefLBVY0pJ6-9TpenpEdnAPG2BcYwDgjYX3qkZYrEO9EK7FVf9_a87IPnr6PxZ-KocWUc5EH_zhcomRuWyuHKeSyELcsrNqR7ayg9d3sNePOiz407SVhvHhMGszxGPVeF7X96mR8vFqpvToITM-IxblY-1eGkIFvUkKS1Eo-fPqRkdW7_bcA8hwWmt2zKeiibZ5AKpcakeLNtahdAJyEVHMdTOWBfp4gG3s_b6WBli6LLBiuWRxANuWzvsboF5h9ACsSM_uJXk7O2hvTynUbE-SNQRQz-zviVO4LdcbRkDz1rUMHyW4JVCWEH2qbuXton_ceWGBBCOryuXLo239cWlJFlU3FIiX17QsEqBHtrCm6QHFSfx5dBNt0kH_YqdPVG9cL2EobOC5wW_Wvy2Q0Tl-4grFIsBC1FqvgYy2OMC_OZxLNUenyoK0E22-enO-LAnaEp-_O8b8vaIrFDbLV07kC5ErlhqMscqJ-VF7NvSpF9DKP-2wImm3qYNvhm5QfvgqbYapMV5-9r28q09Y7Pph5p6C-JQJvgwExfoIC0y0M1oIt0qMrMqxGZ5KlQHMSRfS9v_kE=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"I bought a roaming pack by mistake. Can I get my money back?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I bought a roaming pack by mistake. Can I get my money back?'.\nThe last received response is: 'A roaming pack bought by mistake is handled under its cancellation rules. If it hasn’t been activated, you can cancel it at any time for a full credit; if it has been activated, you can cancel within 24 hours only if you haven’t used any data or minutes. After that, it can’t be refunded.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1426,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017611,
+      "created_at" : 1796017610,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_06fd0ad7f618d506016b0d0dca47fc87d095315626ef330cdd",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"A roaming pack bought by mistake is handled under its cancellation rules. If it hasn’t been activated, you can cancel it at any time for a full credit; if it has been activated, you can cancel within 24 hours only if you haven’t used any data or minutes. After that, it can’t be refunded.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_06fd0ad7f618d506016b0d0dcad32c87d0942adc235200bd82",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 715,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 84,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 0
+        },
+        "total_tokens" : 799
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
