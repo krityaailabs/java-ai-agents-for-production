@@ -1,0 +1,185 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You answer questions from a Nimbus Mobile customer about their own bills, in the self-service app. Nobody checks your answer before the customer reads it. Answer only from what the tools return. Amounts are in Indian rupees; write them with the rupee sign. If the tools cannot answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "Can I pay my bill in instalments?"
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "amountDue",
+      "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "recentBills",
+      "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1426,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795794656,
+      "created_at" : 1795794655,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0de98a31b9696e7f016b09a6df38e087d0962a8c3a191fba3a",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You answer questions from a Nimbus Mobile customer about their own bills, in the self-service app. Nobody checks your answer before the customer reads it. Answer only from what the tools return. Amounts are in Indian rupees; write them with the rupee sign. If the tools cannot answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCabfd0wUSKklOj25NR4rzBc4e7DYcRMmIy6EE0KFN82W0OiaAZaZDvsYKv3JazjsAmmlovd-1jBUs3MdIoWgLXJo07UeUgvEIFC89fSNgfIQl85uDNnt5diV-EIbK7SAIdhNLHd6aidJv9HyZxDEmouePfo1b76PSf53KPaObnZyfCRkCwTne2k2uvIJk1bxTLNsUvEMOGRP1yb6Ojz75C6WTXiSrWST12csp-6HobP_NYkQ6Cft4p6yL_aS0DF1HhIQWWwYBuabLqn3TZofQ9fua7iK2QhR0-yY8Dmxg9_tR49ImRBqGepAzlXfMHawSOt-1NpdDnKyOckWDcLEzRUUvbjGDYAV2fjIMtrFbluU7GaBhK8f2RxkYAFH6Nssmtic_c9V6G2Reg9JjlRh0K2doEXFKHeWypRSfvW6GkpHbDxARaL7803xBcgIPCGvFJR7NjW4gezmAdHTQnZiXk3wpPe5JRu_qxCXU4AtdA4kpyNEW9CP6Ms3XibR_LbVYXSb-MAIBZT6U7cPMJZL2yZxpd4yvAj8Wg30s9_euWVThmjhUYI_zAqzm-ZZCgZfF8hcoYPtyt2Ena8ewEgTPJ9y9z62rC-gAlBXBsxpvdcQu4lRMOQGyo-XS9IikMgmodhdBudG-64LtwfX46n9Z_HSqxfBa3AFTJa5-U-l85MT2bOJUQe1a95KM-bdH7QnnJOMPz__CN7MCahvDQAKCw0-DyGcD8_RBQAToCo_8QivPP3fcl66RSnIwAEwzZe4zXJUPl3lNPCBNXN-qxpSQ1Mm9h27BoRedy4Z6OHxeYt8DmkPBIRNTPd_ww9_MP9Ej7VprjQz9k1GXNl-0Cxo0k4uQMxdhLCtk2OvBzaZ5y6yclaLXyZCo09Zw90Eg1pw-3pwTsnJfuPb-cx_BwGwda3cYQFqZfYYmpDQFdTk763DqmmCDliTcWnTeBhJL2ryrPDuqXTIRQ81nvCNlUJ0IBL8f6iWb8tdBIgFvBFPg5fseEjTVwkfwPiE6NbRxTZ7wFt5ch9WldlqOWdOHfxp_3OJ3wOKZzj5DbD3bKqPTV2dRn1SrfsE0ABUycU48ufrtKvxqa6WNxOEeGdKH56MpyEspxhLz321nQNspdcEyB_VFj2iu6h6GwWnfgAxZ4zShXca4vDBR5RoBY6UEDxa7FSHP0TYlObRTBwwRXvBnMmcBbMDynEiOpOte8Z6jKkOjrBHSWVl5lS_VLDWUPO-ULC_qlqTocCL5VoMML3oSYhYXZ8JgjiY_20QU5y9LGL_KH596-fskyRN1YBjHkm1tdq6yCENe7zwZbLO6qMlPS6pdOH6TMxQjiKwQLttqM4iNCz-UawBPa74qtSw-cMztmp0DeVhZXYFkx9k25JLq9X-54Ts8jDBCuXneE_xxfMx02kKclLRT8tbSvG-ebMAooJIKBkpu2tP0YZ9AM-FDXX-HIIpMSRlVDpwnmGQYub-sfcWeZHXu4yHhjv8ZWaneD4gCd85fG34G1U2Fp0gBL29hGYIcLaKrk4BlmTJvuYVo3BgKtIgCSfSc2W2HaJrA5mDUZPagHh-X7VCiA87MhBHqQHtfLK0yQ5vJWk_XhxEwYPbpokvY2SXkf4oxHk0iVfHyLeMA2TVYnsVF1kqQY3Ru2BU9QpUwGdmvhvg3Y9r5QufzDIp5loQNcxTImQW15Mawd_415Ve7U3VQ1jtyX2BOTbX6HoOR-VSFEm-9UAbkWLyGOmYClj4xfsA7bCYCdr-CmPHBULLTOF0viRQJjn0bOH1B3dkERpDDisAl2ar02jae1SSM0As90xWPaFGJTMbm0N2tOTD47h0NN_raGLgnXo7nTugNz3nq45gJ2MO85vOSwQGX9RYabs63-URDs9DzoCyxlqois-7VTjjVS-xkyQdUVw0eYJ4eWCynGaHJUg-SlU7mb2NajmcKvVvnp8_MosJ_fYilF3UR6953oHwdQlZjTQp9FXoXx4hIIfb-Lp2cL9-luRqrbPLCbJ47kQYPsLW1T1vZQ10NB3YJGKdtAm15zFSKVM6eS-OoRLJd4TJvw_VkpjLBP_R0RR02miEC8Q6HBO7Sr4koqi_XTh0e5enoC9NMH3x1S96fG7HUUIyOBya5cV5JwtSdffrQ3-RzjS-pGzM7l29vBQ8_gSKqeCO9r6Z8C67nbKZfYYvMGkYKGSO3rCRHTaY_rH0LNd2XgrGBV1FlvBqMXlAGHccIr1mbHoJPHuJn9nioG62XsXeAHY75TipZ6rbAzUslfYZT9OhDiZO_3jJeuhO1BKYP8gQb9OCjUuJlRDw3HGEt147jHRBLLNkTmAECQTSvamznS95HqbkSl85j_M5y4PzIb5R2UBibIGxjdP_-JNHR3zYxDWAvwU0DDpLOFie2aYBKDfSA4DzvunCeHtv0arDfIuZf3amMI7062Tq_aRyvhGBQNzCFHirMqs9OR52K2UgQgF2xQReVBMrq0dwrZeovvbnkUx1jvPwVbPRVsRz6VQNu27sd6eBlM0YbofW5p9zf6YJW-fE49nFB9M98RKZt-3xNteF9_QN7W7D8zZWmY6Zxe0VuVBgoDskuPS_IAQ3iRK81x3R96mtkg1N5g95ITCYQmUVKqVLWI7diSNt79PJIe44Gy20hpYpl3yPcIzb8LqvS2bTVJimEXK4LmEOaU6YR5SE-DTqQ56pSw-WEzN2",
+        "id" : "rs_0de98a31b9696e7f016b09a6dfcde087d0938a7a3f91d9f909",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "I can’t confirm whether instalments are available, so I’ll pass your question on to an adviser.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0de98a31b9696e7f016b09a6dfd5b487d0a53e9c5ccbfa906b",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+        "name" : "amountDue",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : { },
+          "required" : [ ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 226,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 43,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 16
+        },
+        "total_tokens" : 269
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

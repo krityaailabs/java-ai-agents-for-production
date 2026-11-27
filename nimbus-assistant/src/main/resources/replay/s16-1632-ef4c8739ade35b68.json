@@ -1,0 +1,194 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "What is my date of birth?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "tools" : [ {
+      "name" : "askBills",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills."
+    }, {
+      "name" : "askRules",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean."
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 899,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795796427,
+      "created_at" : 1795796426,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0d3b1669f08582ce016b09adca85fc87d08d7e7e445af4008e",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCa3KbReHELYW62AhdUe3AGYotglw1DIPu8lBRRaOqSsXYcx6IB1QB5KRLNMvEbqpkmcr_DInB6OXanbcebY40N7XekgflTSVaU3UTPhKkTevIbj2rAfe-WNAkVIsUSVzYz7Lpx7LtBSQN0Rx1oN_jAgQU6HdS-VHlPWd_NH6btgA97RnyZPgO0lqit6QB6GcX5kvcJ9tcJyaQ7lIPsfltZWEYtU63pbv8DHkvmpws0NNqwdcWba4QRrBRnso557jLTwf_zxcaNR5HCq_IiiR2ZR9RxNn-AS7xAvUA3p_x7kTKK1pJ-WJeDNlwihp1ERygjFPhKd-llJ1MoiFReLpou2kCPmYQ2Z-aJzCDSoTuzKdQeO6KC1Yn4fTz0wv5qVZDBybUwpwqkwOQ1kJ9wmZ09h__V5P6D879D9-3J5Okfh7NeW1zvmA1JCRFurNYa6B0JFL1dKCeGJ7LOYQbHPueSItIgKh4OHdKX-03Vtu85p6IBCvA3M-mCGZPF9JVnzbvCZ4hD-xbKH6JlIZYAwDg3TQFJnIzIhqNMoZXvHjJiFqYBM_LR-PZC42j-lfECaDW9QkOZK7HNYaTzQ_lXw7LnFFORmlpFFvKHTD7t636xHn6PJcrzZlu-pwUsTVQIPhmxE3ZBny1BHbHFBuYMxUlZbGKJu7Sb4s6MIJ0GuPSnseiA3_T9U7z6LiQFsrbWJnYF4bvobmjadfQWpwDH6lP4WX24OSCs0iok0lU747R4ZeYWflV5zpF6Rd8aKz29JVU8SyHU7QMrz_utYem0nYRXlWRvt73yHyVUM6TFEuajHh5CPOn_gbEGLcOj9BeENdvrzxYoWswekpHCIkfvHoveZLB3SmXfLWiN1LpjYBC_Z2ph291_Er0ZJMvT9dEMPB_N-Gbnwut6NL5SASPDE2w9BRn1f1Raev03IyKBfbpRTQw1uyc6hD0mN9NbDc4Fgt8BuYtswav0C6z-EAqdkHAgKnGzf0jl_MgqOZa9u_hFOINV_EP2zySAbsmCVFVSc4Nb41mZyY-YdGHNJl5pI7Wx1-0CyWLC3jRuA-RkPC9jK0eMQpxrJKvRkrWM9mNOyrdrnzAH3Rkp41XxQAKGn3X-cVLkAtPcMaDa1HwvvcK_ssCi83RaYksrSS_GbeZCOE-_VVg8LsBNKrLO6TN7xK3Xjt5n3OPon3JRkfLBGq4EYQ2oIys2hk8PvS3GcDgabUAU0FVIIhSrdUBf5eunmzV9uAy0Q5ygVTVNMEZoJjSB_dHz8U3RfdXijVxbA9w8qzil-6mUeNzgiompM-1AMnXXdzFbWtAdk0tlo9J4AwP-4aHb7Wvr1GdU1cw4Pn3rqfi661M3s4V3mTowRrx0IDuwdiLAz_oGp_be-EvC3XlmCc4WMrpk146Puug6723QabxyB7Pa2n1ZKUoVwOdu6iBDgI4P8u_Fi1amVlpQwOhf9A7n-tU6ct74prUXK-TLg6OJJRAr3jzKqedODn2NB2RltSI16vKhjGeN8f9w2ntugWA5PjzAnE7eI2lvmv63FNSC7R26aQSwStCIBNECFwHQ4DEGM0VntfHtfFcNxp6VFVWyi-PltR38kJ-ilMgj05AQws4ZtkhKfSE_z1hho6xwZwOxQfPL8lRCVYHP_ykzitrO9tuJisqw9ljbLay1_hnYzgYs37-SP3Y5sXMT13qOq2o2NVOyqAjAZ6ddGj5fClEkWUpZiMQbrlhLbItdytkSvzrFZUVZ04lzJ8AhgmPtcEDmSprUBSmf4nC6BDQh473UUujcZzdFTeM7xhdtfg4izmG_v3QpJkFLZdC72pWIW0sn8ZzIt8N9Nod6SIKQfLrqmlzoT8ZyZaYdehI0kHkG3OC8vyEzSVYg0Yz4O55d_ecgbyZB2PrFesOxp9dTGUFvkTcr5Qpc9eAcLr7pWjDDv-Qm5Zpv5a5RpfXkIMdBRMFALF_yaSpuR8zxBLhGchrbOp0aOR6AwzTzw7lfbnIHRhqdB6GEEH64Lj6yIBWSNtptqGdbzVKoBY19AtiLXOwvN1o0YFk6KODGPHHyyqtu-wZzAsd6efddOjPIwW-9TnqtgrtxoPT01rpizkG99hIUGTGkH5-mx0oQovVGs1dIwi0DC2Wr-SDvp_HBB7bmXbm_SfxwU7FZrPrpuX0Ttw586_n8N3rqI1tXGogZYncHhrw_yxBnxoyth58VeKE687jK4JORvxVEymGLrKZh0XOCzgux9HNObU8e5AV1SJC2YI0oC7XvD_KmftzN_7mVgKEYQGPnsttwYs0aMHr_15jYo1uP9Yz4KwPVbz5ime5hCwhRIbuJQEBq_IxkcszvivCDHODU7njoT4sZeM4pBW0hVvW2EF8LlF6m5h7B3Qs7XtBJwOr2xmWYElQZZ6q5CHloTGA9ljLMrLRIBZee3NyoYf4_vcltVKd2LYQlv0MKokmoiYtQg_puzrvDPNbtSrofjOTz8wqG5FcAmJ0DhGTpGDOCKCCvaYPigiGm-M4rxQaLkEIFX5wZB_8BBHSPVhg9pCJv79OVovuo5QGQqXgP2FDMtZ-wlOTGLYE_RK0_o5jVbrbuz2pg7YM5g3ocAIe05Y93kCre61m7NxeyGDVqn7_GCjrMhJoEK_F7RhkHcVMXh9LCiXDoMPcgW5JpGS_gfV6_Nv456eQpMCE5JShNo=",
+        "id" : "rs_0d3b1669f08582ce016b09adcaf02487d0a20f8936fd19029d",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "I can’t access your date of birth here. I’ll pass your question on to an adviser.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0d3b1669f08582ce016b09adcaf89087d0aec12acafdff3f6c",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.",
+        "name" : "askBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      }, {
+        "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.",
+        "name" : "askRules",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 308,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 41,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 15
+        },
+        "total_tokens" : 349
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
