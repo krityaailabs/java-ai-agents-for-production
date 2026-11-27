@@ -139,3 +139,4 @@ so do not use them meanwhile.
 The designs, by name:
 
 - `bills` and `rules` (each path of the service alone), `one` (one agent for every question)
+- `supervisor` (a supervisor of ours with two specialists)
