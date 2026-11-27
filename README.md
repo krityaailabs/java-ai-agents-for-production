@@ -135,3 +135,4 @@ The designs, by name:
 - `supervisor` (a supervisor of ours with two specialists)
 - `springai` (the same team on Spring AI's tool loop)
 - `langchain4j` (the same team on LangChain4j's supervisor)
+- `router` (the two specialists behind one sorting call)
