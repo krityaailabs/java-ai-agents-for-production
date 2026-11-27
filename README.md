@@ -125,3 +125,13 @@ The two advisers, `asha.k` and `ravi.m`, are test users for a laptop. Their pass
 
 The adviser's yes of section 4, `POST /assist/decisions/<id>`, needs the same token from this
 branch on: send it with `-H "Authorization: Bearer $TOKEN"`.
+
+## Several designs for one question (section 16)
+
+`/internal/team/ask?design=<name>` answers one question with one design, and
+`/internal/team/compare?design=<name>&takes=3` puts the questions of `docs/eval/team-cases.json`
+to it and counts what came of them. Both run from recordings; billing must be up (`docker compose
+up -d`), and the policy documents must have been stored once (`POST /internal/policy/ingest`).
+The designs, by name:
+
+- `bills` and `rules` (each path of the service alone), `one` (one agent for every question)

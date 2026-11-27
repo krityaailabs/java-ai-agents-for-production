@@ -42,7 +42,9 @@ import tools.jackson.databind.node.ObjectNode;
  * passes the answer back. The API key travels in the Authorization header and is never saved.
  *
  * One request can have several recordings, called takes, because a model does not have to
- * give the same answer twice. A normal call gets take 1.
+ * give the same answer twice. A normal call gets take 1. A recording made since section 16
+ * says which take it is, and is replayed for that take only. One made before has no number,
+ * and the takes of a request are then its recordings in the order of their file names.
  *
  * A request body that is not valid JSON is still a request. It is recorded and matched as
  * text, so that a provider's answer to a malformed request can be replayed too.
@@ -66,8 +68,12 @@ public class ReplayServer implements DisposableBean {
     record StreamLine(long atMs, String line) {
     }
 
-    /** events is null for an ordinary answer and holds the lines of a streamed one. */
-    record Recording(String file, JsonNode request, int status, JsonNode body, long elapsedMs, List<StreamLine> events) {
+    /**
+     * events is null for an ordinary answer and holds the lines of a streamed one. take is the
+     * take the recording was made for, or 0 for a recording that does not say.
+     */
+    record Recording(String file, JsonNode request, int status, JsonNode body, long elapsedMs, List<StreamLine> events,
+            int take) {
     }
 
     private final ReplayProperties properties;
@@ -157,7 +163,8 @@ public class ReplayServer implements DisposableBean {
                     : RequestKey.ofText(path, file.get("requestText").asString());
             this.recordings.computeIfAbsent(key, k -> new ArrayList<>())
                 .add(new Recording(resource.getFilename(), request, response.get("status").asInt(),
-                        response.get("body"), elapsedMs, streamLines(response.get("events"))));
+                        response.get("body"), elapsedMs, streamLines(response.get("events")),
+                        file.has("take") ? file.get("take").asInt() : 0));
         }
     }
 
@@ -181,7 +188,7 @@ public class ReplayServer implements DisposableBean {
             // Record mode records what is missing. A request that already has a recording is answered
             // from it, so a second model call that quotes the first one's ids still matches.
             List<Recording> known = this.recordings.get(key);
-            if (record && !this.properties.rerecord() && known != null && known.size() >= this.take) {
+            if (record && !this.properties.rerecord() && known != null && chosen(known, this.take, true) != null) {
                 replay(exchange, request, key);
             }
             else if (record && request != null && request.path("stream").asBoolean(false)) {
@@ -221,7 +228,13 @@ public class ReplayServer implements DisposableBean {
         }
         List<Recording> takes = this.recordings.get(key);
         if (takes != null) {
-            Recording recording = takes.get((this.take - 1) % takes.size());
+            Recording recording = chosen(takes, this.take, false);
+            if (recording == null) {
+                String message = "Replay miss. This request has recordings, but none for take " + this.take + " (key " + key + ").";
+                log.warn("REPLAY MISS {}\n{}", key, message);
+                respond(exchange, 404, error("replay_miss", message));
+                return;
+            }
             boolean lineEndingsDiffer = request != null && recording.request() != null
                     && request.toString().contains(CR_LF) != recording.request().toString().contains(CR_LF);
             log.info("REPLAY HIT  {} <- {}{}", key, recording.file(),
@@ -233,6 +246,7 @@ public class ReplayServer implements DisposableBean {
             if (this.recordedSpeed || this.recordedSpeedScopes.get() > 0 || this.properties.recordedSpeed()) {
                 Thread.sleep(Math.min(recording.elapsedMs(), this.properties.maxDelayMs()));
             }
+            count(recording.body());
             respond(exchange, recording.status(), recording.body());
             return;
         }
@@ -240,6 +254,30 @@ public class ReplayServer implements DisposableBean {
                 + (request != null ? nearest(request) : "The request body is not valid JSON.");
         log.warn("REPLAY MISS {}\n{}", key, message);
         respond(exchange, 404, error("replay_miss", message));
+    }
+
+    /**
+     * The recording for the current take. A recording that says its take is chosen by it. With
+     * none that does, the takes are the recordings in the order of their file names, and a take
+     * beyond the last one starts again at the first, as it always has. With some that do, a take
+     * that none of them has is one of the others only while there are enough of those; otherwise
+     * there is no recording for it, and null is returned.
+     *
+     * @param recording true in record mode, where a take that has no recording is recorded
+     */
+    static Recording chosen(List<Recording> takes, int take, boolean recording) {
+        List<Recording> numbered = takes.stream().filter(one -> one.take() > 0).toList();
+        List<Recording> older = takes.stream().filter(one -> one.take() == 0).toList();
+        for (Recording one : numbered) {
+            if (one.take() == take) {
+                return one;
+            }
+        }
+        if (numbered.isEmpty()) {
+            // In record mode a take beyond the last one is recorded. In replay it starts again at the first.
+            return take <= older.size() || !recording ? older.get((take - 1) % older.size()) : null;
+        }
+        return take <= older.size() ? older.get(take - 1) : null;
     }
 
     /** Explains a miss by naming the recording that came closest and the first place it differs. */
@@ -279,6 +317,7 @@ public class ReplayServer implements DisposableBean {
             String file = save(path, text, request, key, answer.statusCode(), body, elapsedMs, null);
             log.info("RECORDED    {} -> {} (status {}, {} ms)", key, file, answer.statusCode(), elapsedMs);
         }
+        count(body);
         respond(exchange, answer.statusCode(), body);
     }
 
@@ -288,7 +327,13 @@ public class ReplayServer implements DisposableBean {
         Path dir = Path.of(this.properties.dir());
         Files.createDirectories(dir);
         List<Recording> takes = this.recordings.computeIfAbsent(key, k -> new ArrayList<>());
-        int slot = Math.min(this.take, takes.size() + 1) - 1;
+        // A recording that says its take replaces the one of the same take. Every other one is added.
+        int slot = takes.size();
+        for (int i = 0; i < takes.size(); i++) {
+            if (takes.get(i).take() == this.take) {
+                slot = i;
+            }
+        }
         String file;
         if (slot < takes.size()) {
             file = takes.get(slot).file();
@@ -303,6 +348,7 @@ public class ReplayServer implements DisposableBean {
         }
         ObjectNode recording = this.json.createObjectNode();
         recording.put("path", path);
+        recording.put("take", this.take);
         if (request != null) {
             recording.set("request", request);
         }
@@ -321,7 +367,7 @@ public class ReplayServer implements DisposableBean {
         }
         Files.writeString(dir.resolve(file), this.json.writerWithDefaultPrettyPrinter().writeValueAsString(recording)
                 + "\n");
-        Recording saved = new Recording(file, request, status, body, elapsedMs, events);
+        Recording saved = new Recording(file, request, status, body, elapsedMs, events, this.take);
         if (slot < takes.size()) {
             takes.set(slot, saved);
         }
@@ -395,5 +441,40 @@ public class ReplayServer implements DisposableBean {
         exchange.getResponseHeaders().set("Content-Type", "application/json");
         exchange.sendResponseHeaders(status, bytes.length);
         exchange.getResponseBody().write(bytes);
+    }
+
+    /**
+     * What has passed through this server since the start, counted where no framework can leave
+     * anything out: the answers of the model itself.
+     *
+     * @param modelCalls answers that say how many tokens went in and how many came out; a call to
+     *        the embedding model says neither in those words, and is not counted
+     */
+    public record Tally(int modelCalls, long inputTokens, long outputTokens) {
+
+        public Tally since(Tally earlier) {
+            return new Tally(this.modelCalls - earlier.modelCalls, this.inputTokens - earlier.inputTokens,
+                    this.outputTokens - earlier.outputTokens);
+        }
+    }
+
+    private final AtomicInteger modelCalls = new AtomicInteger();
+
+    private final java.util.concurrent.atomic.AtomicLong inputTokens = new java.util.concurrent.atomic.AtomicLong();
+
+    private final java.util.concurrent.atomic.AtomicLong outputTokens = new java.util.concurrent.atomic.AtomicLong();
+
+    /** Read it before and after a piece of work to know what that work used. Meant for work that runs alone. */
+    public Tally tally() {
+        return new Tally(this.modelCalls.get(), this.inputTokens.get(), this.outputTokens.get());
+    }
+
+    private void count(JsonNode body) {
+        JsonNode usage = body == null ? null : body.get("usage");
+        if (usage != null && usage.has("input_tokens") && usage.has("output_tokens")) {
+            this.modelCalls.incrementAndGet();
+            this.inputTokens.addAndGet(usage.get("input_tokens").asLong());
+            this.outputTokens.addAndGet(usage.get("output_tokens").asLong());
+        }
     }
 }
