@@ -11,3 +11,9 @@ CREATE TABLE IF NOT EXISTS bl_adj (
     crt_by  VARCHAR(80)  NOT NULL,
     crt_ts  TIMESTAMP    NOT NULL
 );
+
+-- The caller's own name for a credit. The same name twice is the same credit, and is written once:
+-- the index is what makes that true, also for two requests that arrive at the same moment.
+-- The table may be there already from an earlier start, so the column is added.
+ALTER TABLE bl_adj ADD COLUMN IF NOT EXISTS ref VARCHAR(64);
+CREATE UNIQUE INDEX IF NOT EXISTS bl_adj_ref_ux ON bl_adj (ref);

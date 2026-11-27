@@ -1,9 +1,9 @@
 package mobile.nimbus.assistant.credit;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import mobile.nimbus.assistant.loop.Model;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
@@ -27,10 +27,10 @@ final class Played {
     static final String PART = "{\"billId\":90311,\"chargeCode\":\"ROAM\",\"amount\":100.0,"
             + "\"reason\":\"The customer used the roaming pack for two days of seven.\"}";
 
-    final Deque<Reply> replies = new ArrayDeque<>();
+    final Deque<Reply> replies = new ConcurrentLinkedDeque<>();
 
     /** The conversation of every model call, as it was sent. */
-    final List<List<JsonNode>> sent = new ArrayList<>();
+    final List<List<JsonNode>> sent = new CopyOnWriteArrayList<>();
 
     final Model model = (instructions, conversation, tools, timeout) -> {
         this.sent.add(List.copyOf(conversation));

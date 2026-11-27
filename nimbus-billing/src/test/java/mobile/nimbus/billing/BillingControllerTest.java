@@ -33,6 +33,9 @@ class BillingControllerTest {
     @MockitoBean
     RabbitTemplate rabbit;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.jdbc.core.simple.JdbcClient jdbc;
+
     @Value("${local.server.port}")
     int port;
 
@@ -78,7 +81,7 @@ class BillingControllerTest {
 
     @Test
     void aCreditIsARowOfItsOwnAndTheBillKeepsItsAmount() throws Exception {
-        var written = credit(90313, "{\"lnNo\":2,\"amt\":10000,\"rsn\":\"Late fee charged in error\",\"crtBy\":\"a test\"}");
+        var written = credit(90313, "{\"lnNo\":2,\"amt\":10000,\"rsn\":\"Late fee charged in error\",\"crtBy\":\"a test\",\"ref\":\"t-1\"}");
 
         assertThat(written.statusCode()).isEqualTo(201);
         assertThat(written.body()).contains("\"blId\":90313", "\"lnNo\":2", "\"amt\":10000", "\"crtBy\":\"a test\"");
@@ -89,10 +92,125 @@ class BillingControllerTest {
 
     @Test
     void aCreditForALineThatIsNotThereOrForMoreThanTheLineIsRefused() throws Exception {
-        assertThat(credit(90105, "{\"lnNo\":7,\"amt\":100,\"rsn\":\"x\",\"crtBy\":\"a test\"}").statusCode()).isEqualTo(404);
-        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":49901,\"rsn\":\"x\",\"crtBy\":\"a test\"}").statusCode()).isEqualTo(422);
-        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":0,\"rsn\":\"x\",\"crtBy\":\"a test\"}").statusCode()).isEqualTo(422);
-        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":100,\"rsn\":\" \",\"crtBy\":\"a test\"}").statusCode()).isEqualTo(422);
+        assertThat(credit(90105, "{\"lnNo\":7,\"amt\":100,\"rsn\":\"x\",\"crtBy\":\"a test\",\"ref\":\"t-2\"}").statusCode()).isEqualTo(404);
+        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":49901,\"rsn\":\"x\",\"crtBy\":\"a test\",\"ref\":\"t-2\"}").statusCode()).isEqualTo(422);
+        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":0,\"rsn\":\"x\",\"crtBy\":\"a test\",\"ref\":\"t-2\"}").statusCode()).isEqualTo(422);
+        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":100,\"rsn\":\" \",\"crtBy\":\"a test\",\"ref\":\"t-2\"}").statusCode()).isEqualTo(422);
+        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":100,\"rsn\":\"x\",\"crtBy\":\"" + "n".repeat(81) + "\",\"ref\":\"t-2\"}").statusCode())
+            .isEqualTo(422);
+        // A credit that the caller has no name for cannot be asked for twice safely, so it is not taken at all.
+        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":100,\"rsn\":\"x\",\"crtBy\":\"a test\"}").statusCode()).isEqualTo(422);
         assertThat(send("GET", "/bills/90105/credits").body()).isEqualTo("[]");
+    }
+
+    @Test
+    void theSameReferenceTwiceIsOneCreditAndOneMessage() throws Exception {
+        String roaming = "{\"lnNo\":2,\"amt\":39900,\"rsn\":\"Did not travel\",\"crtBy\":\"a test\",\"ref\":\"t-3\"}";
+
+        var first = credit(90311, roaming);
+        var second = credit(90311, roaming);
+
+        assertThat(first.statusCode()).isEqualTo(201);
+        // The second answer says what is there, and that nothing was written now.
+        assertThat(second.statusCode()).isEqualTo(200);
+        assertThat(second.body()).isEqualTo(first.body());
+        assertThat(send("GET", "/bills/90311/credits").body().split("\"adjId\"", -1)).hasSize(2);
+        verify(this.rabbit, org.mockito.Mockito.times(1)).convertAndSend(org.mockito.ArgumentMatchers.eq(BillingApplication.EXCHANGE),
+                org.mockito.ArgumentMatchers.eq("bill.credited"), org.mockito.ArgumentMatchers.<Object>argThat(body -> body.toString().contains("\"blId\":90311")));
+    }
+
+    @Test
+    void aReferenceThatWasUsedForAnotherCreditIsRefusedAndNotAnsweredWithThatCredit() throws Exception {
+        credit(90214, "{\"lnNo\":1,\"amt\":10000,\"rsn\":\"Goodwill\",\"crtBy\":\"a test\",\"ref\":\"t-4\"}");
+
+        var other = credit(90214, "{\"lnNo\":1,\"amt\":20000,\"rsn\":\"Goodwill\",\"crtBy\":\"a test\",\"ref\":\"t-4\"}");
+
+        assertThat(other.statusCode()).isEqualTo(409);
+        assertThat(send("GET", "/bills/90214/credits").body()).contains("\"amt\":10000").doesNotContain("\"amt\":20000");
+    }
+
+    @Test
+    void twoCreditsForTheWholeOfOneLineAtTheSameMomentUnderTwoReferencesWriteOne() throws Exception {
+        // Two proposals for the same charge, both approved, written at the very same moment. Each alone is allowed.
+        for (int round = 0; round < 10; round++) {
+            var together = new java.util.concurrent.CountDownLatch(1);
+            var statuses = new java.util.concurrent.ConcurrentLinkedQueue<Integer>();
+            int bill = 90312;
+            try (var callers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                for (String ref : java.util.List.of("w-" + round + "-a", "w-" + round + "-b")) {
+                    callers.submit(() -> {
+                        together.await();
+                        statuses.add(credit(bill, "{\"lnNo\":1,\"amt\":79900,\"rsn\":\"Never ordered\",\"crtBy\":\"a test\",\"ref\":\"" + ref + "\"}")
+                            .statusCode());
+                        return null;
+                    });
+                }
+                together.countDown();
+            }
+
+            assertThat(statuses).as("round " + round).containsExactlyInAnyOrder(201, 422);
+            assertThat(send("GET", "/bills/" + bill + "/credits").body().split("\"lnNo\":1,", -1)).hasSize(2);
+            this.jdbc.sql("DELETE FROM bl_adj WHERE bl_id = ?").param(bill).update();
+        }
+    }
+
+    @Test
+    void theMessageAboutACreditIsSentOnlyOnceItsRowIsCommitted() throws Exception {
+        // What a reader of the message sees in the database at the moment it is sent, on a connection of its own.
+        var seen = new java.util.concurrent.atomic.AtomicInteger(-1);
+        org.mockito.Mockito.doAnswer(call -> {
+            // Another thread, so the question is not asked inside billing's own transaction.
+            seen.set(java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                this.jdbc.sql("SELECT count(*) FROM bl_adj WHERE ref = 't-8'").query(Integer.class).single()).get());
+            return null;
+        }).when(this.rabbit).convertAndSend(org.mockito.ArgumentMatchers.eq(BillingApplication.EXCHANGE),
+                org.mockito.ArgumentMatchers.eq("bill.credited"), org.mockito.ArgumentMatchers.<Object>any());
+
+        var written = credit(90215, "{\"lnNo\":1,\"amt\":100,\"rsn\":\"Goodwill\",\"crtBy\":\"a test\",\"ref\":\"t-8\"}");
+
+        assertThat(written.statusCode()).isEqualTo(201);
+        assertThat(seen.get()).isEqualTo(1);
+    }
+
+    @Test
+    void aCreditWrittenBeforeCreditsHadAReferenceStillCountsAgainstItsLine() throws Exception {
+        // Written the way billing wrote credits before section 15: no reference.
+        this.jdbc.sql("INSERT INTO bl_adj (bl_id, ln_no, amt, rsn, crt_by, crt_ts) VALUES (90313, 2, 10000, 'Old goodwill', 'a test', now())")
+            .update();
+
+        var more = credit(90313, "{\"lnNo\":2,\"amt\":1,\"rsn\":\"Late fee\",\"crtBy\":\"a test\",\"ref\":\"t-7\"}");
+
+        assertThat(more.statusCode()).isEqualTo(422);
+    }
+
+    @Test
+    void aSecondTryOfACreditThatUsedUpItsLineIsAnsweredAndNotRefused() throws Exception {
+        String whole = "{\"lnNo\":2,\"amt\":14382,\"rsn\":\"Tax charged twice\",\"crtBy\":\"a test\",\"ref\":\"t-6\"}";
+
+        assertThat(credit(90312, whole).statusCode()).isEqualTo(201);
+        // The line is used up, by this very reference. Asking again is not a second credit, and not a refusal.
+        assertThat(credit(90312, whole).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void twentyRequestsAtTheSameMomentUnderOneReferenceWriteOneCredit() throws Exception {
+        String data = "{\"lnNo\":3,\"amt\":16100,\"rsn\":\"Never ordered\",\"crtBy\":\"a test\",\"ref\":\"t-5\"}";
+        var together = new java.util.concurrent.CountDownLatch(1);
+        var statuses = new java.util.concurrent.ConcurrentLinkedQueue<Integer>();
+        try (var callers = java.util.concurrent.Executors.newFixedThreadPool(20)) {
+            for (int n = 0; n < 20; n++) {
+                callers.submit(() -> {
+                    together.await();
+                    statuses.add(credit(90311, data).statusCode());
+                    return null;
+                });
+            }
+            together.countDown();
+        }
+
+        assertThat(statuses).hasSize(20);
+        assertThat(statuses.stream().filter(status -> status == 201)).hasSize(1);
+        assertThat(statuses.stream().filter(status -> status == 200)).hasSize(19);
+        assertThat(send("GET", "/bills/90311/credits").body().split("\"lnNo\":3", -1)).hasSize(2);
     }
 }
