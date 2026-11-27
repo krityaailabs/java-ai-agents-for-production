@@ -39,6 +39,64 @@
     "openWorldHint" : false
   }
 }, {
+  "name" : "applyCredit",
+  "title" : "Apply a credit",
+  "description" : "Credit one charge of one of the customer's bills, in full or in part. The credit is written to billing at once and shows on the customer's next bill. Amounts are in Indian rupees.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "billId" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "The bill id, a five-digit number such as 90311"
+      },
+      "chargeCode" : {
+        "type" : "string",
+        "description" : "The code of the charge on that bill, such as ROAM"
+      },
+      "amount" : {
+        "type" : "number",
+        "description" : "The amount to credit, in rupees. At most the amount of the charge."
+      },
+      "reason" : {
+        "type" : "string",
+        "description" : "Why, in one sentence, for the record"
+      }
+    },
+    "required" : [ "billId", "chargeCode", "amount", "reason" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "amount" : {
+        "type" : "number"
+      },
+      "billId" : {
+        "type" : "integer",
+        "format" : "int32"
+      },
+      "chargeCode" : {
+        "type" : "string"
+      },
+      "description" : {
+        "type" : "string"
+      },
+      "status" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "amount", "billId", "chargeCode", "description", "status" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false
+  }
+}, {
   "name" : "bill",
   "title" : "One bill",
   "description" : "Get one bill of the customer with every charge line, by its bill id. Use this only when a bill id is named.",

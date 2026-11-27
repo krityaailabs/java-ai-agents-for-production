@@ -1,0 +1,114 @@
+package mobile.nimbus.tools;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import mobile.nimbus.tools.Billing.Charge;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.mcp.annotation.McpMeta;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
+import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * Credits. The first tool of this server that changes data. What may be credited is decided
+ * here, in code, for every caller: a host's model can be talked into asking for anything.
+ */
+@Component
+public class CreditTools {
+
+    private static final Logger log = LoggerFactory.getLogger(CreditTools.class);
+
+    private final Billing billing;
+
+    /** The largest credit that can be given through this server, in rupees. Anything above is a person's work from the start. */
+    private final BigDecimal maxAmount;
+
+    public CreditTools(Billing billing, @Value("${nimbus.tools.credits.max-amount}") BigDecimal maxAmount) {
+        this.billing = billing;
+        this.maxAmount = maxAmount;
+    }
+
+    /** What was credited. It has no number of billing's in it: the caller's model reads this, and needs none. */
+    public record Applied(int billId, String chargeCode, String description, BigDecimal amount, String status) {
+    }
+
+    @McpTool(name = "applyCredit", title = "Apply a credit",
+            description = "Credit one charge of one of the customer's bills, in full or in part. The credit is written "
+                    + "to billing at once and shows on the customer's next bill. Amounts are in Indian rupees.",
+            generateOutputSchema = true,
+            annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = false,
+                    openWorldHint = false))
+    public Applied applyCredit(@McpToolParam(description = "The bill id, a five-digit number such as 90311") int billId,
+            @McpToolParam(description = "The code of the charge on that bill, such as ROAM") String chargeCode,
+            @McpToolParam(description = "The amount to credit, in rupees. At most the amount of the charge.") BigDecimal amount,
+            @McpToolParam(description = "Why, in one sentence, for the record") String reason, McpMeta meta) {
+        int customerId = Caller.customer(meta);
+        log.info("TOOL applyCredit(billId={}, chargeCode={}, amount={}) for customer {}, asked by {}", billId, chargeCode,
+                amount, customerId, Caller.host());
+        Charge charge = allowed(customerId, billId, chargeCode, amount, reason);
+        // 399, 399.0 and 399.00 are one amount. From here on it is written one way.
+        BigDecimal rupees = amount.setScale(2);
+        try {
+            this.billing.credit(billId, charge.lineNo(), rupees, reason.strip(), Caller.host());
+        }
+        catch (RuntimeException failed) {
+            // Billing did not say yes. Whether it wrote the credit before it failed, nobody here knows.
+            log.error("TOOL applyCredit failed", failed);
+            throw new Refusal(BillTools.UNAVAILABLE);
+        }
+        log.info("CREDIT of {} on bill {} line {} ({}) for customer {} written, asked by {}", rupees, billId,
+                charge.lineNo(), charge.code(), customerId, Caller.host());
+        return new Applied(billId, charge.code(), charge.description(), rupees, "APPLIED");
+    }
+
+    /**
+     * The rules for a credit, which hold whoever asks: the bill is the customer's, the charge is
+     * on it, tax is not credited by itself, and the amount is more than nothing, not more than
+     * the charge and not more than this server gives. A refusal is a sentence for the caller's model.
+     */
+    Charge allowed(int customerId, int billId, String chargeCode, BigDecimal amount, String reason) {
+        List<Charge> charges;
+        try {
+            charges = this.billing.charges(billId);
+        }
+        catch (RuntimeException failed) {
+            log.error("TOOL credit check failed", failed);
+            throw new Refusal(BillTools.UNAVAILABLE);
+        }
+        // A bill of somebody else gets the same answer as a bill that does not exist.
+        if (charges.isEmpty() || charges.getFirst().customerId() != customerId) {
+            throw new Refusal("This customer has no bill with id " + billId);
+        }
+        if (chargeCode == null || chargeCode.isBlank()) {
+            throw new Refusal("Name the charge by its code, as it is on the bill");
+        }
+        List<Charge> named = charges.stream().filter(charge -> charge.code().equalsIgnoreCase(chargeCode.strip())).toList();
+        if (named.size() != 1) {
+            throw new Refusal(named.isEmpty() ? "Bill " + billId + " has no charge with the code " + chargeCode
+                    : "Bill " + billId + " has more than one charge with the code " + chargeCode
+                            + ". An adviser must look at this one.");
+        }
+        Charge charge = named.getFirst();
+        if (charge.code().equals("TAX")) {
+            throw new Refusal("Tax is not credited by itself. Billing works it out again on the next bill.");
+        }
+        // 100.000 is 100 written with too many noughts, and is taken. 100.005 is not an amount of money.
+        if (amount == null || amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 2 || amount.compareTo(charge.amount()) > 0) {
+            throw new Refusal("The amount must be more than 0 and at most " + charge.amount() + ", the amount of the charge "
+                    + charge.code() + ", with no more than two decimal places");
+        }
+        if (amount.compareTo(this.maxAmount) > 0) {
+            throw new Refusal("A credit of more than " + this.maxAmount + " rupees cannot be given here. An adviser must look at this one.");
+        }
+        if (reason == null || reason.isBlank() || reason.length() > 200) {
+            throw new Refusal("The reason must be one sentence of at most 200 characters");
+        }
+        return charge;
+    }
+
+}

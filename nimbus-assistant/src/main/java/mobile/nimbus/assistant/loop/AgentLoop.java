@@ -103,6 +103,9 @@ public class AgentLoop {
     /** With false, the tool calls of one reply run one after the other, as they did before section 14. */
     private final boolean parallelTools;
 
+    /** The system text of every model call of this loop. */
+    private final String instructions;
+
     public AgentLoop(Model model, List<Tool> tools, Budget budget) {
         this(model, tools, budget, Set.of());
     }
@@ -115,6 +118,16 @@ public class AgentLoop {
     public AgentLoop(Model model, List<Tool> tools, Budget budget,
             @Value("${nimbus.loop.our-hosts:}") Set<String> ourHosts,
             @Value("${nimbus.loop.parallel-tools:true}") boolean parallelTools) {
+        this(model, tools, budget, ourHosts, parallelTools, SYSTEM);
+    }
+
+    /**
+     * A loop for another job than the self-service questions: the same moves, the same router, the
+     * same checks, with instructions, tools and a budget of its own.
+     */
+    public AgentLoop(Model model, List<Tool> tools, Budget budget, Set<String> ourHosts, boolean parallelTools,
+            String instructions) {
+        this.instructions = instructions;
         this.ourHosts = ourHosts;
         this.parallelTools = parallelTools;
         this.model = model;
@@ -298,12 +311,12 @@ public class AgentLoop {
         }
         // A tool that cannot be described cannot be offered. The model is told about the others.
         List<Tool> offered = this.tools.stream().filter(Tool::available).toList();
-        Reply reply = this.model.call(SYSTEM, conversation, offered, first);
+        Reply reply = this.model.call(this.instructions, conversation, offered, first);
         // The second try gets only the time that is still left, and none if there is none.
         Duration second = left(started);
         if (reply.failed() && mayPass(reply.status()) && second.isPositive()) {
             log.warn("LOOP model call failed ({}: {}), trying once more", reply.status(), reply.error());
-            reply = this.model.call(SYSTEM, conversation, offered, second);
+            reply = this.model.call(this.instructions, conversation, offered, second);
         }
         return reply;
     }
