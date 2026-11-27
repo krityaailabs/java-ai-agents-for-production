@@ -1,6 +1,7 @@
 package mobile.nimbus.assistant.loop;
 
 import java.time.Instant;
+import java.util.concurrent.locks.ReentrantLock;
 
 import mobile.nimbus.assistant.assist.ToolRefusal;
 import org.slf4j.Logger;
@@ -31,6 +32,8 @@ public class RemoteTool implements Tool {
     private JsonNode definition;
 
     private Instant definitionExpires = Instant.MIN;
+
+    private final ReentrantLock listing = new ReentrantLock();
 
     /** The fingerprint of the tool as this assistant was tried with it. See ToolPins. */
     private final String pin;
@@ -92,7 +95,18 @@ public class RemoteTool implements Tool {
     }
 
     /** The tool as the server lists it. The server says how long the list may be kept. */
-    private synchronized JsonNode definition() {
+    private JsonNode definition() {
+        // A lock and not "synchronized", because asking the server is waiting. See AccessTokens.
+        this.listing.lock();
+        try {
+            return listedDefinition();
+        }
+        finally {
+            this.listing.unlock();
+        }
+    }
+
+    private JsonNode listedDefinition() {
         if (this.definition == null || !Instant.now().isBefore(this.definitionExpires)) {
             JsonNode listed;
             try {

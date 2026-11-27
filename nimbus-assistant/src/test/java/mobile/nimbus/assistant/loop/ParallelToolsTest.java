@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -138,6 +139,64 @@ class ParallelToolsTest {
         assertThat(second.get(3).path("output").asString()).endsWith("says amountDue");
         assertThat(second.get(4).path("call_id").asString()).isEqualTo("call_b");
         assertThat(second.get(4).path("output").asString()).endsWith("says recentBills");
+    }
+
+    /** A tool that takes five seconds, unless somebody interrupts it. */
+    static class FiveSeconds extends MeetingTool {
+
+        volatile boolean interrupted;
+        private final CountDownLatch cutOff = new CountDownLatch(1);
+
+        FiveSeconds(String name) {
+            super(name, null);
+        }
+
+        /** The loop interrupts and moves on; the interrupt reaches this thread a moment later. */
+        boolean wasCutOff() {
+            try {
+                return this.cutOff.await(2, TimeUnit.SECONDS);
+            }
+            catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+
+        @Override
+        public String call(JsonNode arguments, int customerId) {
+            try {
+                Thread.sleep(5000);
+                return "late";
+            }
+            catch (InterruptedException cutOff) {
+                this.interrupted = true;
+                this.cutOff.countDown();
+                throw new IllegalStateException("cut off", cutOff);
+            }
+        }
+    }
+
+    @Test
+    void aBranchThatIsStillRunningWhenTheTimeIsUpIsCutOff() {
+        var slow = new FiveSeconds("recentBills");
+        var quick = new AgentLoopBudgetTest.CountingTool() {
+            @Override
+            public String name() {
+                return "amountDue";
+            }
+        };
+        var halfASecond = new Budget(6, 1_000_000, Duration.ofMillis(500), true);
+
+        Run run = new AgentLoop(new AsksForBoth(), List.of(quick, slow), halfASecond).run(1042, "Anything.");
+
+        // The run ended when its time was up, and not four and a half seconds later.
+        assertThat(run.stop()).isEqualTo(StopReason.TIME_BUDGET);
+        assertThat(run.millis()).isLessThan(2000);
+        assertThat(slow.wasCutOff()).isTrue();
+        // The branch that was in time is in the trace with its result. The late one has the sentence for the model.
+        assertThat(run.steps()).filteredOn(step -> step.kind().equals("tool"))
+            .extracting(AgentLoop.Step::outcome)
+            .containsExactly("result 1", AgentLoop.UNAVAILABLE.substring(0, 57) + "...");
     }
 
     @Test
