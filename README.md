@@ -135,3 +135,4 @@ up -d`), and the policy documents must have been stored once (`POST /internal/po
 The designs, by name:
 
 - `bills` and `rules` (each path of the service alone), `one` (one agent for every question)
+- `supervisor` (a supervisor of ours with two specialists)
