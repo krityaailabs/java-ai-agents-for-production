@@ -122,3 +122,13 @@ curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
 The two advisers, `asha.k` and `ravi.m`, are test users for a laptop. Their passwords are in
 `nimbus-auth/src/main/resources/application.properties`, and the environment variables
 `NIMBUS_ADVISER_ASHA_PASSWORD` and `NIMBUS_ADVISER_RAVI_PASSWORD` change them.
+
+## Several designs for one question (section 16)
+
+`/internal/team/ask?design=<name>` answers one question with one design, and
+`/internal/team/compare?design=<name>&takes=3` puts the questions of `docs/eval/team-cases.json`
+to it and counts what came of them. Both run from recordings; billing must be up (`docker compose
+up -d`), and the policy documents must have been stored once (`POST /internal/policy/ingest`).
+The designs, by name:
+
+- `bills` and `rules` (each path of the service alone), `one` (one agent for every question)
