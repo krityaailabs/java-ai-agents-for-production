@@ -14,8 +14,11 @@ import mobile.nimbus.assistant.loop.Parking;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The proposals for a credit, each with the run that made it. A run of the credit agent that has
@@ -70,25 +73,54 @@ public class Credits implements Parking {
 
     private final JdbcClient jdbc;
 
+    private final TransactionTemplate together;
+
+    private final CreditAudit audit;
+
     private final Duration expireAfter;
 
-    public Credits(JdbcClient jdbc, @Value("${nimbus.credits.expire-after}") Duration expireAfter) {
+    public Credits(JdbcClient jdbc, PlatformTransactionManager transactions, CreditAudit audit,
+            @Value("${nimbus.credits.expire-after}") Duration expireAfter) {
         this.jdbc = jdbc;
+        // Every change to a proposal and its entry in the audit trail are one transaction: both happen, or neither.
+        this.together = new TransactionTemplate(transactions);
+        this.audit = audit;
         this.expireAfter = expireAfter;
     }
+
+    /** What the audit trail calls the parts of this service. A person is called what the advisers' screen called them. */
+    static final String AGENT = "credit-agent";
+
+    static final String DESK = "credit-desk";
+
+    static final String SWEEP = "sweep";
 
     @Override
     public String park(Parked parked) {
         // What the tools server returned when it checked the proposal: the charge as billing has it.
         JsonNode checked = JSON.readTree(parked.proposal().checked());
+        if (!checked.path("billId").isInt() || !checked.path("chargeAmount").isNumber() || !checked.path("amount").isNumber()) {
+            // Not what the tools server promises to return. Nothing that cannot be read is put in front of a person.
+            throw new IllegalStateException("The check of a proposal returned something that is not a checked proposal");
+        }
         var one = new Credit(parked.runId(), parked.customerId(), parked.question(), checked.path("billId").asInt(),
                 checked.path("chargeCode").asString(), checked.path("description").asString(),
                 checked.path("chargeAmount").decimalValue().setScale(2), checked.path("amount").decimalValue().setScale(2),
                 checked.path("reason").asString(), WAITING, Instant.now(), null, null, null, 0, null, null);
-        this.jdbc.sql("INSERT INTO asst_credit (" + COLUMNS + ", run) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-            .params(one.reference(), one.customerId(), one.request(), one.billId(), one.chargeCode(), one.description(),
-                    one.chargeAmount(), one.amount(), one.reason(), one.status(), Timestamp.from(one.since()), parked.run())
-            .update();
+        if (one.chargeCode().isBlank() || one.amount().signum() <= 0 || one.amount().compareTo(one.chargeAmount()) > 0) {
+            throw new IllegalStateException("The check of a proposal returned a proposal that breaks its own rules");
+        }
+        ObjectNode detail = JSON.createObjectNode().put("customerId", one.customerId()).put("request", one.request());
+        // Two things side by side: what the model asked for, in its own words, and what billing has.
+        detail.set("proposedByTheModel", JSON.readTree(parked.proposal().arguments()));
+        detail.set("checkedAgainstBilling", checked);
+        this.together.executeWithoutResult(transaction -> {
+            this.jdbc.sql("INSERT INTO asst_credit (" + COLUMNS + ", run) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                .params(one.reference(), one.customerId(), one.request(), one.billId(), one.chargeCode(), one.description(),
+                        one.chargeAmount(), one.amount(), one.reason(), one.status(), Timestamp.from(one.since()), parked.run())
+                .update();
+            this.audit.append(one.reference(), "PROPOSED", AGENT, detail.toString(), one.since());
+        });
         return meanwhile(one);
     }
 
@@ -137,12 +169,21 @@ public class Credits implements Parking {
      * @return true for the one caller whose decision it now is
      */
     public boolean decide(String reference, boolean approve, String by, String note, Instant now) {
-        return this.jdbc.sql("""
-                UPDATE asst_credit SET status = ?, decided_by = ?, decided_note = ?, decided_at = ?
-                WHERE id = ? AND status = 'WAITING' AND created_at > ?""")
-            .params(approve ? APPROVED : REJECTED, by, note, Timestamp.from(now), reference,
-                    Timestamp.from(now.minus(this.expireAfter)))
-            .update() == 1;
+        return this.together.execute(transaction -> {
+            boolean mine = this.jdbc.sql("""
+                    UPDATE asst_credit SET status = ?, decided_by = ?, decided_note = ?, decided_at = ?
+                    WHERE id = ? AND status = 'WAITING' AND created_at > ?""")
+                .params(approve ? APPROVED : REJECTED, by, note, Timestamp.from(now), reference,
+                        Timestamp.from(now.minus(this.expireAfter)))
+                .update() == 1;
+            if (mine) {
+                ObjectNode detail = JSON.createObjectNode().put("decision", approve ? APPROVED : REJECTED).put("note", note);
+                // The trail says what kind of name this is, so that nobody reads more into it later.
+                detail.put("identity", "as named by the advisers' screen; this service checked no login");
+                this.audit.append(reference, "DECIDED", by, detail.toString(), now);
+            }
+            return mine;
+        });
     }
 
     /**
@@ -150,9 +191,29 @@ public class Credits implements Parking {
      * an approved proposal can become either, and only once.
      */
     public boolean settled(String reference, String status, String note, Instant now) {
-        return this.jdbc.sql("UPDATE asst_credit SET status = ?, applied_note = ?, applied_at = ? WHERE id = ? AND status = 'APPROVED'")
-            .params(status, note, Timestamp.from(now), reference)
-            .update() == 1;
+        return this.together.execute(transaction -> {
+            boolean mine = this.jdbc
+                .sql("UPDATE asst_credit SET status = ?, applied_note = ?, applied_at = ? WHERE id = ? AND status = 'APPROVED'")
+                .params(status, note == null || note.length() <= 400 ? note : note.substring(0, 400), Timestamp.from(now), reference)
+                .update() == 1;
+            if (mine) {
+                Credit one = find(reference).orElseThrow();
+                ObjectNode detail = JSON.createObjectNode().put("billId", one.billId()).put("chargeCode", one.chargeCode())
+                    .put("amount", one.amount()).put("approvedBy", one.decidedBy()).put("referenceSentToBilling", reference)
+                    .put("note", note);
+                this.audit.append(reference, status, DESK, detail.toString(), now);
+            }
+            return mine;
+        });
+    }
+
+    /**
+     * Notes that billing was asked to write an approved credit and did not confirm. Nothing about
+     * the proposal changes. The trail still has to say that it was tried, and when.
+     */
+    public void notConfirmed(String reference, String what, Instant now) {
+        this.together.executeWithoutResult(transaction -> this.audit.append(reference, "NOT_CONFIRMED", DESK,
+                JSON.createObjectNode().put("what", what).toString(), now));
     }
 
     /**
@@ -161,12 +222,20 @@ public class Credits implements Parking {
      *
      * @return true for the one caller whose answer it now is
      */
-    public boolean answered(String reference, String answer, Instant now) {
-        return this.jdbc.sql("""
-                UPDATE asst_credit SET answer = ?, answered_at = ?, run = ''
-                WHERE id = ? AND answer IS NULL AND status IN ('APPLIED', 'REFUSED', 'REJECTED')""")
-            .params(answer, Timestamp.from(now), reference)
-            .update() == 1;
+    public boolean answered(String reference, String answer, boolean byTheModel, Instant now) {
+        return this.together.execute(transaction -> {
+            boolean mine = this.jdbc.sql("""
+                    UPDATE asst_credit SET answer = ?, answered_at = ?, run = ''
+                    WHERE id = ? AND answer IS NULL AND status IN ('APPLIED', 'REFUSED', 'REJECTED')""")
+                .params(answer, Timestamp.from(now), reference)
+                .update() == 1;
+            if (mine) {
+                ObjectNode detail = JSON.createObjectNode().put("answer", answer)
+                    .put("writtenBy", byTheModel ? "the model, and checked" : "this service: a sentence of ours");
+                this.audit.append(reference, "ANSWERED", AGENT, detail.toString(), now);
+            }
+            return mine;
+        });
     }
 
     /**
@@ -176,9 +245,27 @@ public class Credits implements Parking {
      * @return how many were closed
      */
     public int expire(Instant now) {
-        return this.jdbc.sql("UPDATE asst_credit SET status = 'EXPIRED' WHERE status = 'WAITING' AND created_at <= ?")
-            .param(Timestamp.from(now.minus(this.expireAfter)))
-            .update();
+        Timestamp limit = Timestamp.from(now.minus(this.expireAfter));
+        List<String> late = this.jdbc.sql("SELECT id FROM asst_credit WHERE status = 'WAITING' AND created_at <= ?")
+            .param(limit)
+            .query(String.class)
+            .list();
+        int closed = 0;
+        // One at a time, each with its entry in the trail. A proposal that was decided a moment ago is passed over.
+        for (String reference : late) {
+            closed += this.together.execute(transaction -> {
+                boolean mine = this.jdbc
+                    // The run goes with it: nobody will go on with it, and it holds the customer's conversation.
+                    .sql("UPDATE asst_credit SET status = 'EXPIRED', run = '' WHERE id = ? AND status = 'WAITING' AND created_at <= ?")
+                    .params(reference, limit)
+                    .update() == 1;
+                if (mine) {
+                    this.audit.append(reference, EXPIRED, SWEEP, "{\"after\":\"" + this.expireAfter + "\"}", now);
+                }
+                return mine ? 1 : 0;
+            });
+        }
+        return closed;
     }
 
     /** The run of a proposal as it stopped: the text that the loop wrote when it handed the run over. */

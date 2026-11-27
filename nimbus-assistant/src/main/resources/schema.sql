@@ -48,3 +48,25 @@ ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS applied_at   TIMESTAMP;
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS applied_note VARCHAR(400);
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS answer       TEXT;
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS answered_at  TIMESTAMP;
+
+-- The audit trail of the credits: one row for everything that happened to a proposal, in order.
+-- Rows are added and never changed. "previous" and "hash" tie each row to the one before it.
+CREATE TABLE IF NOT EXISTS asst_credit_audit (
+    credit_id VARCHAR(64)  NOT NULL,
+    seq       INT          NOT NULL,
+    -- when, as text, because it is a part of the fingerprint exactly as it is written
+    happened_at VARCHAR(40) NOT NULL,
+    event     VARCHAR(24)  NOT NULL,
+    -- who: a part of this service, or a person as the advisers' screen named them
+    actor     VARCHAR(100) NOT NULL,
+    -- what exactly, as JSON
+    detail    TEXT         NOT NULL,
+    previous  VARCHAR(64)  NOT NULL,
+    hash      VARCHAR(64)  NOT NULL,
+    PRIMARY KEY (credit_id, seq)
+);
+
+-- Where the trail of a proposal ends: the number and the fingerprint of its last entry, kept on the
+-- proposal itself and written with every entry. A trail that was cut short no longer agrees with it.
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS trail_entries INT;
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS trail_hash    VARCHAR(64);

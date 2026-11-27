@@ -84,3 +84,25 @@ the scores of the pull request's answers against the scores of `main`. `eval-liv
 same against the real model, for changes to what the model is sent, and every night.
 `ci/forge` starts a forge on your own machine that runs both: see `ci/forge/README.md`.
 What the gate blocks, and who may accept a failure, is in `docs/eval/README.md`.
+
+## Section 15: credits, and a run that waits for a person
+
+From section 15 the billing service takes credits, so its container has to be built again after
+you check out a branch of that section:
+
+```
+./mvnw -q package -DskipTests
+docker compose up -d --build billing
+```
+
+The credit agent is in the assistant, at `POST /credits`. It needs the authorization server and
+the tools server, as the self-service assistant does. What waits for an adviser is at
+`GET /internal/credits`, and an adviser's decision goes to
+`POST /internal/credits/<reference>/decision`. A credit that was written during a lecture or a lab
+stays in billing's table. To start again with none:
+
+```
+docker compose exec -T postgres psql -U nimbus -d nimbus -c "DELETE FROM bl_adj"
+```
+
+`labs/s15/Deaf.java` is a billing system whose answers get lost. It says at its top how it is started.

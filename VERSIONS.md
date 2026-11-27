@@ -121,3 +121,17 @@ Pinned on 2026-11-27. Nothing here has a version of its own in this repository's
 Resilience4j, Testcontainers, LangChain4j (s16), Spring
 Integration, Apache Camel and Spring Batch (s20) are pinned here in the section
 that introduces them.
+
+## Human approval and durable runs (s15)
+
+Checked on 2026-11-27. Nothing was added to a POM in this section.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| Asking a person before a tool runs, in Spring AI | Tool-call confirmation in 2.1.0: `@Tool(requiresConfirmation = true)`, `ToolCallConfirmationPolicy`, `ToolCallDecisions`, and `ToolCallingManager.executeToolCalls(prompt, reply, decisions)` | The reference page "Tool Call Confirmation" of 2.1.0. The adviser's assistant has used it since section 4 |
+| What the framework keeps while a call waits | Nothing. The application stores the paused reply and makes going on safe to repeat | The same page. It also says that no chat memory repository keeps the parts of a message yet, so a reply that is stored through one loses the provider's reasoning item |
+| Durable runs, checkpoints, resuming a run | Nothing by those names in the reference of 2.1.0 | The navigation of the reference, searched on the date above |
+| The run of this course while it waits | One column of text in PostgreSQL, written by `RunState.saved()` with a format number | Lecture 15.4 |
+| One decision out of two | `UPDATE ... WHERE status = 'WAITING'`: under Read Committed the second statement waits, reads the row again and changes nothing | PostgreSQL 17, "Transaction Isolation"; run against PostgreSQL in `CreditsOnPostgresTest` |
+| One credit for one reference | `INSERT ... ON CONFLICT (ref) DO NOTHING` with a unique index | PostgreSQL 17, `INSERT`; run in `BillingControllerTest` with twenty callers |
+| Transactions | `TransactionTemplate` over the transaction manager that Spring Boot 4.2.0 configures for a `DataSource` | Run in lecture 15.8 |

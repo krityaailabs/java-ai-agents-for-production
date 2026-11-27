@@ -17,6 +17,7 @@ import mobile.nimbus.assistant.loop.Parked;
 import mobile.nimbus.assistant.loop.Proposal;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
  * The rows in which proposals wait. Each test has a database of its own, in memory.
@@ -32,9 +33,11 @@ class CreditsTest {
                 "{\"format\":1,\"id\":\"" + runId + "\"}");
     }
 
-    final JdbcClient jdbc = TestDatabase.client();
+    final DriverManagerDataSource database = TestDatabase.fresh();
 
-    final Credits credits = new Credits(this.jdbc, Duration.ofHours(72));
+    final JdbcClient jdbc = JdbcClient.create(this.database);
+
+    final Credits credits = TestDatabase.credits(this.database);
 
     @Test
     void aParkedRunIsARowWithTheChargeAsBillingHasItAndTheRunAsText() {
@@ -54,12 +57,20 @@ class CreditsTest {
     }
 
     @Test
+    void whatIsNotACheckedProposalIsNotPutInFrontOfAPerson() {
+        var odd = new Parked("run-9", 1042, "Take it off.", new Proposal("call_2", "proposeCredit", "{}", "{\"ok\":true}"), "{}");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> this.credits.park(odd)).isInstanceOf(IllegalStateException.class);
+        assertThat(this.credits.find("run-9")).isEmpty();
+    }
+
+    @Test
     void anotherObjectOnTheSameDatabaseSeesTheSameRows() {
         this.credits.park(parked("run-1", 1042));
         this.credits.park(parked("run-2", 1105));
 
         // What a restart is, as far as this class can tell: a new object, and the same database.
-        var afterARestart = new Credits(this.jdbc, Duration.ofHours(72));
+        var afterARestart = TestDatabase.credits(this.database);
 
         assertThat(afterARestart.waiting()).extracting(Credit::reference).containsExactly("run-1", "run-2");
         assertThat(afterARestart.find("run-3")).isEmpty();
