@@ -48,7 +48,8 @@ class CreditAgentTest {
         for (String tool : tools) {
             pins.put(tool, ContractStandIn.pinOf(tool));
         }
-        return new CreditAgent(model, wire, new CreditSettings(List.of(tools), pins, 6, 6000, Duration.ofSeconds(20)));
+        return new CreditAgent(model, wire, new CreditSettings(List.of(tools), List.of("proposeCredit"), pins, 6, 6000, Duration.ofSeconds(20)),
+                new Credits());
     }
 
     @Test
@@ -62,7 +63,7 @@ class CreditAgentTest {
         };
 
         Run run = agent(model, "recentBills").handle(1042, "Take the roaming pack off my bill.", event -> {
-        });
+        }).run();
 
         assertThat(run.stop()).isEqualTo(StopReason.ANSWERED);
         assertThat(instructions).containsExactly(CreditAgent.INSTRUCTIONS);
@@ -79,10 +80,10 @@ class CreditAgentTest {
         };
         var wire = new McpWire(this.server.url(), Duration.ofSeconds(2),
                 new AccessTokens("a-test-host", "not-used", "bills:read", "http://localhost:9000"));
-        var settings = new CreditSettings(List.of("recentBills", "applyCredit"),
+        var settings = new CreditSettings(List.of("recentBills", "applyCredit"), List.of(),
                 Map.of("recentBills", ContractStandIn.pinOf("recentBills")), 6, 6000, Duration.ofSeconds(20));
 
-        new CreditAgent(model, wire, settings).handle(1042, "Take the roaming pack off my bill.", event -> {
+        new CreditAgent(model, wire, settings, new Credits()).handle(1042, "Take the roaming pack off my bill.", event -> {
         });
 
         assertThat(offered).containsExactly("recentBills");

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.loop.AgentLoop.Step;
@@ -22,7 +23,13 @@ final class RunState {
 
     private static final Logger log = LoggerFactory.getLogger(AgentLoop.class);
 
+    /** The name of this run. A run that waits is found again by it. */
+    final String id;
+
     final int customerId;
+
+    /** What the customer wrote, as it came in. */
+    final String question;
 
     /** When the run began, on the JDK's nanosecond clock. */
     final long started;
@@ -60,6 +67,12 @@ final class RunState {
     /** True once the model has asked for the same thing more often than it may. */
     boolean repeated;
 
+    /** The proposal that this run is waiting for a decision on. Null while it is not waiting. */
+    Proposal waiting;
+
+    /** How many proposals of this run have gone to a person. */
+    int proposals;
+
     /** The input tokens of the last model call. The next call sends everything again, so it costs at least as much. */
     int lastInput;
 
@@ -82,6 +95,12 @@ final class RunState {
     }
 
     RunState(int customerId, String question, long started, RunListener listener) {
+        this(UUID.randomUUID().toString(), customerId, question, started, listener);
+    }
+
+    RunState(String id, int customerId, String question, long started, RunListener listener) {
+        this.id = id;
+        this.question = question;
         this.customerId = customerId;
         this.started = started;
         this.listener = listener;
@@ -101,6 +120,8 @@ final class RunState {
                 this.steps.add(new Step(tool.atMillis(), "tool", tool.name() + tool.arguments(), 0, 0, tool.outcome()));
             case RunEvent.AnswerHeldBack check ->
                 this.steps.add(new Step(check.atMillis(), "check", "answer held back", 0, 0, shortened(String.join(" ", check.doubts()))));
+            case RunEvent.Paused paused ->
+                this.steps.add(new Step(paused.atMillis(), "pause", "waiting for a person: " + paused.tool() + paused.arguments(), 0, 0, null));
             // The start of a run, the start of a tool call and the end of a run are not steps of the trace.
             case RunEvent.Started started -> {
             }
@@ -165,6 +186,30 @@ final class RunState {
     /** Puts into the trace that an answer was held back, and why. What the model wrote is not in it. */
     void heldBack(List<String> doubts) {
         tell(new RunEvent.AnswerHeldBack(millis(), List.copyOf(doubts)));
+    }
+
+    /**
+     * Notes that a tool call passed its check and now waits for a person. The call is counted as a
+     * tool call, because the tool ran. Its result is kept here and not told to the model.
+     */
+    void propose(Proposal proposal, long atMillis) {
+        this.waiting = proposal;
+        this.proposals++;
+        this.toolCalls++;
+        tell(new RunEvent.Paused(atMillis, proposal.tool(), proposal.arguments()));
+    }
+
+    /**
+     * What the caller gets from a run that waits. The run has not ended, so nobody is told that it
+     * stopped; the log has one line all the same, with what the run has cost so far.
+     *
+     * @param answer what the customer is told while the run waits
+     */
+    Run pause(String answer) {
+        log.info("LOOP run for customer {}: {} after {} model calls, {} tool calls, {} tokens, {} ms", this.customerId,
+                StopReason.WAITING, this.modelCalls, this.toolCalls, tokens(), millis());
+        return new Run(answer, StopReason.WAITING, this.modelCalls, this.toolCalls, this.inputTokens, this.outputTokens,
+                millis(), null, List.copyOf(this.steps));
     }
 
     /** The one place that knows how a run ends. */

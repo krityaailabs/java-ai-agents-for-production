@@ -6,7 +6,7 @@ import mobile.nimbus.assistant.loop.AgentLoop.StopReason;
 import tools.jackson.databind.JsonNode;
 
 /**
- * What a run can do next. There are five moves and no others: the compiler holds the loop to
+ * What a run can do next. There are six moves and no others: the compiler holds the loop to
  * this list, so a new move cannot be added here and forgotten there.
  */
 sealed interface Move {
@@ -25,6 +25,10 @@ sealed interface Move {
 
     /** The answer was held back. Tell the model why, and let it write the answer once more. */
     record Repair(List<String> doubts) implements Move {
+    }
+
+    /** A proposal is waiting for a person. Hand the run over to wherever it waits, and stop working on it. */
+    record Pause(Proposal proposal) implements Move {
     }
 
     /**

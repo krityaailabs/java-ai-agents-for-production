@@ -66,6 +66,30 @@ public class CreditTools {
         return new Applied(billId, charge.code(), charge.description(), rupees, "APPLIED");
     }
 
+    /** A credit that could be given: the charge as billing has it, and what is asked for. Nothing has been written. */
+    public record Proposal(int billId, String chargeCode, String description, BigDecimal chargeAmount, BigDecimal amount,
+            String reason) {
+    }
+
+    @McpTool(name = "proposeCredit", title = "Propose a credit",
+            description = "Propose a credit for one charge of one of the customer's bills, in full or in part. "
+                    + "This changes nothing: every proposal goes to a person at Nimbus, who decides. "
+                    + "Amounts are in Indian rupees.",
+            generateOutputSchema = true,
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
+    public Proposal proposeCredit(@McpToolParam(description = "The bill id, a five-digit number such as 90311") int billId,
+            @McpToolParam(description = "The code of the charge on that bill, such as ROAM") String chargeCode,
+            @McpToolParam(description = "The amount to credit, in rupees. At most the amount of the charge.") BigDecimal amount,
+            @McpToolParam(description = "Why, in one sentence, for the person who decides") String reason, McpMeta meta) {
+        int customerId = Caller.customer(meta);
+        log.info("TOOL proposeCredit(billId={}, chargeCode={}, amount={}) for customer {}, asked by {}", billId, chargeCode,
+                amount, customerId, Caller.host());
+        // The same rules as for writing a credit. A proposal that breaks one never reaches a person.
+        Charge charge = allowed(customerId, billId, chargeCode, amount, reason);
+        return new Proposal(billId, charge.code(), charge.description(), charge.amount(), amount.setScale(2), reason.strip());
+    }
+
     /**
      * The rules for a credit, which hold whoever asks: the bill is the customer's, the charge is
      * on it, tax is not credited by itself, and the amount is more than nothing, not more than

@@ -31,7 +31,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.ResourceAccessException;
 
 /**
- * The one tool that changes data. Two things are tested: who may call it at all, over HTTP as a
+ * The tool that changes data, and the tool that proposes the change. Two things are tested: who may call it at all, over HTTP as a
  * caller would, and what it will not do for anybody.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -84,6 +84,33 @@ class CreditToolsTest {
         assertThat(answer.statusCode()).isEqualTo(403);
         assertThat(answer.headers().firstValue("WWW-Authenticate").orElse("")).contains("insufficient_scope",
                 "scope=\"credits:apply\"");
+        verify(this.billing, never()).credit(anyInt(), anyInt(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void aProposalIsCheckedLikeACreditAndWritesNothing() throws Exception {
+        HttpResponse<String> answer = call("proposeCredit", ROAMING, 1042, TestTokens.of("selfservice-app", "bills:read", "credits:propose"));
+
+        assertThat(answer.statusCode()).isEqualTo(200);
+        assertThat(answer.body()).contains("\"isError\":false", "\\\"chargeAmount\\\":399.0", "\\\"amount\\\":399.0",
+                "\\\"description\\\":\\\"International roaming pack, 7 days\\\"");
+        verify(this.billing, never()).credit(anyInt(), anyInt(), any(), anyString(), anyString());
+    }
+
+    @Test
+    void aProposalThatBreaksARuleIsRefusedWithTheSameSentenceAsTheCreditWouldBe() throws Exception {
+        String tax = "{\"billId\":90311,\"chargeCode\":\"TAX\",\"amount\":190.62,\"reason\":\"Wants the tax back.\"}";
+
+        String answer = call("proposeCredit", tax, 1042, TestTokens.of("selfservice-app", "credits:propose")).body();
+
+        assertThat(answer).contains("\"isError\":true", "Tax is not credited by itself");
+    }
+
+    @Test
+    void theScopeForProposingIsNotTheScopeForWriting() throws Exception {
+        HttpResponse<String> answer = call(ROAMING, 1042, TestTokens.of("selfservice-app", "bills:read", "credits:propose"));
+
+        assertThat(answer.statusCode()).isEqualTo(403);
         verify(this.billing, never()).credit(anyInt(), anyInt(), any(), anyString(), anyString());
     }
 
@@ -153,7 +180,11 @@ class CreditToolsTest {
     }
 
     private HttpResponse<String> call(String arguments, int customer, String token) throws Exception {
-        String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"applyCredit\",\"arguments\":"
+        return call("applyCredit", arguments, customer, token);
+    }
+
+    private HttpResponse<String> call(String tool, String arguments, int customer, String token) throws Exception {
+        String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + tool + "\",\"arguments\":"
                 + arguments + ",\"_meta\":{\"mobile.nimbus/customerId\":" + customer
                 + ",\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}";
         return this.http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/mcp"))
@@ -161,7 +192,7 @@ class CreditToolsTest {
             .header("Accept", "application/json, text/event-stream")
             .header("MCP-Protocol-Version", "2026-07-28")
             .header("Mcp-Method", "tools/call")
-            .header("Mcp-Name", "applyCredit")
+            .header("Mcp-Name", tool)
             .header("Authorization", "Bearer " + token)
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build(), HttpResponse.BodyHandlers.ofString());

@@ -7,6 +7,7 @@ import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import mobile.nimbus.assistant.loop.Move.CallModel;
 import mobile.nimbus.assistant.loop.Move.CheckAnswer;
 import mobile.nimbus.assistant.loop.Move.Finish;
+import mobile.nimbus.assistant.loop.Move.Pause;
 import mobile.nimbus.assistant.loop.Move.Repair;
 import mobile.nimbus.assistant.loop.Move.RunTools;
 
@@ -29,6 +30,10 @@ final class Router {
         }
         if (state.repeated) {
             return handOver(StopReason.REPEATED_CALL);
+        }
+        if (state.waiting != null) {
+            // Nothing more happens in this run until a person has decided. Not a model call, and not the end.
+            return new Pause(state.waiting);
         }
         Reply reply = state.reply;
         if (reply == null) {

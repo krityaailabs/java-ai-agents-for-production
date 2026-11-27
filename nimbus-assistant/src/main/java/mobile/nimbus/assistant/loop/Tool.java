@@ -32,4 +32,13 @@ public interface Tool {
     default boolean available() {
         return true;
     }
+
+    /**
+     * True for a tool whose call is a proposal. The loop runs it, and if it does not refuse, the
+     * run stops and waits: what the tool returned is what a person is asked to decide on, and the
+     * model is told the decision in its place. Such a tool must change nothing.
+     */
+    default boolean needsApproval() {
+        return false;
+    }
 }

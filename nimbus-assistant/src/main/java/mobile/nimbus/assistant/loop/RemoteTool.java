@@ -38,10 +38,26 @@ public class RemoteTool implements Tool {
     /** The fingerprint of the tool as this assistant was tried with it. See ToolPins. */
     private final String pin;
 
+    private final boolean needsApproval;
+
     public RemoteTool(McpWire wire, String name, String pin) {
+        this(wire, name, pin, false);
+    }
+
+    /**
+     * @param needsApproval that a call of this tool is a proposal is this host's decision, like the
+     *        decision to offer the tool at all. The server's list is not asked.
+     */
+    public RemoteTool(McpWire wire, String name, String pin, boolean needsApproval) {
         this.wire = wire;
         this.name = name;
         this.pin = pin;
+        this.needsApproval = needsApproval;
+    }
+
+    @Override
+    public boolean needsApproval() {
+        return this.needsApproval;
     }
 
     @Override
