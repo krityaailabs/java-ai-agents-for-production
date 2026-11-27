@@ -118,3 +118,4 @@ The designs, by name:
 - `bills` and `rules` (each path of the service alone), `one` (one agent for every question)
 - `supervisor` (a supervisor of ours with two specialists)
 - `springai` (the same team on Spring AI's tool loop)
+- `langchain4j` (the same team on LangChain4j's supervisor)
