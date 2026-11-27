@@ -37,6 +37,20 @@ final class Caller {
         throw new Refusal("This request does not say who approved it.");
     }
 
+    /** The entry in a request's _meta that holds the host's own name for the change it asks for. */
+    static final String REFERENCE = "mobile.nimbus/reference";
+
+    /**
+     * The host's name for this change. A host that got no answer asks again under the same name,
+     * and billing then writes nothing a second time. A change without a name cannot be asked for twice safely.
+     */
+    static String reference(McpMeta meta) {
+        if (meta.get(REFERENCE) instanceof String name && !name.isBlank() && name.length() <= 64) {
+            return name.strip();
+        }
+        throw new Refusal("This request has no reference of its own.");
+    }
+
     static int customer(McpMeta meta) {
         Object value = meta.get(CUSTOMER);
         if (value instanceof Number number) {

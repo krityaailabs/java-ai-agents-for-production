@@ -100,6 +100,7 @@ class ContractTest {
             }
             return charges;
         });
+        given(this.billing.written(anyInt(), org.mockito.ArgumentMatchers.anyString())).willReturn(Optional.empty());
     }
 
     @Test
@@ -124,7 +125,8 @@ class ContractTest {
             params.set("arguments", example.path("arguments"));
             // An example may name the person who approved, as a host does for a call that changes data.
             if (example.has("approvedBy")) {
-                params.putObject("_meta").put(Caller.APPROVED_BY, example.path("approvedBy").asString());
+                params.putObject("_meta").put(Caller.APPROVED_BY, example.path("approvedBy").asString())
+                    .put(Caller.REFERENCE, "an-example");
             }
             JsonNode answered = withoutWhatVaries(post("tools/call", example.path("customer"), params));
             if (WRITE) {

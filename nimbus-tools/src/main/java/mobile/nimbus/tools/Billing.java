@@ -89,20 +89,89 @@ public class Billing {
         }
     }
 
+    /** A credit as billing has it. Only what this server needs of it. */
+    record RawWritten(int lnNo, int amt, String ref) {
+    }
+
+    /**
+     * The credit that billing has under this reference on this bill, if it has one: the line and the amount in rupees.
+     * Empty when the bill does not exist.
+     */
+    public Optional<Charge> written(int billId, String reference) {
+        try {
+            List<RawWritten> credits = this.http.get()
+                .uri("/bills/{blId}/credits", billId)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<RawWritten>>() {
+                });
+            RawWritten found = credits == null ? null
+                    : credits.stream().filter(credit -> reference.equals(credit.ref())).findFirst().orElse(null);
+            if (found == null) {
+                return Optional.empty();
+            }
+            return charges(billId).stream()
+                .filter(charge -> charge.lineNo() == found.lnNo())
+                .findFirst()
+                .map(charge -> new Charge(charge.customerId(), billId, charge.lineNo(), charge.code(), charge.description(),
+                        BigDecimal.valueOf(found.amt(), 2)));
+        }
+        catch (HttpClientErrorException.NotFound notThere) {
+            return Optional.empty();
+        }
+    }
+
+    /** A credit as billing has it on one line: the amount in rupees, and the caller's reference for it. */
+    public record Credited(BigDecimal amount, String reference) {
+    }
+
+    /** The credits that billing has on one charge line of one bill. Empty when there are none, or no such bill. */
+    public List<Credited> creditsOn(int billId, int lineNo) {
+        try {
+            List<RawWritten> credits = this.http.get()
+                .uri("/bills/{blId}/credits", billId)
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<RawWritten>>() {
+                });
+            return credits == null ? List.of()
+                    : credits.stream()
+                        .filter(credit -> credit.lnNo() == lineNo)
+                        .map(credit -> new Credited(BigDecimal.valueOf(credit.amt(), 2), credit.ref()))
+                        .toList();
+        }
+        catch (HttpClientErrorException.NotFound notThere) {
+            return List.of();
+        }
+    }
+
+    /** Billing looked at a credit and did not take it: the line is gone, or the reference stands for another credit. */
+    public static class NotTaken extends RuntimeException {
+
+        NotTaken(int status) {
+            super("Billing answered " + status);
+        }
+
+    }
+
     /** What billing is sent for a credit: its own column names, the amount in paise. */
-    record RawCredit(int lnNo, int amt, String rsn, String crtBy) {
+    record RawCredit(int lnNo, int amt, String rsn, String crtBy, String ref) {
     }
 
     /**
      * Writes a credit against one charge line into billing. This changes data, and billing has no call that takes it back.
+     * Billing writes a reference once: asking again under the same reference changes nothing, and is answered like the first time.
      *
      * @param by who asked, for billing's own record
+     * @param reference the caller's own name for this credit
      */
-    public void credit(int billId, int lineNo, BigDecimal amount, String reason, String by) {
+    public void credit(int billId, int lineNo, BigDecimal amount, String reason, String by, String reference) {
         this.http.post()
             .uri("/bills/{blId}/credits", billId)
-            .body(new RawCredit(lineNo, amount.movePointRight(2).intValueExact(), reason, by))
+            .body(new RawCredit(lineNo, amount.movePointRight(2).intValueExact(), reason, by, reference))
             .retrieve()
+            // A 4xx is an answer: billing read the request and said no. Everything else is no answer at all.
+            .onStatus(status -> status.is4xxClientError(), (request, response) -> {
+                throw new NotTaken(response.getStatusCode().value());
+            })
             .toBodilessEntity();
     }
 

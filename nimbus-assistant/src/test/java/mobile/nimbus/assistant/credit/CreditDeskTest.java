@@ -9,6 +9,13 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import mobile.nimbus.assistant.access.AccessTokens;
 import mobile.nimbus.assistant.assist.ToolRefusal;
@@ -32,9 +39,25 @@ class CreditDeskTest {
     final Credits credits = new Credits(TestDatabase.client(), Duration.ofHours(72));
 
     /** Every credit that reached the writer. */
-    final List<Credit> written = new ArrayList<>();
+    final List<Credit> written = new CopyOnWriteArrayList<>();
 
     CreditWriter writer = this.written::add;
+
+    /**
+     * Billing as it is from this lecture on, as far as a test needs it: one row for each reference,
+     * however often the reference arrives. That billing really does this is tested in billing, against PostgreSQL.
+     */
+    final Map<String, Credit> billing = new ConcurrentHashMap<>();
+
+    /** How often billing was asked to write. */
+    final AtomicInteger asked = new AtomicInteger();
+
+    void billingWritesAReferenceOnce() {
+        this.writer = credit -> {
+            this.asked.incrementAndGet();
+            this.billing.putIfAbsent(credit.reference(), credit);
+        };
+    }
 
     final CreditAgent agent = new CreditAgent(this.played.model,
             new McpWire(this.server.url(), Duration.ofSeconds(2),
@@ -165,6 +188,80 @@ class CreditDeskTest {
 
         assertThat(after.status()).isEqualTo(Credits.APPLIED);
         assertThat(after.answer()).isEqualTo("Your credit of ₹399.00 has been approved.");
+    }
+
+    @Test
+    void whenBillingWroteTheCreditAndItsAnswerWasLostAskingAgainWritesNoSecondCredit() {
+        String reference = proposed(Played.ROAMING);
+        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        billingWritesAReferenceOnce();
+        CreditWriter billingOnce = this.writer;
+        // The failure in the middle: billing has the credit, and the caller gets an exception in place of the answer.
+        this.writer = credit -> {
+            billingOnce.write(credit);
+            throw new IllegalStateException("The tools server could not say whether billing took the credit");
+        };
+        assertThatThrownBy(() -> this.desk.settle(reference)).isInstanceOf(CreditDesk.NotYetApplied.class);
+        assertThat(this.billing).hasSize(1);
+        assertThat(this.credits.find(reference).orElseThrow().status()).isEqualTo(Credits.APPROVED);
+
+        this.writer = billingOnce;
+        this.played.replies.add(Played.words("Your credit of ₹399.00 has been approved."));
+        Credit after = this.desk.settle(reference);
+
+        // Asked twice, under one reference. One credit.
+        assertThat(this.asked).hasValue(2);
+        assertThat(this.billing).hasSize(1);
+        assertThat(after.status()).isEqualTo(Credits.APPLIED);
+        assertThat(after.answer()).isEqualTo("Your credit of ₹399.00 has been approved.");
+    }
+
+    @Test
+    void whenTwoCallersSettleTheSameProposalAtTheSameMomentThereIsOneCreditAndOneAnswer() throws Exception {
+        for (int round = 0; round < 25; round++) {
+            String reference = proposed(Played.ROAMING);
+            this.credits.decide(reference, true, "asha.k", null, Instant.now());
+            billingWritesAReferenceOnce();
+            // Each caller may get as far as the model. Their answers differ, so that the test can tell whose was kept.
+            this.played.replies.add(Played.words("Your credit of ₹399.00 has been approved. (first)"));
+            this.played.replies.add(Played.words("Your credit of ₹399.00 has been approved. (second)"));
+            var together = new CountDownLatch(1);
+            List<Future<Credit>> both = new ArrayList<>();
+            try (ExecutorService callers = Executors.newFixedThreadPool(2)) {
+                for (int caller = 0; caller < 2; caller++) {
+                    both.add(callers.submit(() -> {
+                        together.await();
+                        return this.desk.settle(reference);
+                    }));
+                }
+                together.countDown();
+            }
+
+            assertThat(this.billing.keySet()).as("round " + round).contains(reference);
+            assertThat(this.billing.values().stream().filter(credit -> credit.reference().equals(reference))).hasSize(1);
+            // Both callers return the same answer: the one that was written down first.
+            String kept = this.credits.find(reference).orElseThrow().answer();
+            assertThat(kept).startsWith("Your credit of ₹399.00 has been approved.");
+            assertThat(both.get(0).get().answer()).isEqualTo(kept);
+            assertThat(both.get(1).get().answer()).isEqualTo(kept);
+            this.played.replies.clear();
+        }
+    }
+
+    @Test
+    void theReferenceThatGoesToBillingIsTheReferenceOfTheProposalEveryTime() {
+        String reference = proposed(Played.ROAMING);
+        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.writer = credit -> {
+            this.written.add(credit);
+            throw new IllegalStateException("no answer");
+        };
+
+        for (int attempt = 0; attempt < 3; attempt++) {
+            assertThatThrownBy(() -> this.desk.settle(reference)).isInstanceOf(CreditDesk.NotYetApplied.class);
+        }
+
+        assertThat(this.written).extracting(Credit::reference).containsExactly(reference, reference, reference);
     }
 
     @Test
