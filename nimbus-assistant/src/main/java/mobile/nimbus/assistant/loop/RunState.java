@@ -39,6 +39,15 @@ final class RunState {
     /** True once a tool could not fetch what it was asked for. The answer is then an apology, not an answer. */
     boolean withoutData;
 
+    /** The model's last reply, for as long as nothing has been done about it. Null when the model is to be called next. */
+    Reply reply;
+
+    /** What is doubtful in the model's answer. Null until the answer has been checked; empty when nothing is. */
+    List<String> doubts;
+
+    /** True once the model has asked for the same thing more often than it may. */
+    boolean repeated;
+
     /** The input tokens of the last model call. The next call sends everything again, so it costs at least as much. */
     int lastInput;
 
@@ -66,8 +75,9 @@ final class RunState {
         return this.inputTokens + this.outputTokens;
     }
 
-    /** Counts one model call, whatever came of it. */
+    /** Counts one model call, whatever came of it, and keeps the reply for the next move. */
     void modelCall(Reply reply) {
+        this.reply = reply;
         this.modelCalls++;
         this.lastInput = reply.usage().inputTokens();
         this.inputTokens += reply.usage().inputTokens();

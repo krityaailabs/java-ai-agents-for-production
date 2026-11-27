@@ -7,6 +7,10 @@ import java.util.Set;
 
 import mobile.nimbus.assistant.assist.ToolRefusal;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
+import mobile.nimbus.assistant.loop.Move.CallModel;
+import mobile.nimbus.assistant.loop.Move.CheckAnswer;
+import mobile.nimbus.assistant.loop.Move.Finish;
+import mobile.nimbus.assistant.loop.Move.RunTools;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +21,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * The agent loop, written by hand: call the model; if it asks for tools, run them and tell
  * it the results; call it again; stop when it answers in words, or when a budget is used up.
+ * What a run knows is in {@link RunState}. Which move comes next is decided in {@link Router}.
+ * This class makes the moves.
  */
 @Component
 public class AgentLoop {
@@ -102,58 +108,48 @@ public class AgentLoop {
     public Run run(int customerId, String question) {
         var state = new RunState(customerId, question, System.nanoTime());
         while (true) {
-            Duration left = this.budget.maxDuration().minusNanos(System.nanoTime() - state.started);
-            if (state.modelCalls >= this.budget.maxSteps()) {
-                return state.end(HANDED_OVER, StopReason.STEP_BUDGET, null);
-            }
-            // The next call sends everything again, so it will cost at least what the last one did.
-            if (state.tokens() + state.lastInput > this.budget.maxTokens()) {
-                return state.end(HANDED_OVER, StopReason.TOKEN_BUDGET, null);
-            }
-            if (left.isNegative() || left.isZero()) {
-                return state.end(HANDED_OVER, StopReason.TIME_BUDGET, null);
-            }
-            Reply reply = callModel(state.conversation, state.started);
-            state.modelCall(reply);
-            if (reply.failed()) {
-                // A call that our own time limit cut off is the time budget speaking, not the provider.
-                return state.end(HANDED_OVER,
-                        left(state.started).isPositive() ? StopReason.MODEL_FAILED : StopReason.TIME_BUDGET, null);
-            }
-            if (reply.toolCalls().isEmpty()) {
-                if (reply.text().isBlank()) {
-                    // No tool call and no words: that is not an answer, whatever the status says.
-                    return state.end(HANDED_OVER, StopReason.MODEL_FAILED, null);
+            switch (Router.next(state, this.budget, left(state.started))) {
+                case CallModel call -> state.modelCall(callModel(state.conversation, state.started));
+                case RunTools tools -> runTools(state, tools.calls());
+                case CheckAnswer check -> checkAnswer(state, check.text());
+                case Finish finish -> {
+                    return state.end(finish.answer(), finish.stop(), finish.withheld());
                 }
-                List<String> doubts = this.budget.checkAnswers() ? doubtsAbout(reply.text(), state.toolResults)
-                        : List.of();
-                if (!doubts.isEmpty()) {
-                    // Nobody reads this answer before the customer does. So it is not sent.
-                    log.warn("LOOP answer withheld for customer {}: {}", customerId, doubts);
-                    return state.end(HANDED_OVER, StopReason.UNVERIFIED, reply.text());
-                }
-                return state.end(reply.text(), state.withoutData ? StopReason.ANSWERED_WITHOUT_DATA : StopReason.ANSWERED,
-                        null);
             }
-            // The model's own items go back into the conversation unchanged, then one result for each call.
-            state.conversation.addAll(reply.items());
-            for (JsonNode call : reply.toolCalls()) {
-                String name = call.path("name").asString();
-                String arguments = call.path("arguments").asString();
-                int times = state.asked.merge(name + " " + arguments, 1, Integer::sum);
-                if (times > MAX_SAME_CALL) {
-                    state.toolCall(name, arguments, "(not run: asked for " + times + " times)", false);
-                    return state.end(HANDED_OVER, StopReason.REPEATED_CALL, null);
-                }
-                // The second time, the tool does not run again. The model is told that it already has the result.
-                String result = times == 1 ? result(call, customerId) : ALREADY_ASKED;
-                state.withoutData |= result.equals(UNAVAILABLE);
-                if (times == 1) {
-                    state.toolResults.add(result);
-                }
-                state.toolCall(name, arguments, result, times == 1);
-                state.conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result));
+        }
+    }
+
+    /** Runs what the model asked for, one call after the other, and tells it the results. */
+    private void runTools(RunState state, List<JsonNode> calls) {
+        // The model's own items go back into the conversation unchanged, then one result for each call.
+        state.conversation.addAll(state.reply.items());
+        for (JsonNode call : calls) {
+            String name = call.path("name").asString();
+            String arguments = call.path("arguments").asString();
+            int times = state.asked.merge(name + " " + arguments, 1, Integer::sum);
+            if (times > MAX_SAME_CALL) {
+                state.toolCall(name, arguments, "(not run: asked for " + times + " times)", false);
+                state.repeated = true;
+                return;
             }
+            // The second time, the tool does not run again. The model is told that it already has the result.
+            String result = times == 1 ? result(call, state.customerId) : ALREADY_ASKED;
+            state.withoutData |= result.equals(UNAVAILABLE);
+            if (times == 1) {
+                state.toolResults.add(result);
+            }
+            state.toolCall(name, arguments, result, times == 1);
+            state.conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result));
+        }
+        // The model has not seen these results yet. It is called next.
+        state.reply = null;
+    }
+
+    /** Writes into the state what this service will not vouch for in the model's answer. */
+    private void checkAnswer(RunState state, String text) {
+        state.doubts = this.budget.checkAnswers() ? doubtsAbout(text, state.toolResults) : List.of();
+        if (!state.doubts.isEmpty()) {
+            log.warn("LOOP answer withheld for customer {}: {}", state.customerId, state.doubts);
         }
     }
 
