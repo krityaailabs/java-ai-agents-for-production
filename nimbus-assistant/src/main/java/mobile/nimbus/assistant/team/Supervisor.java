@@ -5,6 +5,8 @@ import java.util.List;
 import mobile.nimbus.assistant.loop.AgentLoop;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.loop.Tool;
+import mobile.nimbus.assistant.team.Specialists.HandBack;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -24,12 +26,24 @@ public class Supervisor implements Design {
 
     private final AgentLoop supervisor;
 
-    public Supervisor(TeamParts parts, Specialists specialists) {
-        // A specialist's answer goes back to the supervisor as the words it is.
+    /**
+     * @param handBack "words": a specialist's answer goes to the supervisor as the text it is.
+     *        "data": it goes as JSON, with the amounts that the specialist vouches for as numbers
+     */
+    public Supervisor(TeamParts parts, Specialists specialists, @Value("${nimbus.team.hand-back}") String handBack) {
+        boolean data = switch (handBack) {
+            case "data" -> true;
+            case "words" -> false;
+            default -> throw new IllegalArgumentException("nimbus.team.hand-back is words or data, not " + handBack);
+        };
         List<Tool> tools = List.of(
-                new Specialist("askBills", BILLS, (customerId, question) -> specialists.bills(customerId, question).answer()),
-                new Specialist("askRules", RULES, (customerId, question) -> specialists.rules(question).answer()));
+                new Specialist("askBills", BILLS, (customerId, question) -> told(specialists.bills(customerId, question), data)),
+                new Specialist("askRules", RULES, (customerId, question) -> told(specialists.rules(question), data)));
         this.supervisor = new AgentLoop(parts.speaking(parts.instructions("supervisor-v1")), tools, parts.wholeBudget());
+    }
+
+    private static String told(HandBack back, boolean data) {
+        return data ? back.asData() : back.answer();
     }
 
     @Override
