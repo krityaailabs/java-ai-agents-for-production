@@ -66,7 +66,7 @@ public class AgentLoop {
     public enum StopReason {
 
         ANSWERED, ANSWERED_WITHOUT_DATA, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET, MODEL_FAILED, REPEATED_CALL, UNVERIFIED,
-        CANCELLED
+        CANCELLED, BROKEN
 
     }
 
@@ -136,14 +136,25 @@ public class AgentLoop {
         while (true) {
             // Whoever started this run stops it by interrupting its thread. It ends before its next move.
             state.cancelled |= Thread.currentThread().isInterrupted();
-            switch (Router.next(state, this.budget, left(state.started))) {
-                case CallModel call -> state.modelCall(callModel(state.conversation, state.started));
-                case RunTools tools -> runTools(state, tools.calls());
-                case CheckAnswer check -> checkAnswer(state, check.text());
-                case Repair repair -> repair(state, repair.doubts());
-                case Finish finish -> {
-                    return state.end(finish.answer(), finish.stop(), finish.withheld());
+            Move move = null;
+            try {
+                move = Router.next(state, this.budget, left(state.started));
+                switch (move) {
+                    case CallModel call -> state.modelCall(callModel(state.conversation, state.started));
+                    case RunTools tools -> runTools(state, tools.calls());
+                    case CheckAnswer check -> checkAnswer(state, check.text());
+                    case Repair repair -> repair(state, repair.doubts());
+                    case Finish finish -> {
+                        return state.end(finish.answer(), finish.stop(), finish.withheld());
+                    }
                 }
+            }
+            catch (RuntimeException bug) {
+                // Every failure we expect is turned into a reply, a sentence or a stop reason where it happens.
+                // What arrives here was not expected by anybody. The run still ends as a run.
+                log.error("LOOP run for customer {} broke in {}", customerId,
+                        move == null ? "the router" : move.getClass().getSimpleName(), bug);
+                return state.end(HANDED_OVER, StopReason.BROKEN, null);
             }
         }
     }
