@@ -1,5 +1,6 @@
 package mobile.nimbus.assistant.credit;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -8,7 +9,9 @@ import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.replay.ReplayServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,7 +35,7 @@ public class CreditController {
      * What the app shows.
      *
      * @param reference what to ask again with while a person decides; null when nothing is waiting
-     * @param status WAITING while a person decides, otherwise ANSWERED
+     * @param status WAITING while a person decides, and then what was decided; ANSWERED for a request that needed nobody
      */
     public record Answer(String reference, String status, String answer) {
     }
@@ -63,7 +66,7 @@ public class CreditController {
         // A reference of another customer gets the same answer as a reference that does not exist.
         return this.credits.find(reference)
             .filter(one -> one.customerId() == customerId)
-            .map(one -> ResponseEntity.ok(new Answer(one.reference(), one.status(), Credits.meanwhile(one))))
+            .map(one -> ResponseEntity.ok(new Answer(one.reference(), one.status(), Credits.sentence(one))))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -71,6 +74,61 @@ public class CreditController {
     @GetMapping("/internal/credits")
     public List<Credits.Credit> waiting() {
         return this.credits.waiting();
+    }
+
+    /**
+     * What an adviser decided.
+     *
+     * @param approve yes or no. It must be there: a request that leaves it out, or spells it another way, decides nothing.
+     * @param by who decides. The advisers' screen sends it, and this service has no way to check it:
+     *        no person logs in anywhere in this course. It is written down as what the screen said.
+     * @param note with a no, the sentence for the customer; with a yes, anything worth keeping, or nothing
+     */
+    public record Decision(Boolean approve, String by, String note) {
+    }
+
+    /**
+     * What came of a decision.
+     *
+     * @param yours false when the proposal had been decided or closed before this request arrived
+     */
+    public record Decided(boolean yours, Credits.Credit credit) {
+    }
+
+    /** An adviser's yes or no to one proposal. One request decides. Every other request learns what was decided. */
+    @PostMapping("/internal/credits/{reference}/decision")
+    public ResponseEntity<Decided> decide(@PathVariable String reference, @RequestBody Decision decision) {
+        // A name is one line of at most 60 characters: it is written into billing's row beside the name of our client.
+        boolean named = decision.by() != null && !decision.by().isBlank() && decision.by().length() <= 60
+                && decision.by().chars().noneMatch(Character::isISOControl);
+        boolean noted = decision.note() != null && !decision.note().isBlank();
+        if (decision.approve() == null || !named || (!decision.approve() && !noted) || (noted && decision.note().length() > 300)) {
+            // Nobody decides without a name, and nobody says no without a sentence for the customer.
+            return ResponseEntity.unprocessableEntity().build();
+        }
+        if (this.credits.find(reference).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Instant now = Instant.now();
+        // First the proposals whose time is up, so that an old one answers "expired" and not "still waiting".
+        this.credits.expire(now);
+        boolean yours = this.credits.decide(reference, decision.approve(), decision.by().strip(),
+                noted ? decision.note().strip() : null, now);
+        Credits.Credit after = this.credits.find(reference).orElseThrow();
+        if (yours) {
+            log.info("CREDIT {} {} by {}: {} rupees, bill {}, charge {}, customer {}", reference, after.status(),
+                    after.decidedBy(), after.amount(), after.billId(), after.chargeCode(), after.customerId());
+        }
+        return ResponseEntity.status(yours ? HttpStatus.OK : HttpStatus.CONFLICT).body(new Decided(yours, after));
+    }
+
+    /** Closes the proposals that nobody decided on in time. Runs again and again while the service is up, on every instance. */
+    @Scheduled(fixedDelayString = "${nimbus.credits.sweep-every}", initialDelayString = "${nimbus.credits.sweep-every}")
+    public void sweep() {
+        int closed = this.credits.expire(Instant.now());
+        if (closed > 0) {
+            log.info("CREDIT {} proposals expired: nobody decided in time", closed);
+        }
     }
 
     /** The whole record of the run, for the people who operate the service. Not for the app. */
