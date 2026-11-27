@@ -2,7 +2,6 @@ package mobile.nimbus.assistant.loop;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -101,30 +100,20 @@ public class AgentLoop {
     }
 
     public Run run(int customerId, String question) {
-        var state = new State(customerId, System.nanoTime());
-        var conversation = new ArrayList<JsonNode>();
-        conversation.add(ModelWire.userMessage(question));
-        int lastInput = 0;
-        // True once a tool could not fetch what it was asked for. The answer is then an apology, not an answer.
-        boolean withoutData = false;
-        // Every tool call of this run, as name and arguments, with how often the model has asked for it.
-        var asked = new HashMap<String, Integer>();
-        // What the tools returned in this run. The final answer is checked against it.
-        var toolResults = new ArrayList<String>();
+        var state = new RunState(customerId, question, System.nanoTime());
         while (true) {
             Duration left = this.budget.maxDuration().minusNanos(System.nanoTime() - state.started);
             if (state.modelCalls >= this.budget.maxSteps()) {
                 return state.end(HANDED_OVER, StopReason.STEP_BUDGET, null);
             }
             // The next call sends everything again, so it will cost at least what the last one did.
-            if (state.inputTokens + state.outputTokens + lastInput > this.budget.maxTokens()) {
+            if (state.tokens() + state.lastInput > this.budget.maxTokens()) {
                 return state.end(HANDED_OVER, StopReason.TOKEN_BUDGET, null);
             }
             if (left.isNegative() || left.isZero()) {
                 return state.end(HANDED_OVER, StopReason.TIME_BUDGET, null);
             }
-            Reply reply = callModel(conversation, state.started);
-            lastInput = reply.usage().inputTokens();
+            Reply reply = callModel(state.conversation, state.started);
             state.modelCall(reply);
             if (reply.failed()) {
                 // A call that our own time limit cut off is the time budget speaking, not the provider.
@@ -136,87 +125,35 @@ public class AgentLoop {
                     // No tool call and no words: that is not an answer, whatever the status says.
                     return state.end(HANDED_OVER, StopReason.MODEL_FAILED, null);
                 }
-                List<String> doubts = this.budget.checkAnswers() ? doubtsAbout(reply.text(), toolResults)
+                List<String> doubts = this.budget.checkAnswers() ? doubtsAbout(reply.text(), state.toolResults)
                         : List.of();
                 if (!doubts.isEmpty()) {
                     // Nobody reads this answer before the customer does. So it is not sent.
                     log.warn("LOOP answer withheld for customer {}: {}", customerId, doubts);
                     return state.end(HANDED_OVER, StopReason.UNVERIFIED, reply.text());
                 }
-                return state.end(reply.text(), withoutData ? StopReason.ANSWERED_WITHOUT_DATA : StopReason.ANSWERED,
+                return state.end(reply.text(), state.withoutData ? StopReason.ANSWERED_WITHOUT_DATA : StopReason.ANSWERED,
                         null);
             }
             // The model's own items go back into the conversation unchanged, then one result for each call.
-            conversation.addAll(reply.items());
+            state.conversation.addAll(reply.items());
             for (JsonNode call : reply.toolCalls()) {
                 String name = call.path("name").asString();
                 String arguments = call.path("arguments").asString();
-                int times = asked.merge(name + " " + arguments, 1, Integer::sum);
+                int times = state.asked.merge(name + " " + arguments, 1, Integer::sum);
                 if (times > MAX_SAME_CALL) {
                     state.toolCall(name, arguments, "(not run: asked for " + times + " times)", false);
                     return state.end(HANDED_OVER, StopReason.REPEATED_CALL, null);
                 }
                 // The second time, the tool does not run again. The model is told that it already has the result.
                 String result = times == 1 ? result(call, customerId) : ALREADY_ASKED;
-                withoutData |= result.equals(UNAVAILABLE);
+                state.withoutData |= result.equals(UNAVAILABLE);
                 if (times == 1) {
-                    toolResults.add(result);
+                    state.toolResults.add(result);
                 }
                 state.toolCall(name, arguments, result, times == 1);
-                conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result));
+                state.conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result));
             }
-        }
-    }
-
-    /** The counters and the trace of one run, and the one place that knows how a run ends. */
-    private static final class State {
-
-        final int customerId;
-
-        final long started;
-
-        final List<Step> steps = new ArrayList<>();
-
-        int modelCalls;
-
-        int toolCalls;
-
-        int inputTokens;
-
-        int outputTokens;
-
-        State(int customerId, long started) {
-            this.customerId = customerId;
-            this.started = started;
-        }
-
-        long millis() {
-            return (System.nanoTime() - this.started) / 1_000_000;
-        }
-
-        void modelCall(Reply reply) {
-            this.modelCalls++;
-            this.inputTokens += reply.usage().inputTokens();
-            this.outputTokens += reply.usage().outputTokens();
-            String what = reply.failed() ? "failed with status " + reply.status()
-                    : reply.toolCalls().isEmpty() ? "answered in words"
-                            : "asked for " + reply.toolCalls().size() + " tool call(s)";
-            this.steps.add(new Step(millis(), "model", what, reply.usage().inputTokens(), reply.usage().outputTokens(),
-                    null));
-        }
-
-        void toolCall(String name, String arguments, String result, boolean ran) {
-            this.toolCalls += ran ? 1 : 0;
-            this.steps.add(new Step(millis(), "tool", name + arguments, 0, 0,
-                    result.length() <= 60 ? result : result.substring(0, 57) + "..."));
-        }
-
-        Run end(String answer, StopReason stop, String withheld) {
-            // One line for every run, whatever became of it. This is the line an operator searches for.
-            log.info("LOOP run for customer {}: {} after {} model calls, {} tool calls, {} tokens, {} ms", this.customerId,
-                    stop, this.modelCalls, this.toolCalls, this.inputTokens + this.outputTokens, millis());
-            return new Run(answer, stop, this.modelCalls, this.toolCalls, this.inputTokens, this.outputTokens, millis(),
-                    withheld, List.copyOf(this.steps));
         }
     }
 
