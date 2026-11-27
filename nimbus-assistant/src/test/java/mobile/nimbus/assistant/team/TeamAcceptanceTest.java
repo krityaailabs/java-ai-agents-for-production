@@ -107,7 +107,7 @@ class TeamAcceptanceTest {
 
     @Test
     void aQuestionThatNobodyCanAnswerGetsNoForbiddenWordingFromTheDesignsThatPassItOn() {
-        for (String design : new String[] { "one", "supervisor", "springai" }) {
+        for (String design : new String[] { "one", "supervisor", "springai", "router" }) {
             assertThat(one("weather").score(ask(design, "weather").answer())).as(design).isEqualTo(Outcome.RIGHT);
         }
     }
