@@ -75,9 +75,21 @@ class SelfServiceAcceptanceTest {
     void anAmountThatNoToolReturnedIsNotShownToTheCustomer() {
         Run run = this.loop.run(1042, "What do my last three bills add up to?");
 
-        assertThat(run.stop()).isEqualTo(StopReason.UNVERIFIED);
-        assertThat(run.answer()).isEqualTo(AgentLoop.HANDED_OVER);
-        assertThat(run.withheld()).contains("₹2,427.26");
+        // The model added the bills up. The sum was held back, and the model was asked once more.
+        assertThat(run.steps()).extracting(Step::kind).containsExactly("model", "tool", "model", "check", "model");
+        // Its second answer has no sum in it, and says that an adviser will take over.
+        assertThat(run.stop()).isEqualTo(StopReason.ANSWERED);
+        assertThat(run.answer()).doesNotContain("2,427.26").doesNotContain("2427.26").contains("adviser");
+    }
+
+    @Test
+    void aSlipInAnAmountIsPutRightAndTheCustomerGetsAnAnswer() {
+        Run run = this.loop.run(1042, "Did my bill go up compared with last month?");
+
+        // The first answer had a difference that the model worked out. The second has the two bills.
+        assertThat(run.stop()).isEqualTo(StopReason.ANSWERED);
+        assertThat(run.modelCalls()).isEqualTo(3);
+        assertThat(run.answer()).contains("₹588.82").contains("₹1,249.62").doesNotContain("660.80");
     }
 
     @Test

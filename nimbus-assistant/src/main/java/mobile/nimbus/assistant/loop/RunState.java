@@ -45,6 +45,15 @@ final class RunState {
     /** What is doubtful in the model's answer. Null until the answer has been checked; empty when nothing is. */
     List<String> doubts;
 
+    /**
+     * False when the answer has something in it that the model gets no second try at: a web address
+     * that is not ours. An amount is a slip. An address is what an attack looks like.
+     */
+    boolean repairable = true;
+
+    /** How often a held-back answer has gone back to the model in this run. */
+    int repairs;
+
     /** True once the model has asked for the same thing more often than it may. */
     boolean repeated;
 
@@ -97,6 +106,12 @@ final class RunState {
         this.toolCalls += ran ? 1 : 0;
         this.steps.add(new Step(millis(), "tool", name + arguments, 0, 0,
                 result.length() <= 60 ? result : result.substring(0, 57) + "..."));
+    }
+
+    /** Puts into the trace that an answer was held back, and why. What the model wrote is not in it. */
+    void heldBack(List<String> doubts) {
+        String why = String.join(" ", doubts);
+        this.steps.add(new Step(millis(), "check", "answer held back", 0, 0, why.length() <= 60 ? why : why.substring(0, 57) + "..."));
     }
 
     /** The one place that knows how a run ends. */

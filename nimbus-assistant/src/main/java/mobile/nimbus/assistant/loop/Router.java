@@ -7,6 +7,7 @@ import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import mobile.nimbus.assistant.loop.Move.CallModel;
 import mobile.nimbus.assistant.loop.Move.CheckAnswer;
 import mobile.nimbus.assistant.loop.Move.Finish;
+import mobile.nimbus.assistant.loop.Move.Repair;
 import mobile.nimbus.assistant.loop.Move.RunTools;
 
 /**
@@ -56,6 +57,9 @@ final class Router {
             return new CheckAnswer(reply.text());
         }
         if (!state.doubts.isEmpty()) {
+            if (state.repairable && state.repairs < budget.maxRepairs()) {
+                return new Repair(state.doubts);
+            }
             // Nobody reads this answer before the customer does. So it is not sent.
             return new Finish(AgentLoop.HANDED_OVER, StopReason.UNVERIFIED, reply.text());
         }

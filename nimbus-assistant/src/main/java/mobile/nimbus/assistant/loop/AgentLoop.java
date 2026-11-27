@@ -10,6 +10,7 @@ import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import mobile.nimbus.assistant.loop.Move.CallModel;
 import mobile.nimbus.assistant.loop.Move.CheckAnswer;
 import mobile.nimbus.assistant.loop.Move.Finish;
+import mobile.nimbus.assistant.loop.Move.Repair;
 import mobile.nimbus.assistant.loop.Move.RunTools;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +47,11 @@ public class AgentLoop {
     /** What the customer is told when the loop stops without an answer from the model. */
     static final String HANDED_OVER = "I could not finish answering this, so I have passed your question on to an "
             + "adviser. You do not need to ask again.";
+
+    /** What the model is told when its answer is held back. The doubts follow, one sentence each. */
+    static final String WRITE_AGAIN = "Your answer was not sent to the customer, for this reason: %s "
+            + "Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool "
+            + "returned it. Do not add, subtract or work out amounts.";
 
     /** Why a run ended. Only the first value means that the model answered. */
     public enum StopReason {
@@ -98,13 +104,6 @@ public class AgentLoop {
         this.budget = budget;
     }
 
-    /** Everything in an answer that this service will not vouch for: amounts no tool returned, and addresses that are not ours. */
-    private List<String> doubtsAbout(String answer, List<String> toolResults) {
-        var doubts = new ArrayList<String>(AnswerCheck.doubts(answer, toolResults));
-        doubts.addAll(AnswerCheck.strangers(answer, this.ourHosts));
-        return doubts;
-    }
-
     public Run run(int customerId, String question) {
         var state = new RunState(customerId, question, System.nanoTime());
         while (true) {
@@ -112,6 +111,7 @@ public class AgentLoop {
                 case CallModel call -> state.modelCall(callModel(state.conversation, state.started));
                 case RunTools tools -> runTools(state, tools.calls());
                 case CheckAnswer check -> checkAnswer(state, check.text());
+                case Repair repair -> repair(state, repair.doubts());
                 case Finish finish -> {
                     return state.end(finish.answer(), finish.stop(), finish.withheld());
                 }
@@ -147,10 +147,33 @@ public class AgentLoop {
 
     /** Writes into the state what this service will not vouch for in the model's answer. */
     private void checkAnswer(RunState state, String text) {
-        state.doubts = this.budget.checkAnswers() ? doubtsAbout(text, state.toolResults) : List.of();
+        if (!this.budget.checkAnswers()) {
+            state.doubts = List.of();
+            return;
+        }
+        // Two kinds of doubt: amounts that no tool returned, and addresses that are not ours.
+        List<String> strangers = AnswerCheck.strangers(text, this.ourHosts);
+        var doubts = new ArrayList<String>(AnswerCheck.doubts(text, state.toolResults));
+        doubts.addAll(strangers);
+        state.doubts = List.copyOf(doubts);
+        state.repairable = strangers.isEmpty();
         if (!state.doubts.isEmpty()) {
             log.warn("LOOP answer withheld for customer {}: {}", state.customerId, state.doubts);
+            state.heldBack(state.doubts);
         }
+    }
+
+    /**
+     * Sends a held-back answer back to the model with the reason. The answer stays in the
+     * conversation, so the model reads what it wrote and what was wrong with it. Whatever it
+     * writes next is checked like any other answer.
+     */
+    private void repair(RunState state, List<String> doubts) {
+        state.conversation.addAll(state.reply.items());
+        state.conversation.add(ModelWire.developerMessage(WRITE_AGAIN.formatted(String.join(" ", doubts))));
+        state.repairs++;
+        state.doubts = null;
+        state.reply = null;
     }
 
     /**
