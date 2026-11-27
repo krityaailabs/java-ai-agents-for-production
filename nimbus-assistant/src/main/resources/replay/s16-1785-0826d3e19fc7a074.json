@@ -1,0 +1,186 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Did I pay the bill before my newest one?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ2apO6OAjR9BxqcLd154zJpUC6Rg6_dhCeK_uhdTYl_2-4r4XcRLy4bT6Qj4cJajppoG7PGe7vEMHfr3FIrTXqOMRn3S2wqYQ0kQZ3ubn4_J0LKn7Nbh8WCNpMl9Hf1FOrO2s3SUs1gAfjtd3_qtfD5Msu7vpA2f9jO9MQbhESlAFELlIv7TkIPyrxvA527im4aBKg5SWtogGStOI14HML_HZYij4lDISf0JtKwiBOot-KzKBILBDZnuSUsTreGFC4RkQzWrspniWgSRSvgF-pZfdf2ByfUp7PsgSkv1CpOYn3DpEZ-g4Ep_LlsQndNTQhbiN8s1OOH_VxvaWBuQedG2lcvMfoL1_AAUU7ibr7Vf2mDrX8ePa--dPUQJ4Oi2j1cOqNBua0aaxmvTxo4ga426oBEPfUkYLBAIhsuXSf0CyCj2D-VssaxleeD68e976O1lENANQVcU68lxJbj-o85QxzBfkQDbiwe_b6pWj7zTc3EDjrUPJesY4RaqxtZcmC8pqL3mOVkbq6lEtgl1OoXnjYFkM6td1VAARLIZeO2HTb9-ugIpV_JOF3D0y9isPWVmhhPBItznDmOyyVSED3w_PdDE3XJXXA7Vy-bhhC2MEBP1oeSo1tBj7eujauOc9Q1DIQyHcnp2khz_xs6BgCpRqLisi6jF4xHqdSNDdR2bkRuKVgr_teiTultU0VKtqbJkoV8S56gawIk9uwAhL5UOSizxFQjiZFIzTJBTNadJeIsCT0F-EyDX7vXTEUte5NOIbWQciqqfPJP_m1LtoImEcl8gVFWJQyN3yat5Li5DKeUDr3ORifNHgmMCdp8jsJ8S60sS70IztFw0HJFKlYYk6vpkuugwV0AMWvTZ2X7QrSkUUiYHmYjJJ_rbaoMtF12IzSeXHaCsKpnBmthoeTB1hOBQ-0cT7fnYuhbh_m1H4G-wNKy0YVONnuBhroVUzy3Pss8vk_DCuYD3ZYV_sL0r3Da22yPT-DmZYtHjR_ukqEdBh-igdmyn-SLqdEOAC3rRIcx81raTviScZAcwGeuj9pumNNbVFu5AzM8odTHu4YTzxBMpbLXPYQ3JrcHS8LlP9fR4pxhmJnKy2bfgXOadAs2NREtwpWmFb22QXlQ5bQMd2Sc005Xi8EvklqFeRKeBKgOTqvNer0A_-Kxlwm17Vl50Dv0REnvP5WvZQFXu_pYyFecyG6-WJoeyMKOv31YHW1ucM9IXih_2lIPHNmQ5PU4eIe-lod7F5jRJAY7jqdE1GBJTHewgkQsCr4wVF6bbkHFu5i6ZlPEpSV4sztyb-CTRmSXDfjQrUpnWjNGPLhgj96g3a_s-Opx7YWMmSdgEnFvuijAYHSdRZ70jhu3QLUjoZArT_-HCjDwfRChVDdJHvxLi3FLwJ2bhVBLkRjGcnZFOu7G0A1MRsHiKE7KNPtIViNp2mngF2k3qtP8jgWAo-OCZka-jUDkT01z5etTWXM2f0QXsMWQ5w7IRK7ZQwdoBBv6cHCoDu4_rs07_ciP6-wa3SyBSGY2_QzrDZY0-sPSyq-_iopH1OoaW3nkyyfqb57RLiTBw0qlhsSsr_HtBnvlkm1_AltgJ1TS5pDo9Bsbku_4TOz3fv0fnqCALbChXs1sUwhzbw4zgssTrBax2b9r_jd0etkfai5yhpFMvPWnTE6B86dlymk9hI_Hkf8ee53XcdwfCZh6GLIsDjVntDfVizWLe88XQ3zinyjHCm7wAKMEWiODdHvjN1ovuxJ0_n_y4xtqyn-JFPxRnQvHEfMZ4tFB3xmjAb8qH1xEO-GI1pptwRmgQELJmvuZ5yvQ_Bvmc6_6CEwI65a9PpeW-R5mk4U-5lOMQCFATPpZqc-h94DEtMHQQZRsyIM6z7d5gXm7iwoaoA35taHEDF4LWkjPlxqVZXAfeagvTeuBtUkg4cN6bGXWC2l4X7pqJWVaBDWcnbOZELszG6OsPHtuhqM2EUgiNmTTRIMQqiFbaMauKyR8erubK6PutqC6TaurC8QKa9jWR609v47P75Fdm8WCrFCOclBIZ4Sjp9jRD6J7VDNjXhYKigjmj3Qm38a2y2B5dxRWn0i0L1Rm3h-6wMxOVrDXWwpOMOVJGWMb45DiLboMmbdjIn7EE-gb0iKM1mCP7ZbQ1zDxgpr9Oj5ZNjzZdsleLQKOXYz61-HWR5A8qvGaF5HRCgjaPLz0aoiS_RI6HlxJgHQ40pWhOUj5YZOWjHVM3nYxFCye8V5qNXeaMczBikGs9359ig1Qu7pHP6VBSGOf_hHynDhMITzoU_uu8OPuKDfu_KtA6baKNpfy6u4-6ILqeRwfAilFbpKEMtSEy8l5gy7Lly5brVkA6775AaKjR5E3XW3ZEkFXqdUIBQwLo1cNIBvZPhW_e7-YtEd5lKn8y-vv1kvxVCJVOsQbOm9MFclNOfp4op5CtxaFPBr9EKPRP06mcRG-im-qBKno-32chsBfz-LkE9yXDijRRMhvDrr-_soGxlS2bxo5DW53J8DXhY1DsTpP_9P27erC7fBUw8Q6E8wdJhgB_G6yXe4JQmBbarsMQa0aunpyr47xpUnlsOcXPmrljDDUAuFgHMRE-5qoO6zH9cw=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"Did I pay the bill before my newest one?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Did I pay the bill before my newest one?'.\nThe last received response is: 'Yes. Your bill before the newest one was paid; it was ₹588.82 for September 2026.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1237,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017566,
+      "created_at" : 1796017565,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0093690a02cc20de016b0d0d9dc76487d0a5d077902e7d39be",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"Yes. Your bill before the newest one was paid; it was ₹588.82 for September 2026.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0093690a02cc20de016b0d0d9e5b9087d0b3be5bc7f0edf5e7",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 658,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 42,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 0
+        },
+        "total_tokens" : 700
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

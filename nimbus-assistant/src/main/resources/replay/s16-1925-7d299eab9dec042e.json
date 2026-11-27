@@ -1,0 +1,210 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I want to dispute the roaming charge on my newest bill. How much is it, and how long do I have?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ5YqVql0Zsew8BSc6M5LhvntktDNiU5XEwXGCl_ej0j0Ue1c1KSWYdkXai120qw3WVZz7pFAV0noV5UQ-VZ_vg-RflGW1gznuSBd-3CnVjugFXq8Q3u9QHaNVwBGCBpfBxl94_r5ACq8345ybRBHKDk5UGyQ7ITSZKdhB4BTEuA6cwfa0UoMWQ0IZ8nVmHEwfidyER80hJ-Lw4NJN368XBHA9IC4v_AgbQqebUqCtbmtYKQtGbx7_wAxvF5cHJNKEbzdgHKQj8xPdLOeMgsb2QQ4h_r3PvIXkYjq_MmEFo_9f9sN5PH2xqntEi27iS--EvlI7hfKOe7zuYDFvzrQycsCDSUoKKW8dfEt28FYUcRKctFcjcF1j3_mErotIRbTNFnV2RpMtOnRHwjZESJnx4fxlljEVuAJr_sO3xV7vPkbVaTDbGERoMEs4DMQhyryBrrDXEOQRKyZpXwhMSXwNTRKr_KGBmVCMPhk8NbTmQiPdPJpi93ESDnsEpkGHhJVYGrCEktTn4ruorlS1Eig0PQzSGueVVP0Ir-c3tVYd9o7yafDzfSYZ4DmLAnIRh4g1qSHsl8RhE5tLJmgU_J2dwRErkFc-ZrELK1Ev3TdO6QvUrup7ryTi1v1UW1QV-Jqgl4ER8ecqhCFb5EVF0mKehfZkjjp_HgRQrPy1-3VDyd0hB9Zn5ZlUMvEqnSAQN9y9FFYJrCokMDVoSbtZur7NkyKdYJyIbGIez0C5I4DrK5cJ0754KkoS3kxWjJRlTDlHoWR4Y0MhMEc3CmBP4WCccOKVMX3X-E8Bb3pFFgXpV5rvPZyAbi9ERN5Hk7UkoUfYcrOsMZ1KY0f36Ky3hmEJDkNKGD-VFKmJaJMuF6NYtRXzo4aDKV2i8Eqr6psmX2w4sOyRtgszijsRNRAU5UTfSZo2nDGkTLURG7vFiIao-UW_WvHpg8itiX07jgXiyMilg9ag-0XpO2NDPfI_xJNu5ApTsC7oUA3PVLmExMm6n1GozNgALOk3c9ohIF7tkOrDDvR9_Wyyg1MSupgplTIba1EsFa5er39VD_7m7pzZAVgQ5Szk_CLFJfNAH3Bpiel437WUexJwgwLD4a-PM1kvhSCSR5JqoDqliWqjQJYIPDmnDzHgOMrjffuEzRZH7AyIvTvL5o5rUJPD4go4iH7eEgkiBG_g8FgyevrZsWiKO-WKBQxUTzxkke-s-NvJYmW4TC7aLOmJTX4hxjc0KE1QUt_6gjCSIuWmcxeCaUIYbN4igzPrXQnHGKGBak7LP85ggQWpbRFniubYtnOm8ARHFBklIeXwcv4D_hgm6LhIziY0cut5iOgCjws8uxbvJZQ4pv2Dfn0KsxyIpdCx9VtsB_NtVb9lccnUxeDO8plW5c4F6RhKBIEhODmSlz0dgpRKUM9QVR_UUsTAHmqB8kIvWMiSXf_X_WEP14BV2oaMuTujektPpwte9Y0YusAWHJGl1M9Q9-e1wGflHsiFnu8QwqXptKH4WB1QWh_Ze-fSfIQuK8cFkY2iWe1De8WIs2Q2OVbwvdTkyUx1bkYie-U6ct3Bf2UwSzFJV4VLF2_E0YSyVpZ7R1HqrVuqWjLjXp7REH10Hi-OD_bozMIHM821vZxM6EWIuV1UD-9TSslYlcXlVymanc0VqbFPhjRnD6h5E0X8v7pvtWeaxNjPuNEI-73x-uPCeBk9WK5C22fUhLrChq-Oe4YU1xTAiXn4KVeUrCBiMgYy6EOZLpwOSJQpH0J9fxyeqvGY_O72LTAp4T8dI0H-wxpUNGjnJ4_lvx9SbAhkFX7MLSt_75vYaWtJu79MtyMyTDLrzo0LVC12fYpCCWQ4Haw6id-tcXfokhceE1VixtXbO8Sfx5C9E1DWT2pX25l4eIIHojevvfFQnXd6FmUxu4fRtGpoY-t7Zh6cOiPL0Cf_e1iRdQLHl-POZH1kGUDGrTE5g2CXpSpw-xQ5idU0kj47G6BSR38IohQLPL8zD7DIu93-F1HvfJ-7znI-vOU4lbYMSizQaPZnZQRFN1u6-qsAkOhMf6g5B7qi_Ikp8BOVIIB2nrJQ0fncf03FlpmgYFknDimSv3n-IZ3O_tYeKMcri4apAt1dWgxl1dvZiq_6Ag3lIRaAHu7WBFAfOW5wA259iEYldCdj94q2G8b7EHrdNNuh3xFJs9_ufOyebTl40ivSXuo5cm97hFDf8ZGpinAtDox1rxQidBj7GM8gsnY5hz4MlVXLaIO_fKp-QA6-qbw_EOtGAXUhw-psQkKeEpASxjV0lWX7qnW9pgS6hXcJo_rt9SSWqAT3j07HIKNN5i-6oUayaqjp6H8u1h50jbEAbGbq5YHU3HJiruJWGasrQnVtJT2tXAXs3pD3MZfFD7cV-OsOJ-XkKFOXv1qDW6d9GHP7CcA1i28orhSUjmR-DZu4Cj8jZ9ik4C_fGzB6zjI4IxzwLTQVeLOXaTFllFdB526gU1qmzlQRSnAxWE2n926jX2_QIFpAS17LsBSQDu9_xD9BTPSRyXtnVCh2W06pQiLMs2vxhLGkEejMtt5ZCZSaE-Ri9t-p3GX78yQj91kgG3A28zy72yG0JYsfi_AbbsO5K7HW_a6wcsyavNCgRAj9iPgjeoknEu",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"On the customer's newest bill, how much is the roaming charge?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I want to dispute the roaming charge on my newest bill. How much is it, and how long do I have?'.\nThe last received response is: 'The roaming charge on the newest bill is ₹399.00.'.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ5cwwkiouA6vTU019XWZ4ZB9OLTYJwLVF9-pFqCJDq2HjU1cG7U7HphXdVzDqe9hPJPH8iHQyk9s_XFRBHQbQFgha75d7NRIfkCVaEC1sRCffVb53wxhAnEufWACi4x_e17TVVXZu0nGKuqD3_Pa65lf3DMcFB_Yyrha7ZnEz8syoyqoMq2GPino3PylBzfxcMx1fSO577mQRlW7OJHePw-RH-nzoWCdlm12bg87xxLIXOI8v4LvdJ_hwfL1m7DDEKHoAeyc7OoZMZffSLOtAeinMq7KNg4taRKloxDRmP_YQhv9xKcs2b1KEDNaSkP7jkDvsJXbRk-1hqLeCgJ1MNomLIyN8lrmMkHj0mY4dduPSzxdP3cgHr1CTmXBz3KtK2_h_FsXxnIVQW2LonwT9MVNntbKV-QYRHdP0QvHjSGDGP43vSuntTXd6XZPD03A0IlV0GcM67agjCQw_3Pjgf5i7wKd5NDWp2jk2yTPdlDcNbb0xVJVzfjmKZIwEe3MGQxHMZ4GSvMt9qut4M2yjFqkzm8kj97HeTnj54nE604nE61JHXzR-OCMcQhedWf8Qh06H5eKH7gz5XwJo7y9BGG9IQ-xauRRNidLcgYvP31VRXK5Iafmvyt-Y5gimTM4iJieSZJAkMd2o0uxZY_Ws5wNmwUkGdgNI4IVJD9EYu579drfL1TD2ViFhNFzMDKSZDVOyTv7LIRCfq_bX70Qin08lIX2vvVdaHjoPQwk63Xxev-UaecYcdsBg2NPme60mRrOja_OOqGyN-AEQxzWjEtk_9pnRN4oI0n5bmpjaJ6XFvqNcz8sgRXbPo-z-3KFN7NCDTr1swLIc_SgB3BwFYH6S2SHAlFJO_cW14AJZIPjQLjV5zznHhdJKbXmIsRWueDqliSfD7yKSeD7eeX2mgZKsIgOgTSe6X_1yWiK1iSXvNh0kRk6SuJiBeRePRikKSZmJkOV5J1zVuBDMb4GloSYqAB4oq0Dfj0jrkmGhr8SujWs3X5OQwkwy5OE3ultXk4LEGthWii9dNXwTI4fooIE9DJuhM-zUGKrbNA7oqNET8H9nTAY2vtH5AXxHqCedhAc0DV3fhCjI3C3qZ8Lfqkg1o-1SaYW0zeDXy2w1HLsAznZk9HSPUikixqNj7QL1TkdM-0AK3rfhe85bRLAgK_6GqdhI6Kv9m86XhRai3xZQ53d3_6qH_Z8TUEn-Gu5BvksGBLdAmE6QjbbmGIPSlgmkgHaN3clGCGVlnr1XTNhywfrMAIKB5HhfCytUWYYYT937wLV3ijEfzV0P_9T9i4WgmDEVnAAwCKD0o5h4ikJTAOKzQFlaoPyaUTw4n78JAAIl9cu1M8DE2S0mhaEUfMMUeccrg07hSvIfeZFrDOuAoKg-sPwS2lUwFe-U4DdLuzFqQ2_GAb6KfQ56Waben5cRyFsQIItew0axKlisndfs_Y-zY5Sy9YtG8ml-5LdQFNVkTwb-YSUNrJa-UG7JpUSsvrtyQL3MN6gJ5AdHWEgrqbDDBpqgZlrRAloGdepNGs2f0MR60EDmIKcOY_VReFhJLd6ZWsIUlfYl5P1zChNlEDHNSWwP0RHCTfXh8lPtX5m7nGNjgSixfEgt2tPaXV68J6YnWhDtzL6NmioffnElPNOaFqsydc7DZE9z-WyM1TXqlMLWPcam42PPEefMg7oRQPO1LaTCczdy5MOVyw-Je8R5v3-lpfoxwTOWbMQeSAKiNhQrusnidWwx5-ovR00PhbPBGWQbYLSRNQK_lLWT5tYj09VHYFKHZ34DPunS4KqLCYi-dtTkfKERn7vwgAQ-S7BVf6NdSHIzG3TVsRJd2CCb5WKokM6NipoC-JkyXPD-jIdtV6dILDAcRyvHDyIgFa6Ub3_y40LeZ_50ND5Zu9TbXAKT935DWzf8YKrXgkfTxtgU6VvLKWBhrrwKFFyfas1EoXLFAyCmAVFCS209JrjovMcErfAHTa0vANw71spehwYyniO9b27oGsCe4JC6WLHgevqHTORXWVxRgOZhEVRGY-B2lrxOR7MwAZrmysw-fcBkBwVWVZmZ1maCrUmk9COcFG8xMt0re49onteatwjNj2E0IBJCrGgbBN2632e3A9_51nUF1nqxmG6wR0G65Rzxcg5WH22CwEpihrNZ1ed-_pLiP6Qyk5YuqVc5IN2SRApR_ZeW3bR5z_jts1xBv_pRr0APlwc-DXSmRb9c7edgj1QBP9IcMGTdZ2_wuBOhzawwfsK_FRU1FQ1EioeUZ4VHr5cafsmJBgCEKs0M88nyjTzEnHReMfdbh_mDTBblgn7Om2jytptspPJfnnulW41IH6e-cIA3IWUNEb7s3twHFZHQkiF-pInxWxl-P1qSLh62aaPnX3Ohbfgs8F0B9YpxIOg0Mg0DJRf0OBkDiRAxJDZRpMrEH5YWCTwITIRWsd_Zal7Z05bJvfGRlvPhEsrITKU5v0SscFGXdR-CCx4MLA27Ym1-da5Aqt6_iplRKc3k9XYPk8ukBuPg4vXKzbdQ1G-nAuV_5AEOcooHgDXSMvHjLJwQZWi66NnXPo2deNJDh1K-nD6eEDFhepCe9Ck8oIVlnXRsQW2uz-KXBx25u_ibnUIS_zEkiiR8Cj11niycMEmDsHDHgNvGr9HMqpqJia3Pj4HzloZQICml3zCMTV9j8Jh5T9LPjGhuW75e6E-rbkJwckRmfipl0MAZPovezfZ3HQpysPtqpXLElsSTDMjKxJf-CoPwmaOmLJXEOjFiLI2stg0aNbcHQb4xMbEFEFT6F5RKrxCC54yOJimDqK1zdnFFUOkEbh8uD4",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How long does a customer have to dispute a charge on a bill?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I want to dispute the roaming charge on my newest bill. How much is it, and how long do I have?'.\nThe last received response is: 'You can dispute a charge within 60 days of the date of the bill it appears on. After that, a dispute is accepted only if you could not have known about the charge earlier.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1584,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017758,
+      "created_at" : 1796017757,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_04068e5bfb9b95aa016b0d0e5cee4487d09998dd363e2c3fc2",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ5dAIsTHguVtXlV9lg1bBy1t5fZKB4BDkwdnWpLnS44gLLpPVESsHC9-KAkbGj4mH8H4VAseAfSFC5EfBMkhNbTfWnHobaxYzpY_t-RwN2CtKubgeIpOE19R1-HLa_ws6lJ2_t1Qc55NT9ZlH2wUSKf8iwBVDhBS69MKjVeX_qaDkyBQAxVt4eWTmfVbeb2Du3BgC_JhynZhZz44Em-SyU90L14Smd7Z0Md_7pMgr5oh5f6GxWSGCwwqWRVX4_GZzH2mEs7zVTrn03MmGhSAksjYIk6jTvm5JfHCN7RdHhg4x6vr79Gv2ksVBlQvO5vDEtYlcFs5CpHe_twu55bDw8FWmrpEwtquaovpK6QkubuvSgNAP-pH3orX3ZFuS8ntE0U0W_glotRZieCLlYSxXkmB-6GyU66PZi8aGoeQN83CKHq3vHXUZSHsPx_5CclgQFPit0Sdk5fQs3VH12fEEnFVaIpAe_nxTylAsGs75clUaRBh8EbtWhBplWRGnHnTq85dptVqQ2BQf5tGP4tdEL1w2258cOxf3f20qmYON8V3iabKfjefdhVRTaJ6ZMBL6Siwmdt2IIC2Hl0daWhRBAE4Q70jIUgqXVg97D9idk4RXL4IrWzblavu4Qqxm5h-V8iEEkTKfZaBa0jKt9YT3SOPT6WZL4M377zYHAs2G66Ah-i7pe6K5-PGevEdf4QhAI26ewtxMUFcHfbEAE9WdgNZONBGB5vRhA_FKvHAmQoj0lj-Qe6hnHwEgFGiYBMBQzwnWRqjCGO-7E1XQ-Wvtpyz1wDQY71BFJodslkb_svnJXONNJNKbGscew8XKrp69QUAfKyjDte8CDCAYVKjgvFBcKAFKrcVpeGmFRSMIIprqr4V30woEL4T35S83S7CBtLFMMMoI_YGa6bCz8JyJTRFN9LmGl6nE1Bk0k0HxoXaf44JZvPzAm6SnpggSr6GEXYj_85KH6lPtM_aTyHWwUEy0hOEP7yzNAu4RyqFVSojjE2Or_rsjHdl8OZmngu1kj9wy5bRcGb7VwJvx7cJo5enmrGqpaEIks8EwJmF17q3AUz0hZ8g2XOgjITe1uA9BVOylo99NY2AjW5n0Jiy0WSJQieIpNIMDgNxPYyWlf6BRRXkKmkyLbsSq2oVKpj52jO_f23dOgDN1D-cQPC6cPnYP_hTTt1WQp-YvqWbHrU_-hVxpJ9J7oX632QjiIp4xxqyEZs_c1C9jOFCp6CmaAXrg0EeF3kxOzwzaajjGg5XNcuYEhXZitsYTRG1_cZQjLpCQiBySB5u5z8EtLY2FVe5AQf_aOawi3tvrL5gzmEQ7kCFyF39RzU9RQce0kKup4K5jiwh8kF9RfcMNUWhcN5xX1dsk75xItfc_Io-pDlu5jkC6lF8FngexAsgVbUSHUCYiwwSxMOyzqG8DY56V8UBYRbMCrt48GcpxEx_j8cL3uiXo7EI3DglpP1ZU1I9wVQueZwJVyjBOnhDrZu8SLPPsVlVWZMsN2CVguM57tEeo3aP0Cl087I6n-iy4HVnalWBNaGBGId0QEgU9XuLKXJzMl4AFNMW3CEAmiFH6fsQLJwOsRYziii6mLHhCXHUEu-aTE62nk8phJOZNCpptAfytlC5N76ELpZImj9JuwepKoP7Hn4UMdHG9ZUT_afUHZcW-AMlWM28lSUapvoJGTCuW9Vs3NKwsT14p-V5fO2Cxsj3uDy9r3BXDFICWcdsyOoA4pSx62CJ_ubuSh9OJBvS_ApbKhM1bZ3gfj_ei0UiVy-DCJOLCvotWnq7kfY76iPMaWiY-OaENs7T08l-CUMZML1ST8Wu8gWzcbCjujlVOfhk6vgmvQFF9Y_9TUM-g3vyxDZr8gbaOhOkbXuCNFEdQEGm11McGl9cUDRvTBre1qT7MvEWnBAnE_ETy-jMi1knLGlvVTBK3gCkuKoTCF-nxe2tOOWHUmpXUQpUW49OwnqUc0uQVrxbnEmV57qtTnFGgzuBTkdSOBlQVjSVW-b8JZ08QJZMgGBkagH6VYu4VIO3Pm0Ed_8zdKeisWxJL8i8Og2e1mUvRDJxNNJt9QmL5_uPlLKOnLNlC7jZt64B5UoH_VhuyhGPZ-07NKtbxtiErK7Ide9ZDvevQbvYzk1i1GrBpBOCzv45P_-c29RvMtgXnBOqXARSAUT8IhTIGgVhZPsHY3ereF_rd58qv9CNEFuft9XLJwp7qKl-jVIwDgVrCYHh2GToXen7ybE_C2PHYgpxnVHTvKRz4mQM1-ITPm2VJ0KVtRnyNxxcrPtlD_bE_TN3ILn_85SFnfqlINAXKYBXZkb-IYcYZ8SJ5s2k68kOkTLTja-CoSw9k0ZeaABm6-SWAhhLESMcmuDiZuNMUWD3B0yjPS7Z2iBBHIXbqDf5rKV5qZLFqYSstrMDMUPN4d62hTJcBnHrzuUVo-F8PJIVjCwNZWFJ-IOkxdIQF1COUv7tl1vH3tkLXIXE1_0ateqCnhWKfhGLekuyndhwIR32q0Fqgi0Bund_cpxAmchVGP2QLPvUyVMXfHnBgvAzQ1BlOC9kVC_IgcgDwhe65aZLhlRLAwtVw-3Cz1N8ARJ4mOtIz19V8rp4os75FY74UgDBNwo-z6kI7D0BEnbrNySw_Ewbaj9WdoGabbE4pPNdV9SVNbEY6KZBATcBoaFZARF7y1OuUr9O_MELydmWq72YTkxUHGXqalKA0vtwNV2et09JRG0Frb8_M3rbPn_SFqZUpu_GvgI_sEpS9mgR5i2pHL86XyQUJ5EG45xqdOy2XtS8X5KHOhmkM-B8XEu6Wrefg2ditvjVQ-zycrNPHotdbfXrbO203WLBmD6rLsqZdfPYcQ-jNYeg2uYAzCOhLkiNGtMGrGu_fhEP6QFA3-ui81JE_ZJtj24CyuYCFcnxGVwq5LaVftCG7P9b-TE17hYBM4cAzZObOEmTL8LvMPmB-D9w9J6Si_GedA83r1cvXMvTDNgPeBDc6VXRQ9Puo5v4EcoMoliXZmQAImAAuN4heELeObPt7diiTHtNtHjmimlzFlNuPUGbTI1T9nEy1pQQwDwF_PNXOiwE_-omHSnsOgUUZ_o05To-7Qy2MvrjuuhL98vFAAMwHkZpT6ExcQk46Wgh9BUM6R556YrwaUqDY8gxrIAAE95gpFlsg==",
+        "id" : "rs_04068e5bfb9b95aa016b0d0e5d8a0487d0b3ed7ca85aab2561",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"The roaming charge on your newest bill is ₹399.00. You have 60 days from the date of the bill to dispute it; after that, a dispute is accepted only if you could not have known about the charge earlier.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_04068e5bfb9b95aa016b0d0e5db51087d0a52f28c2ad4a36fb",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 808,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 86,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 18
+        },
+        "total_tokens" : 894
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

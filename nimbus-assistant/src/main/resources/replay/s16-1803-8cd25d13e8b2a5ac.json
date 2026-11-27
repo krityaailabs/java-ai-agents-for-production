@@ -1,0 +1,186 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much is the late payment fee, and when is it charged?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ2yHzoAuZyTqqOm7UlzcvLZE6Qn9JIpn1ImsJw3ghOy6XNpKPXFPxWOTfjMSy2gNHRGZzz3j7ffHbjZpHbld8APIGpALM1bIQb79JGtVanpzPS3gwK6Ew9KzT1_8pxnlP7c01LX4MJHag1PozpBr1JVzoHx7L2WECWXad_3TER7bJjl0xJ7auJYtvJWNIC6IXtV7XURdcgHqfq_oU0AIcyVI4XKfH9DPlT3cZnVpst4AU0KzAmNr7yaU8-WlXoFlVrI1WdGc1jG0PhSRVA1e9znlQOQrhDLe49jx1cjRNl0QTDDZHnV43zIW0XQfhxHbIz-9D3WCmtnoo_TmjXlbmOHScAyX38KQzltfmLy7UI992CydXTC2jdhR3WNEjMv8l5oTwgKkvy8awRTyTx0F_kVjQAq2gDHnD6UvZfDHxstV-zBsZ-7xFvPv07w8sXTrnV57WYV-A3VFuDrs1eN5ecsxMGaZjsJOK-HF6DnDwd_731GtaJY-6__it1KDGlPBkF6Io13hRUfceYYN2f5G8ZoKBDxu9YO0dCGc6fQq9nxy4rNqnZRyjDBa31oSVxSdIG5RWzmhkAOyn833sfr7IW9A8Av6Y6dqdrHfEcjctyUXNRloaZsbEpdIJHBb1i_E6IChODtsBS1YAOo8tXBKTz1iaMkWTbgIzshkKo93Q0XarqkEl9_uOa4Gq2WuIjju2IQe3gpXfVJ7Py5WdXm1lHaCB82Ii_UdpPK05Hcg5TuTjXlLL5LJ9TkjtEGG5XltyS3Yz4PauFpwTJBrq_yoxyweJ_ZcKbJJWAdfDMJXDZVoL3KHpVnp-3kmIqy5Es_40Ad6k3Anp0hknUJxv3_VUvGtMpQVdto8DZoFsCdGwjR5cNYJgMJNA9RUrixVtCMfVxhLv4EOyCer99VgaxBoVDJGsbV6_SoOs3sgoQ_9edQNiqoJeD5qu695c4cGt2X_WlFx1XLPD-7g7M-qrHnpraGYHaf03_hr8moO28wI38IZVoK2cbuAM_U56FhXGIRoKTKyRiDoS67p2faR_RZIlaRlckQUPXDFY5KU6ZoJnSBbx5oBo4QsRJ05MXLN5Khvdu_TAeoPa4UeyDfBJXl32VcWaQd9B_MFLXAPSNr0p6_pFGePbMg5BVLetHZqNzU1DtV9SqHd2n_77Dzon99TT1sTi4ZgUO19WglLwTkyY2HVWV8glxYtcEUA51PSwzuFF-DvUzYbqSjP9lL3UAyz0U47wMoyqiRNWFgNeu55m9Z4B5GVbzk9DfeoaWvmswutCl6DDCMAU-FB_0fBHNPPHmXO1rQXDNy69TDh5Ts4oVjiVOd1s8iaYLqVNKC-ULFBNoRRlSDGu1pSsgKwWxUprNZJB0gi20z0NtnrDsoZR3-B25h8Kg8pltwgSik4MkkAoyN7soGH9y_xG2vrRqtWCUd5MIoI2NSTel70wKTKb-R8tRxrkPEau9sMh4Dj6Tmz4Y-_Gw9pkvV-FIkDnNZ6KrkdYkP1RBeyQfAZ8wQqhnwKGixMqGsTgdh4uaz9GeYgQoagtJVBT2ILy7p9sGR4xPqP7GGde9QcHSOVk2T4776DF_Gyr7eYlGZpI2KgzqMc8BtEdAm61Q_3NyAnUmV1CSiDBgWbChX_iGnCPE78HdkZKotR8mrNk0r2Eso5cQsBhlJELk0gxk-g4esbE4CmTw1zmmYelmqovZWqui2rgqIOThkb3CjB2f5eEqtDPuXLNG9BYU-w67Xny03eP6vmTe1-eqbdptTubRIcYHkg2yRuWI4lWzcN5-qQhTTz3iFMhv733Oy97v1ImrA56RTGXfb5oHGWhJ8V_4d8EVr383DiiOgKE_scEhaEfPcB8ADYecapSjVSD-ATuczZ6d4l2FFOLhAqx_3VA8d1SQFcw6K6TzPA4JP8qnBHsalWrnUHZOdRdFI1SOPDTikMB-WB1k7o4j2DkEOHJvJUEgZeuBJGv1u5dYMmfNobAIxbSsXG-CwkFz1EZyk3aPKGl25W9xGnDA_Ju_j7k0HxH8sysRndHrA0J_tYY8DZUXv81etF2TPI0gsI6XwV4-MwCpKlLsgo4-nXzFOwmaG6p-C0zAPoltMzW-HpsFEy4cZumCZX20SqKpxSz34_6RZE0T3B6Df7GnV97BM-AYAdUJj9PuCLIJddf7W6pCkKvOU-wHGrUk3JbTCLCTiCjRrOknsG9vvpm3uFNVqDR_fUDB3lWBDOmLc_owjzxqde57xlaow1w5w7wm9LOW4bodUaxS5dXK-3npwad5k7SJQpqXzSXnwa0mJ3NRP__5sCcQkmxqviiWezPFzDDL32DXPsm6B-PlV2J2_ulGcUDhzCFu8n23SDO6FGpi-MWztKvEBSAmCCOHyYe7y38XX-XUWjaNO_nw1kZNia5ABfNQ_w6NvnsRADOhfoNykTBAqO-iR74o4ddG6eQGH2GJT0WCkhndzd57YkjGlfNmR080Qo9DY3GU-INViaYofLTTzfYrIVR7mTVfUK2Ix7YIg5_ELbX5ENfF4YaRSFZGCm7CpdtU2uNT-9kQNdRIPAvSfHDqRoC-Cm9TfUY1uQ25sfZHhRGMYJo8TZ_JvZEj5m68q1_mhUTfiwCo=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"How much is the late payment fee, and when is it charged?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much is the late payment fee, and when is it charged?'.\nThe last received response is: 'The late payment fee is ₹100. It is added to your next bill if a bill remains unpaid 15 days after its due date, and is charged once per unpaid bill.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1339,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017589,
+      "created_at" : 1796017588,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0c73a3c32c498628016b0d0db46d4c87d0b8852f63de23881d",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"The late payment fee is ₹100. It is added to your next bill if a bill remains unpaid 15 days after its due date, and is charged once per unpaid bill.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0c73a3c32c498628016b0d0db4f6ac87d0af48121d48261f91",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 683,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 55,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 0
+        },
+        "total_tokens" : 738
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

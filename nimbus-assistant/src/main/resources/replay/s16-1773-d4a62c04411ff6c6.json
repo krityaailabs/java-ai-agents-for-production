@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much tax is on my newest bill?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ2HQ-c6oQca9CazXP3CyV0S4sldHvS49GHm9q0tFNH2luMmFi4biLQx7W1QT8m3_VJf71LIUGIENMUj-ZthRIMCcb1gSdZUncMXShflPXPz7MvE1xDHAf70XNzn9U7JpGsC_Ekx2vGcHMriMKD2V5CNi8OOS8ogp8r5AO8dwnevHRuqPGfVcJk91nKnGODLRQPoUcQl6BUO24W-m7Nt4gD4tXoISe4IF8YnIgr4tUc3AvopmGEM1qOcnY4umo8q28gsgGI7c1AWrjtwch65F-HO91vrXiULak_U5LjOVxXY0-zEhZO6RSHr_-e-WmAMpDVctiU74DpL-a_sOfnWaOXmZByeGLnShPb3MSfK3xYmiDOtoI9NbKBlVrSgNC8zaznX_8vh2RbAzGO-aknxHE9JwB0IwKu3_MMCe26S51nKwQvLiL1-elgF4vawOgWkMoefn4g2KE4Eks_YOYeTD64pdlL5_V5vZ92pktqGD14qvI-5-87gmYmfarZAw1bk8RJrhPrvx3IzfjkUQEMttGC7YuK3Qp_pFReBjCta1TSfk2PPg0C6xGUeZdzYxUtfwABym8-LuGpRz4RWg9Nr4pvNGnSNSZYEOUznbW5NiE5x3GCJV5YhmlSwym3lFSP422jPDBpMNSUgaKnM0dj_nr4FdfykchpkiY_qYPuhhB8pTLKGmGHEZiFGaBT_XGuceRKojFrers1L4o6eyAn7k5TKmHtwIjzSV_DRCKr4B3ECNaREcAkNCg9n_cF4DZnuWAjvaGvEVBtu8mgsUyfb8JsD0PNmleoJ2QKNqKU6T5ot5i1UDG-24r1jZbPFk9PmvfmHKgb3M4vjV17QjijjSrPX-EMxk6BI5uv9ZhdgynbX-l9jYK8K9b4DEcOP7rureJRokF2FHc7ROEK4jiTElnS0eNOwuBDRgeldahJpRTXTmMdKporn_itt8g2Z3GxxmtSykybFs9-xrAEREIFbH5JiivzGgjYaeuOBbIpG3t4yP9dJa7OpQyFczQf4wu4o32Pbs79H0x-uis6QMmunHoVRwsMkfoVhinAwQskThTg5s47hTHXnnNeAAUx6y-gO8Bbxt68qAd4Ujdezm1_16_Lr9ZlcDnrR9GVnhe7V_Gk6KShbv_ZhiQzTlbfaKSU4oLZaXfSgtNXLEyCUdFPvDOUuCWd5ANOiqgs5K36-t_gh2wIYSoi0qjkNPiDtdge3tQAk33IdJ5xODyALOkwvV_MwpyLE5Beiq1EhQlZPvE3mJtyCCbm1NeTCuJIPMIEG_gbmr59ORIc4b_oS9by1rkIeNngSJ0qBiqHTgiZuWVt8owk2x9XH7_ojKmUdUdJf75kz-YmjFMoK2PwPoO5u73YOrMHzarqnNEeEQ8QKvUvPOO8WYwc_KB7M1bBrWPCrs9b5R0CdRLgJpksdmsHFu-wueCUiNnSQcpuyB-_yZZnnLQXqRR1OJfLIKPUhANoSNJ4OywMulhSGMj_htDvl_oAIuiNvn2GuzYTjgCM-oF0f4yMvoCppC5rcKEqexexeWWzsHTd6pDk6x4KAx26gNf_1nUx_aI53gkAzVa_XVkJt2L1tdA_9TqwxC9W0gRbi2-7_hLER6evbvjaOj2HTzLtPF28aWIpnMWVdVF839nlhJ-sA6DiQ9DDaKQGRCUi4X4_B9LXu4t_dDOzbiXFWwUEcMx0_hq7ccSWSf3xHtZDBPkgenrPVqk--dNWv4IMgs-5-GOy89Dgxt44LX5xVqXF2vp9RlDimEDxZYcPFohMMXCK7WpSt5VkLokMgxagkCf158bduNWlQhS-ct064W_tkgTVRYH_6EuKGdM_Oaee6VdIcxlOsxlqiz6eh5Frwvs1fXmvUkwZFWMclyQ8bWVwqz3QpcyxG5yTARMZ4Nv1Bk9b-s-MHjw7iWn84_i5yyTCaOP-kYFqTcfg_okAy49dLg17WU2-RGHTu6Hccxy1L9WloJpelwUBYCK1XYJwlYsB7bnaNQZJq9pWqSM4dmUiWdchL8VP2niWAyRV1gWP7dsNL_dShuQ3O71VsmSqyrEHaqIjH8RWsz_qDAaNDh0a8wLkKWsC8LJyYVYfeAB3LeVAKXqcSxZYE_A8j-FII8acF0bLICvURMix8A_IaIfqVOJF59B6QDdy0eL9aWNGLQRWnYOw0dDRnbh_ey-OZRYF8EGHANaPaqTd0DYYF-ZZPoDb6YLGpF7257ax33BBi17SWnn4_RpVIBSZfnlMFJbJzw05KQKka3-re39rNcU9TVYTNeCIb5hxBQ8rzf-b1Wf_FFNldfK6ehrdMFgJAwtVOY9xBNKZaEn4ajF518VSLSbcrGljPa9jXgvYxmA9R2rjaxUOdPOLpMmBhqEZYgkIZ7fMNVw3FqJvqXdRrA0Tjn4qH8ZrOqtCZ5JtGNU8mlc2x1Qi3cNw-MzxHNBZwC34dS6If6ucObNgvGs-sJO68svMtOb-8M41MF6K0_xdjERLcJbFso3nwBv10ldiM7J3yBjisoVWF_Y3Imx7MJ65tmFRjD34ZsQ9i8mhZwBLsEwxp75HbOTM3HxZsIpuIZzaprbElIh9yx38fOHrnQncRDMFVEZ452qjFJoA9zSEJBco=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"How much tax is on my newest bill?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much tax is on my newest bill?'.\nThe last received response is: 'The tax on your newest bill is ₹190.62.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1306,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017547,
+      "created_at" : 1796017546,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_07a21576338e53b6016b0d0d8a74a087d0a41320f069cc247a",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ2LwhxnlIXXi7kauUc8LtjakSbZOZPq8wL05QXLmFJF3AmDO8IFVMqtI2WcoQDV1HIqS3J0Kglkyp-Bdp9b6tJAuxgyjufYkv-m-lFbV8bvQ0jGidHQqP6nfXAh3CR0hYIPucHRJAoNi5POudEGUYzEzXErixJPVXlpKy7Uy37YaUtXW07N6kLUPObArk9kX1redcCw8myo5acKeujnnINvyLcVwjSV8EhD5cOcg29tqUcP9l0Me9sM-UjpA_xbM2VKZbI2nkMeIeCB-xxX2Iu3YckOmiSMtGLYz8nmZDZ-nWvtIbYZ1CAqnsR_BLrL6jfzrDiNocGpBlXSZ0pbH5gQafOBfIRRJV-Yxmj28yV4G-I5pNbHUwEV5lawEr97TuMEGeExa-od9SHbNJAlZzMSo2bajwTjWjIjh84V1zCvGGYD4-1HYaI8jZlPsbuc2nvfzm6k6b2VyG4spKNy4MACKzmvyaNpzf785g3B6V-C7q2peekh-h7GfnANuvYKdfz8oKm4TjwStaLcGAh5Is4iuKz_WR9GUkZPpvu8KV6lLR_WLps8Kx7BePWaALytzMa5A3TWxmpiMnPJ9Q5Sy46zLQF8ZoRCgdb2YEFAOtM-k9NxoULSxR7MMRgQ7sS7DmIgFMarJBrQvDRXNtntatwbkLf05pD6ZT3LFW-e1rNqmBXLAMNBicK1XZDC8zgans0Ur0tCUY9bJAgPfHffogfN4oW6FzpNd5BIv_RRl1CIRNO4-az5k_NindXfvntInooeFEMgcXiU8SDD7Cx5RvEgnxaIzs2ALJoFyR6kzRxiODlEdp8WIvNgZXGUOG6rmU7UiK4ZrmoD5HEvObTJJnoCCJ2CaYDpI7YUoVSfdI6q8Y3jjcx9aptduDSnqMKfbIqbaDS1gtPusxo2Mv5sqIM-BdHrmoNlTFHT6-iupelgBvxRbPlhYUu4qwetUC4n8olpTrh7xIvAyNGBIOETm0l7JrMAQWCQ8V7MxKnejCp3e-LJJWRdd7ZlzozDLQPfQqXV_GJ47fWGr-LCtP_zufQ4rgvGeedhqYMnV0oQBcbGMooiDbXDy1I1shK6Yq3To5Xrx2fo6-6gqM9LKArGXXFuvLJLflL-J3u0Dzi3lzFw8bUKWlx36CNO6WaegwcUxhIm4sV6b1w66KzDsm7ArXeYd1QTmbWjCuqR2fhCDeVt7kVWyUe01V6AD_2reXjd8n5jpJP9gdjaLM3E074EknhxD9_6yfnrE0_pSjUEz2goB7gA_DJ4hVQ2OwxkPlf98bWfGGEroT0OAZmb-m2j6dFa5VCH6lBxa2wXjnpq52GDLUuMtEdHpVD7xwr2cbBG8FKEUdCiPd7iMkj91mcUGNZr41AXQ8_U24x23DgpQ-A3QdAbhsUx-zJJMEoOlTYIzHIVTCnI9TXi1Ct2M6-WBnc38CIGflKYIhvk-8zmU3O1bm8FuuaPV6l-0zxDYYtcPse6yoKIeqHc-n7-omrG8s3-gVJ4Q94TACiKHFEwpNfao-VjVbc_KnftsBRz9N-LjlyVTgU2i9EEO6donqudPx2SMzcGroPHocU1MUlS_tjaGarCyd56KdhmThhZOr_sLDN0VhFKQMgSARsROw6ADW6_RZZY0vefn6guWJZb9ta1jBfE7UWmy5C0ybLqkMaT0RAxPdDq87XHoYe2_d7arJYiFbO2FG8w59dNfm3zg3AaXx2pSHN1XRmQ2R8l9cCjFz78L3ZjziNP7DUAsXY7BTCL2lHDyYIRu01ts9Gk1Ic68OmeOQFWrkJm9BS1PdWbpGc-0xPtE0mU1BZ3phEGLb6UoTna7UzHf4DnnlNOF4mMCzy1Rv9Dyld9yAIfUuqIaGKuGUHNy6oqnzEG9-07jKrWJ7gd43IdsFF2IX1AOTxgCV_kgp2XUkOdGl49Cx0SLX19BLiLv9G_2Jf6awzjTqImpLClPKys-lYCnkBdL3670CjzSQz4-0QMhdsF82FzjwsFxp91TlnCxbrl8LYoQPPnWcr9KzARmysv0LFqtnjKJsOjtCVqWd1cQM2-kURdd8k_YF6kK98m9Vcrpa0hSDa3hYnDEhDJqklFS0fI-liDieI2vMYMbHGFdoa8X0cYPiEgX5ovvbPwWiLASRZXzwUAfjde_TUVAVXzs4jGIpxPc7auIEJ0sRr26nKi-AeB3qI4LPAk9OCiiIqizutLmhYfjb8lcYpzKXZ-h9mxDT6Jl8Dy4MMZkMYxHpZBtIhHxslY7OVKrB3FSIpNfvbEVwdDQJk7WzJGeQCfvZ2xUfcDgbYc2P2BylVfIiDc1szro2ZvfNihwgJ7q1y5PWLC3EN4QDQp2H6yjca8NEuTRwaGgV4EofGsWwXJKTYo_zigvPm-B-L0YPbUzcg1ecHxmvf1HvmL7zjDls11DO1i14rWM5O14yf5dP-3X85MNURnuhKCxdmvth-89LXjIP5rpjMoydyoe1AMYlusizGPjYUr1ZrM51NnDU49ZqvhZhXnrJLosCXPFWJPE-t5CJ7AA4TC9aHmbTaUCCI0pyJ1J5f69QBRDEClb0PO5pYMvBQyl22dSSrBVdmxqd2F7THX1LB_U9gC5oYblloBcmCPgPDPsSkfsZ4mPnRLJOdmSDzk0s1EP_mbigi7j2-BBjmG7xbu9u8c6TGaACS1t34L1dLR-dyyYETW1nptTfMoJSrnWy62gWCunuu5GGC4quO1YHVOR1QdaldOOfAg6sThOseP9BtaHbNhcFSbVQCiEVYLa-2kMfquTthI4YGNeghLMykQKtaS2x46BD-iUtUTfTZFOjn2tL05zm6Aif-EOO0fU-k2ynLyUa044NC1QCMqnKHWXPGShWOlWVH4w2yljm9oMBEZVGNo6LQmtWKEEBSUzUu6mNdLS0hTSAcD9euGYA3sCQ==",
+        "id" : "rs_07a21576338e53b6016b0d0d8b02a887d095652a49ba920ceb",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"The tax on your newest bill is ₹190.62.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_07a21576338e53b6016b0d0d8b1aec87d0ab652435fd0675c1",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 644,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 49,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 16
+        },
+        "total_tokens" : 693
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

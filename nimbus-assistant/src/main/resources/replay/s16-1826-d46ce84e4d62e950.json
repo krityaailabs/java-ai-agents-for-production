@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Can I pay my bill in instalments?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ3UcMrjSBUmGRn78bXOipIkUQeoLGt3nJqEBGd61KAeTRUwkkev-DfCBQ2SdZaq4b3gMOCebAm8zP2ehhvopMEP-6DZtABIY2vVltaz_9tGebFk_VJs1EildQO76EK4yDbP8gOvhenNMasOXrkhhvHr7PZ8iY69qpqcC4KlTlsI459VtwuUVePNYajs9BEl_DBmjI5iOyM80F7qspzLootOc3yrdUgnqjaNkFuUAu8_QeppJZSxtW5qcbiDTLpq-OsxzaXZYeWmaEGQnW9h9V3UCNQLLdQM7r1YDPKjNGNgLIocBnYwhZisfB2cYxEZmNb0IdyD9CXtjYpsGqWsnsVV-sIBDVEiEi5ZrFvjbttsb0aX7_Gro-vpOOtrSnRDsxglXVo9_XMVo4a3vIdO16sJYdsMZiyJ0YDg90yP-hYxu74dMq1-YJT60juH2LhiCtJuwvkidPFLQVE4Ma6-0tElq9124VEEk2Ja0-89GX3OpEzCobmjBPqfcN_IaWutEdLDecET6o43O1EyMtlsiYIY9wXcYuAREdKKofPswZfq08GxYUnQl1XbxP6UDt9SBxxCaB-MBENhfRMFuYXQxro-sM7QIc5bDs8kMcSP-FFlXkbO3I46HSQp9_mPSvb6UMfmpdUW7xZ-DfsB8FFFjTMLYLIp37Xet6pCRDULXP9BFQDXQIOp8VPChJdHlpVNJGPWH__-6Dimu_NSPbNf_tE3WsRWFV-jLgjex4470_FhilvgcF8KzLSkUP2R6FdBBrIqN6dmqO5Dew186N18nCYpNjEbWheAcyWdubolouImIsRaKDIvggMACuTayrU8WHu0oDoRFIcssUBWFTaMHueSLFNhs_XuESDl6F39EriATpGsj9LehZ2mNbWbNEiEsvsDwrGuEWCCLX6OGBCySLBGIhfC3o3PbsjFTlWANmirWlmVz09ZRZmJJzCobsslai0QG1Fy1jLXSY62KP4ST-jRdbakJ2nfHMqfEPxKuKAqgtCbBiP633x6iVO25grtQQxQ9dgIpl20CUwkaGyYjDNRW0ahRShYwQ3DyYvN_R6V7mnYtdCfHmkS23Jlg6AGUWIfohJxOu_F-Z582Hr9GNEj7-0tDlxyJPm3IgPZqagZsUEnbGcaXQNMC2Aq73g7OhykX106gpOse4UW7a7DwZAizBjkVaZ95dhiZqWiY9JmjqrqiEnIOPfZQf_vQwlBGETiwIWJ9ZKd26KY5Z-xqGcljffUejp1nm7MfuVl7K4JhzcrfX4BIFb2XdVC_uBGpNLFSsE3zbVy3B3akhCqDZiQvuYc7ic0Hh84GXQhpsMEUomWeFnsE_v3-tcoewARwVul0U-uiKVWdTMtdC1k6t7PIUxrWZ9-rQYVqX0isVZbqpJuOhKvlHH80bV1dGklQLJi6GlFK3l8VSu1y0mKIOa_vewUcNO8FNx-NkzDVH5ECoJ4xiI4T4LNUARCml6Zjp7-2HoqzeULQzfj6wsV6BvUha8g2Aif9Kfsc8UFcQH5C_cpmIWMMzHRjtL4Qr-0ZVgyQDCrjTccyhpSgibccy1GIUz_Y0XMGj-0DLTMxK4efKQWa3BG2RPz5NVFWFEdD0Su_13RdyBncPwFkECZR7kWR2xSZ3e7Ne-NnipjvvdXHYF1ri1XvMspd-NXmPq_GVSDtveGirIBu5qYDfZ38ITSeEbqsLCkcSJfqQVYAeiA_p9UpN-GQgBsUjY0L7FiVkLcepFdNNLM375dv5zhZ9UmVKYac14YZzDOdCSVO-FlZ6KKoYPfJjAl_Y6bbUsKXBAYoegYhiuBjCsloxn0LiXjBBFftpPTm3diG8hC8nMlKLrirx0jXx1kSUTxtZCY14WblP6N6421azZy2D58l7fEWuvECSDldW4ncNcDIV3LU2x879mBdXh5FB571ELQngq0oEPo-hRo3og_mz4Su9smWDlcgQcgPYEVqORndJoK6gW2DqbFu_rjvM1H2y45KrqeHCT5Bh1dea0NHEq-6NCKHPqKJmag04VvvijvGW0xkoceLtO8wHwCyfOI6WfCNxM2b1bCEVM64ZXHs8LcQHcj3ufOhDLZ4PLofL6qQcP0t61Fp98IHxLqDXOQ1RkkfquKlG0ecmnUB-8bsmpWUnkuVZ1cLnCcpahZkQa3LwJyTZB-cuGP46ArtZfEzmZUeA0ZcdbXFMd7uTkrciGJ_3yeLBAcnQgsK1HS1ULK0eRu6HNNXHfn4t3nGl9rnoF2aFL24RS4-dBGGyIe2EC4Dt6-QwZ4rLdvqqL7HDzdt53pKxhMSU3e7mo_ySR6-WbHXu8f06jNkoTBUt-HLioZe0n5UNuCLUIIQU-AUe7G0t8sm8z_tCcxu2_k_R1VU4MYgxN1c2ISBEUcWC7hi5olFzMcPD3KBiYMJNz_RkOr67jUQCGGJpz9QK0VyF4IRo5e_iOiMpxAxE_5qUWSRWRxMoAPVlIqThZtKFddmlADFqu4SqZxsDcQAQh1RAucxazREJG-Ih_HjF7bBRD5ZDfrg-pJWLJKIKIjk84aJdtu0AwLa1yD1eGgTeEkHgt9BqwVMOahV6sdzJmEF11WQbHSf-lUS1I6R5cLnaU0bjVEwIqaU0M=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"Can I pay my bill in instalments?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Can I pay my bill in instalments?'.\nThe last received response is: 'If your bill is more than ₹2,000, you can ask to pay it in up to three monthly instalments. No late payment fee is charged while you keep to the payment plan.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1232,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017622,
+      "created_at" : 1796017622,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_04283655937f7ef5016b0d0dd5d8cc87d0877ce33add0a68fc",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ3WSLK0wPTooxQdNSzrtJensABmL9jrAwwwXgy7ytcVtyX2wFZFRZh3vwBqEXbD0yH-NE_PAOpWEbsFQ7bzUIJqJCd7873K594vvzesz0wl_F3GQFSn8IWb95dkVzpNrMlKaneKUOcXSG8E7h6xNEZnjIVFuJq4kH8c8xvEprmITw3Ms8wqZ2jvwe_DHmoolmlUI40Wlipw9FT_RMELU4urPduncyP5uLK2GRYYkhOgcRZG3jlly9oJzCDNcFHeoV8gfJPYXyOjDAbhC5nKb1-Z5SXVCrfygmRyGP_WNeLumeB8dWn0C3Xy3ARyaqtq0LuTd2K3pqWOk2bHct5Y2eJ9mrZiS5YoasYra1-XGlI2S130GkeyBpIvX5Duuu4cEA-z9VwGy54I5H_yR7HsnS28M0l08awXPbkzgkVBKrm9Q8FOjc1_yKvnIog37oZIWeAyXOteJM5hzrpRlU_VgD7YJDd-CMjjkIyof4PtJFVmCrN4cjwmHjQRydpi-jCA4dN4kUNieSbncgsM8x60WGeYBYAHLGdx7qCdRFAbrL4a0ZtxsmgAbF5IdgQdHn55UBRhRTjFrZrgDupDNj0476P-fZr0xwvnt7ewGn46rnTifZsM0MloUODi58AF2_I4a30V5ivrVgLLjDD_VGbzqK1v3Ic4VqFUA6LWaL8BsYz1nB3GNwXqDoSk0gtJgL6PD1wD_0DZbmjlAOsnl9ZlXe6MduBV7JJ4Wi4TP7yA7UQ318n7JpLGdb3XPOo8mdjb5VO9Ed-KSZDL6DlY6p7siXEb0Wedy4IUA_R-rJgkGyQHaFMUa9tLqmoDNEhqBPwzWv6KjbxVrtplUFECaoem5oj_E_24RrU9g188Jy-D0qAcSSX6UihPIymaoTJjhZ90kIsMRQ78tBnQdcLfeh3Qx_RJcYnThAiPOIIRXa36TA1Df2PglvfecStdc6hdEqaTo9Mot2AnN8ZJzmXj5eGz3sWF6qvzLOksaP5Gg4d3DxkGKEujJuAB4Iu3_vI4KETy0P-vw6-kiDNgpIjqmvrhbmUp3LjlXJIk7kXN0H3iA57z4DbAxBas7DRiiURgKQeq7LEAL4PUo7kyr15PuZN7nsx1ZnjElHFYWyHCrgnuRDVvs6V2GcUsMkgXYUR1aULkmQ6xWym01lP_6RDRbqHCp0xYC7CXTNoHcnJIOmPpGB7FcIjs_M4odrsFeJYKFafBy7yOvqTrxYyez5OgLJicZ2kKPSSPyds5SQ_04gBuN8FJXvPMQ2kF3gb7uF-02kLdximwf-OUXsbxu43mm3Z-1dQOs4vTX2VoWF-r18qU7SdW-7OTEgVF7U1uviYu1uw2wHOWvEU0LvRqV5yl1g8zV_JwuOpYVereSryiK8VzSm7SfanbBTSpl6Jj4Lsq34xdflNkV3tKkNMC6zINsLHF1o0CjFwWzdgR8yhlw7fD1c0PHEspwpMioCli9NH1EZY1XcUKeievjP6Ov3WY50y-sx9DIN9LxKHjzuvJjm3PyXNQcSa78Wgfxhd9sa8dezk9irW1Grahjg8amyNt8kMnqM_nL1lYRGlnWcGNYppuGxyf5-XbXHfHNiOfi5yA5Cipoy4j2IVsv4UrHYc719UknGPR-Xxbl5HMf2uRL6pIF7ZBDNV0XU1pzbEDn9o8uFAbMCj-gQKqxtOyF9CSknSDZ7tJN4qJYakrW7naaJ5jPwyUUnxTdlaYsL7o1M6ciF6NjWuHAKfij2mkmVAerpRmj8Pn5sVtK_RSgOSppASDPRq3EIMXrrS0IcMlFVhlpABQ1nLjMlaoK-YHQbVFgWh4W1TwA2WtPu9neG3lRirMdKs3Y7dnkZhwfBgzq-9bp8POSg7hBDu4RFNitShQerico8Drfxr73YrHqNCIedn-wkam4vymtveE6S5p4dc3-rE_EhBEKQmF6Rcl2XK4yD3goRSbFaSycs6vN4PizgJiCSB519Opb0g34WtsZI625gn4obBvZ0uIE1fXBvPGYeVA0ya2hLLpGjIljVV3w-A6azRLOmOYvkNhSWMloIiy9FgR_NwiNcVxECogTL228VmjC5We1aehKWXaCwDOyrlRIfIto90L0lmMIk8COzQrjsK8I7SeMdqIFO3tsvCDEWyFngY4MYpAksZkUP7xGLrQEMoGi8u09o-C8YMMcefb108RM5qRIML-MjaYaIl-kZldceqfbx0XfKjl22CV01VdUWfL4wLPTnJISy3CmliCCu2xDk548LIk9CCZufuP9fT4vl9aB46lEyCzy-Z4WGRqs_2T6iYlkcGQx2-ZVGZXxmYdix7RV49rINTZMtywBBp9jUGEOXHpJ5FcDHOfmx3IO01LYwYIJf89v3xgeL5UHB4hi0xrShtYWk7ClswyugiRcuqoIFLz9wcuKT7fBqy8JxvPPjU6p77ClFOrGo4LPXtlw-kDw47BCsNmW4aNTyD7fLY4ZDXDd2QXl0DCw2H17xN5Q4xD4tEm9iTIyODCzcP421ALvdWp3XbY38w0vuJx8m3VbIfyPxB8U0xolhfO8Gt145HV6qcEzxGaW6g6zf2bNwZsEeJwwrc5yAmdzO5si30T890ji86vIYocu8fdjAXU0HBJ2Rkb8scEH6qHPVLCDSPy9jWb-OULj_c0syuqKAH4CIEgT9Q8ugQE5n385-tGlYSRijp9e2C6re81Ubt7H9WEsufMQvNA8xlFUHEAIU9SmAC0MFhdyG2M1PcZMj2W2DBN5La_mlMfPoWc-bz5tvkw-LGkTugBFNoSDTCMlQPbQBftUu_OmIndnf8hJ5o8hDUUtfGnO7azVw_a4XRpMPaUqqWogfttM8FGZnCBieWd4UEXF1nVHkmJRhWeb0zinqMl2eLK9mPXEflPNJRU-Z4K-L79F3fDk1iEFVDMS6b1RXvnrSxGmCyJXKrMJYyxa44=",
+        "id" : "rs_04283655937f7ef5016b0d0dd6743087d0a23fb96a3c28a122",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"If your bill is more than ₹2,000, you can ask to pay it in up to three monthly instalments. No late payment fee is charged while you keep to the payment plan.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_04283655937f7ef5016b0d0dd681b087d08de3ec14b40f6847",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 671,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 77,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 17
+        },
+        "total_tokens" : 748
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

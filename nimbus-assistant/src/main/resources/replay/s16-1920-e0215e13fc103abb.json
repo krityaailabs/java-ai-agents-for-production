@@ -1,0 +1,210 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'What do I owe right now, and can I pay it in instalments?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ5PLSLea5cMwogTE6uacWAMdudSQrnC3kbbThYJNZQQu7E1WsJk6SfV7hc60g-3h0_MrXOmn8BigF8XRuwzugReTh82Re0Ke1-RWxnMrxQSr5QVBzoZFuhE6wQYIxHdpG58S3iMNU7l3PhSxvJe4GNzHVqq9ls4TmBtfU_ShMRktXF2dp_zZvTpBdRtmjNHuoB-_VaE5NnFu84izIKyYR8lHua91oErxoyQnJ6tuZT6pDS6qk2tfZmn7gwOxtyvuD5X041oGa2XHqAX7lcdsA2cGJwgMwJrFoQYAzuOaYhJbOkYdymaH6VWqAglrX7HMWxVyUuNzq-3VN4xn7ACgIT1l_KdGXnAC7bIYZe00q7HUVM7zwR4O5vvZjxU4uwrGnEkK4TaIfC8jLoRHCX6NjJxC_9lsgCcRD53oha5KDz9GjsnzKdoc-jeeDLGyi5Q5f90K_wHh8n_IfbriarMvTxq9tCJ7cd0wGoF_kxJVX49zwvSu5L2ESflpjnymeVFCqTUp-mSXF-rW1FCjtIJLwOvj5ELbh19EGEiM2CxXqWlrnAvEYTdhAeu54mRkMV4cz7qStcvy04ifveVFHNUgOXIPuhP-Rhe9-fHzJIPyIC_XKVt9Yrw4GED0kdyi5a6qIfrNC0KDR5qZ5-jzmPILfJWFYq5rBTQqacFyjoL0txfNV9uLYFqAKTI0jLBfBkoMUBlOkzlcyCCEJUBf8rlAFgt3TqxBVKaExzYHAgH5LevK9Dr9-XMiyZK7tA0K9mW8a_CUsbaibOY-KuBeD4FZ0BT0tiPVg6MnRT4rjQ-bkY4cXInO58hYJPCNKQOxDB00rc_rdBKv-lepG9RqmCrVTFJ2Jr7rYk43NG6I6HC-QBsKcfhe-XtXu40Nd4-AIhtuIuMEEZ2njP7HE4VeUjzQGSF3HqFAx8CILkbZn25zJ0zQOQUGYC8IoG-qY8QXY_GSr4dQayuj8e6x_PO4XHxyp3L_mIw_6t40j7ZgOjhwXI7fx6A34sjlNrm0P0HaCrazAST1KGJWxaC7BKnB2NGq5hf6B63k95bIbmtgXWcxrSp0VvHLuR0yKeuohQQCqqaCLJMi4gvYl1T10yhXRZtjoxQWXTsIufDDdNtM_kuHbbL7kfIQvUpIoqDVOKnaxyOn8rCLP0xa6KfEn0owfvO7vSmk19KfIXJVh_6vx9lGhqhzgfGMwry84Xp1dJsOimytrrTh0arNhoIXZb6nPSG31rnQd3nQSAtQfkkllcp_BR8V21uwFsLH4FIKVrH0zpsK_JcnZZ36NkUlD6H79jeVrQtZdFdkFMxxzCmQ3oAn5fLgP3HsfiUtcy6uQkwdv0EiuPW2ez2jCkpOFXU2ykveC5jHVTUMCmwKTJem6ZIUd_P5FoWqsxeB7CeZmz6VAnUyYphsUmTQW1FGTRGiqRL1BqT1xqDaFfoX9HL64O1StImA3JF3a0tK6Yjhm8jO7jVvf3yyC5VgEOgEmhVM5pIwQGp80uKe2RQ6v4XwD0Dg7sCnPd12pzP-c_rSAEZtaCLIo2gog1L3UDclvyflRexAUzwR-jnxWpSEn1zR7-5kpG2bmhDh_-tTUJcjJgxD0C-BI4Ak_osqa8bczv24GCKo-f9CZhVq_MEYiqA3X12SwgbDlHWk_d8d51SJD9b9jb8l2TDG-i4GoBcx7nUyCyO9xQt9GhTowQkssyAN08W5RCIoyh1R4Rci1S2Au4hENXfw6cnBFeH4zOYeUq-IeVEuaQhs_v-osB4AetuzIdSTKxES6EyZI4Aj_GlbpjuzDVhGZQFcSBuqAmPpiIS98znHT_zApxRrQwAbdcq2vxU7rvrWkEy8H_P_kw5IJeocr6YTJw7kf_BpSKChNf-kMqUNdYvuzJnL0kEGD9wId7mvAodOzkG3SalhE7HUV4_KSHoouVj83An9vavbhYjm9dOSY1sN9yPnIgy0mqP8Jfww9kagEX1EFR_N9ef0DT0vTmigiaxJS5tBZg6Eo__T7Gc7TGzXfwuyQAj9aq6iqoncf59x5Akkf7904J00PRaRdzYF8iSPIwUMSGNuedaZYy_SPCSahw4KsOi-jCwSNxkzTnJiHiKPQueu7D3CtVfH8s29gs8hR9yGdIL3yOXERC65p-VI8n96t-helscqy0tbD3LBbvtmupUw8E0zOSz0HUOIBMzPiCQNuBH29MxyDpjIjeKoU85H_vxQeqXVQsfGf6XpZoTVOyjUWBwQ__XJKdGIbFN4TMmS5a4kwHYMHTX32_PHlQ3h-JykoAzRdHYN-HZ5eOt5UzA_gmTcpuZ1Bazmobkhf8zQnO0HRYwK9n2lAq9nbmW1ncJfV57OImi9e6HPeLh1aN2wQ2wraRIgP00M3HF8SdN8wynvYS-xg_0FQ9D-QVR73Q07QJRuZFIquKNjcAF0SKnb0vSjfr7KAYiVpKeOliKFAJQrKWsBnLITw-lEYzrkNQoEtkjDHcJ9018V7h-P8ILbui8d8Cqg-OHpHyuO2x1croC34nClQi5sWiYKAeT3v_yvRPmdSACCj5luADiqvwg02rMEo6NaEjmwRI3X9LMr0kgvKW4voSGMG45Iijw9Mm58L2XKWQFZN-V35ctGLZn0ie1lVLKv2K_y-rgFLjCFsd0OJlPg-8FJAac1D1vmYLw2t58xOO_CQriC4ovchkUGECTTGy2voyz_-ys3MSlqxCzRyT7NsbTtGn84-m4p2yv_BfwzyTxijH86CMrtTcnTBJbs9BW5qX43Otac4IxPercGsAcvImTmv7iksQUgAySU8AzYm3S6tlZaSg=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"What does the customer owe right now?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'What do I owe right now, and can I pay it in instalments?'.\nThe last received response is: 'You owe ₹1,249.62, due by 5 November 2026. The bill is unpaid.'.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ5TvKVRkr_K4MdkytKi7INAUXA68myVhDllswdPzazhuspAhwQpnrWA_XGctgqA7QUI6FfJbNY4ra7LI64qRbX1mm82i3txRSJc_Zs3FgbVnXS0SpJSJYfIjZ2kWWA92IXUBxoQzn6Db4OPUvBrW9S9Ut09uIgEjhp6dD3njbkta1VWLvLt7aN1hZLD4f4uGfwiJKXHvGvQP7ChiDcqvGMNp5KdBsrkAZBko-lNzbCkQXw5SuJuYBEhJyi7g42sZY2yEs1tU-MaCoWkFsiPqlycdtROl14wlVmusEHIUN8B-10xi_2p1CQ3r15T60nk-qYlETBdE65aaSYc0KyiHGNyRGoRcl_awkvwCWXsfaiVjO6eaLDZ-iCZRrZsUXzxoqrDKI4nJqXizD41svgrEs8EEJacBHjJK_5JkQ0MnxAxFPucIAGYsjEeQYh2MdXpEfJ7jeEHos815KY-DfcbYAZEnBMQprfhfofi1pZh4aEuI-5sZKzFhZ7WiJFsBv-Siss0LhYWT9VxlNkZQNDDPEThTsU4SACbo5egexhU4syHknC7zp04vLMQqXl8RkxCzAlq4k_FOm-K14ZQ3wV0JCt-039sfSPEy5_isqnyW4yL3I5wakxH0GFko6RzOAIAXmX4jAVjUHAq5lZyL8KaHquhSftBWS2GTSJISH2WdZiXN-cJRO6SW8Fh234rjLktoaoBctFgnf2kRGBADrSNkiHaGFMrY4sC1d0JTFBzB3XAOoB84IPI8UeVn0ow_C1wVsvIE9a_mQ7wzIeVXUPs3HFiQJt77bV5KY0IaIX0ZG-itC5-bm1KLGR5EXu-aS_6AKeSjFaCaDKTPy0HruZnb7XjwWx5DaJePt1zwxAljN8BDWoQNWlkKRtueBiw1yLhrmA5F8S4a-E55qmxU1xz6tbdjll5MEZKctGE5NXXQ62aYtEgMHKvAOnQVccp0wKgKHelYiqI-GaTtipxRQNAuEhmwNAlSdrDBF54s2HQIdqs3fxIwUCb9nSOQzqVuNgNnfszfrb_1mPqtj6zbEx48ofFjoMXk0rLXGU7Cnq1Gn8hhhzY7rnbLb-9yiKur7PwcZUUFEzZEoaUyxMvXtQ_bsjWXwcMxZraLNcYTksn_vxhzDELcxN9P0rP9Va_f8Cn2ihIiwDJyM5nB7LwI5r_Tf-L86rPnW33VEsgQJtpTA8BZeAOSbj-vgMIoDt4yVZjwLaNEDfl-Bzum4uYEjU3BuKcSXbhjKK3Srx-AS6BOfeF3ywMJxsxDWaOSp17SPXDJxPu9QhtHhD5IonzBzFnt9DCcNa8p53AknxhTY2JyFeoVqF_COFca2GBk5ddsF0pcrx5mRW66HuZ12BSiUiBlOF3y5Llx2hvdvJwWIkZi0M3ikMXVnFlNGzIJ_qNxWqXvyaLBzImC4sRIkDj-q4ncgn4vAkRLholdauSQ0XOPx6Xsx-5JEuS85TwLMR7m_rsu2W5R-eXIsqctCkYJkwcCLBfaa1t4A0OupSxS0LO26vwz4UJ6UZQ0sJEpXeVNS8hGQWe0wU_4YWuZq4RoDLCNYBJK10YDK5-TVcSYRVqogKp4AjvJ3v_d8S1T0c3J1OlZjaKnyK1JRhcsPmh18iDG3AO-0XaQUN6r-9xmyu2Z4NYAenxt2fBtAPRHvppSoz0E6QZBQ8zn8gOMMNjor0QeJCh1ke5lsZ4FC79G1rTWacHg5rAYIrUInW9Bi2fiV33HVGpxDx1yukvlSsDDebt1JFdceFOKpCX6f-C-mgUU-cwLlb3a9Nfed1e6ZxefxYBNZVE_6vMVTMCWkHTsP_gd5lewgVWOrxBIbTy8hBOkCR8ThMvMRB27xtmYFfyhQjBh8njD44CwdmfgMocB5kerb3XbD3y86sr6dUbAS9p6adsj4fV4ihQy-LZvru4crfb_3JVvE-rb8y3PBKaEpx86mqPEjRPBu3OQW_kkrrmWUj6MkKHcqP3vTM1tbHXn2uEjhl5nM9-Ok9910r3xu-YMcXX30HZXuO3ah6XlVqTBLhaHUpZWTgXxOcI9UNu0PimPfIxRgOkq2rjcJy9g1AKiiYZqhqXBXHRNiyRUJkT6QgvjcWwj9ZYV_RXZrlY0Y7sVMqxMMbn07bmaMyK7R0dN2OzqANbxYZbI6xpsTXwgu51zg12Kn-NMgIH8bqqJlfzrGbaP2VVus_zc6UvSl4T87fzY6yxVF4pybmpN5VdaBqJnp3JFWGiYhNSxcslc70E3A58TA-pAbegxdix1k8J8YIKnQ_ykw4iMSPUZdudUs1KgpnMPAo77x0832c_oV0VE2KxuNYAXyAJQ7p6HW7CKqxm702n9AY5SiuPCIkS19hWmLWoOuSSjV6wBB7hlZiL5EqBtIpHXbLCw-wWLl2JX3PE-AawAXOc5DdEcxJo37Cxvc164Tpp6aPDBzFtarIdWLhu8pIMk41R5yM3gdTNEdwT8ULBxTc_QYBbdBSGLl6tUh4s3GEKWuQO1invm4b6ehNLtfLoF6_Fm34Ln3lTWkF4hQCHCvRpeYv3UjqbI814V7fad9AW5c7mxV7a11PeuUSFA15BIKzAFTI1q-24Z5iDk8kyZyOnCO5psdB_pascdx2X3w0aCzPvV7TTIAF2RgYmU0VNJxiDckNDHESqDS_qLLlTKft-PaEb7f44HWcue4LwPChEfoXdhYSL_7CY5k_IKNXvqJR5Y29wqSity1-Dqe4iwe66_e2Bu_TZOhl_AFX4_S9-hr7Mk5kB3ALX0pa8I7VK-cpxKYgC7E52iMSdl-A1BfKymp7WzPKwZBJbH7m75xVWA-NUQ1_VRoSnhj-u",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"Can a Nimbus Mobile customer pay an unpaid bill in instalments?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'What do I owe right now, and can I pay it in instalments?'.\nThe last received response is: 'Yes. For a bill over ₹2,000, you can ask to pay in up to three monthly instalments; no late payment fee is charged while you keep to the payment plan.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1759,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017751,
+      "created_at" : 1796017750,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0f17b396fcc3d6e3016b0d0e56142487d09e6424cd4f753508",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ5W3hhaaFEXy38TBay_oVmK6Nhw7SYs4yF2ZSVTyKerBLbjeby_LQzllrwp0JTgT1MEJID0jzTqu16DU3be4LZnhV-OaVopQ1VeilBCUSQJuIZ8f37jl7hGn1G24XNopCdJ5AZARZ0uSnKiqyPCBXcPSXOXgkphqnZEAKjglA4ab0T8AEDv_NRjW9eXSTP0azbyyJqxASCG1GWM2jzY4u3efTfetq-BhI9nNzfyLXoPrcPpXVTZIshgMSqUwNyPlbOJqQJbof4IBEXo0vnjH0FLGNs_Qr6HKlCvMMCBz3wN8bm8ANIBdf_Rw-ozeRu9_bx7WPKtlIEdKUzhxctuzwCx6EAIDY-mxJS31Q9i0TsgYUiF2eYR8xjuVjm2qB8QfMVqrw58GXfRKYQr5SAO5bsf2DJEykw7I8UC99hAfJK2XjuTbrextL5PDD-Yu9xw0fejp56Owj2oI2sCqs9ZOsx2bv1f2tXmcugnH5Qz0Z2B0qNrKlPW3tTrQgp2cjqFyACNWstlRqj2liiSdKYSMNykZI_7OciDpzbugUkOxzfH_K8XC9e8sfN7L-bIlty6SXmw-K9gpqaGe0BcD0XHmnnh34qHhPIItmQ4Y_s_mC_ksWdFL9DWC93nc66WqMlKtibAi37sCuZIiCdgTxUjP7yGH07shTrO0UhXXVnOTvzkfoWHvJEay8X5dk9uCfB6QVKxeqFYjrcmi2uU_jEAQP_wZsy7jWppfw_naPt20qxwHSQGoettUR4Pxv_SC3SIyXLyztg2L_mgsGDKX-njYMXCWMJj1Qe47ZeROUjjs_S4mD-AozSOZYNlE3XBc4lEpoNxh2F8A1XBNDypwdsOLCQPrnxIGZghannJNiVZ47CfWDS_eQGUzGL9w7IKO3Oe7GXO9XIc3IdA5hsYNvn6E18yvfG6Tv5VWF9FWsaosoqoYzcGocO8IxGyHuUd8wY5lLhGkWmy-x2j9MYjo5BhbIt0hQMQt3hjA8fnTyCvZEaOFhgJhoX0aAYI2ECza1hf8L_aqYTfpJYoHpFg5ydm5l1wK18mtMuHcpOYDkwXMfXPS14xL_GL-pGOSf8dPjH3UH6Z9cfBLOdEPxsS6k8zhc2ZbN1M3hd6gxsAxASTntRvxcMNkMBbpA1JIb1G1CsETSo4dWH5GDqyQ2MkWd7yjWopG4_QtWJ7gCqV3BhbOmLuV7Hm5G0TEThqRx-cfhCCAIo53VY5F8m9IhXPKwb5oa-UOCXqsyxQXTEnl0EVj5SSLINc_gFecJrRf4gqxR35xW4NUyQLO-PqsVCz9m_YH5859Ef99CvD1yeHQu-U_YhaCjq_jXRVo8nhoU7TlgzseewZ721UxOQKQqp0GItYi0N1MIRSIIUh5DB10nEAHXgmbFvLAjWxdI0DSsIQY62LEt3ynKCi_gI_hiCyy6oA7w85LLh9O1HJDpHT5Zkd2LNYw4CNeKoAHK7YO9CHSubmbWoXZ0gj2ZkuNd6Dxe0F6OGnNOPedF3buAgrxptaQ2LRVbJJmYPEvBuR3FIiWIw2pt6hXGicRS2nM6aUP36mH_ckP8jNwL7gye1kbdu0mKH0pqIRHdMsOcrZbb8xFzmIvY4DZjG688vchWjxRTMvkzt87Fl9KamUSDw3nkwTTw-FXKWkYeeGGbPn1nEF1iQLixgE3dM3aqPICkKzu4e7ftKEMNBpnEf6Ve-tXoqbBplOGlqr5bq9OdGys_NwUXDHvpSF7BdbXiwDFTEwm4CzQgGOxqFpX21usrhZLC4E9-CMsdmPllX0uzVaLgfu3sFUOs41OapfZJjirqPquO1mpk0TLHvvF_nlHogwHs748x2H82zUOxycyVG2vSonZNy-PTMxozhq6mvp9U_MrX6nb1t52OcLOFI7pa-kxQfeCecmZUe4qOMrUYLajz8rpLmLHp2lN3lCyYTlm9yzqI7LFzxQMCWBzM6bORRss2Y8KOU81j5uvhEFRg7Ayi8pIkk59vmwm3qD4_bhVSOaJhCdcsqF_CJa86FdJeuNdRWd1R2-JsJJ8l_1RLJJyM-L69x48srsGkbXGTrQXBA30LUgVt6UDotFxwFNIWhNz1yueDrGqLonZrMN-2w506luFA25mkzuuJ6EWJcgn5Q_rWnsLvKnTSDhADqYlytIeDiA1RmCRyFlwhkeld6JLAOVid8Vm-LI2_OHslyBkHpKCV6Fuq9Cpbpbpd9DRha6B-tiy7de_Jy2ZH9vVrUOJCfPSEnTEndmIQnsjpZgxrY3XN4I2M-xm-Cu6-ccsgC0CDOQl_uHAPReWUDY-bcj2MQqWVvsf3lHY95Ie-2Qe2Xrx5vyk0ZLefszFLZjEhJFEGAuDV-ohNvaPbOpMnlfb93c9gkkfHuWr50sL8NIWgE6GLgVJlMcn2NFxVj0sZ_qk_tR4I6E-6nvaIktZtl8n-8CHYRsGsT9qgTYIdCiOEWKHZgiY0eaUt7_gWsWcLOrqcRmJ1kJR-nTaUURsbeB6-R8JbSnkrVAgzJmN-7XS5Hqmf1MjMXfdEiLSyPiWimnjiVMpvuyjskwemXoqP73er3Omlyt2CUxKdBewQGbWjhOjXEDU_aT3M5wRiRUWOKivTDCjNrf-JmTZlV5yh_U3G6r4y7X9bUM209m-j2e1dhAr8yT2Fmhb4vUrnVGw6Wz6r43mcLFLk8n_Itzt3ujLjCkwP07v3FvGf5iVleT5qRQCgT-CLLxHxtboH63ICklSHzAcodXmTAvq_Hpcz_cnGKRUg5PtgNaREifOmGl3gzRzrq4pjF2dM0KTkJvkcz3ompeBElqat2QdOGX704Cmn3UsidwWil-LqajGRIJ39VCT1kdopK5tz8iFarXvyZ2k1gRwQJTrKmDob9LvqjqV0_Ytj4cJTSou0thW5wlHX05kkFgF6INRorEsw-unV_shXHADI3KldgSvvXmBfLe2aj89AB8V22RGbfHSvltjB3dj9YNiGIUcZNVeSr4M6QaUbn6WxVll-8sNADGFKHXiTLKlZit7BfGujDV9orAgeUR5-mmWDOvZ05a1s9PMuJ61tLf7b9o-8qjuA5flCZwyox0ahSff1JuOxA4CJXdpmdfXrjf-rOyJxaSSco4zW8J2bT6d-KslZKWrh4Ujvv2eQUYV6VaH9RckzAE3pd9T2X8RCUAq44bsV1qCs6WgYeG-vavHTdD7x93TGFmRK_6l_2HMmNUFyJsjuMDFiX5AzuWcgjrg8o4wHvdYWnipJbAqEoPQoYchQZdztiNFGQyxp0bKEcsTswa4d-tGdbWpRoDTn_ucj6vXLlx7cYa9AyYl3VBe8Twt2w=",
+        "id" : "rs_0f17b396fcc3d6e3016b0d0e56dbc087d0967c77edaa32e106",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"You owe ₹1,249.62, due by 5 November 2026, and the bill is unpaid. Instalments are available for bills over ₹2,000, so this bill doesn’t qualify.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0f17b396fcc3d6e3016b0d0e56fe4087d08d497bf70c031874",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 799,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 93,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 29
+        },
+        "total_tokens" : 892
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

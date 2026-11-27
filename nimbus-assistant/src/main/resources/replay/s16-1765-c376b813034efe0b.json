@@ -1,0 +1,192 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much was my September bill?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ19YblNnz2zkQ29UI2NoW4HBqhK4zO7OqjCoSwxhb_Lf-eOWxarAYrvZ_cEn9aNg_wIn_PhghwIXsRGslGcj4CKf7riVNAP-W0FitZOINFI_KNWrcJCa19dVK8g7es94VoCaanJS5-ku6uO37OybShLZy3MsE1PptPSBpqP-0xae_YlkkOJPpkCn6cqt-NZ7_84l5aK8jQ3Me9oQdALF-iJH1hC-ntMeWiukfuFOm9lqPFeC_KxzGIW__1cNwXv05pFdGz9fjkwlcLr8o1RKw3KvyIKRDgLw8KY76qqF1wJagOyjJy53NTn-37WQgluY7cT-qvhXNtujSMAV6LC3Eg4SxOAydbccpw33qRtbOsCYLoqelQU_2mJRlpM2a2Ul5G3nSToVSA6dHyZa-IFlHveSZd28gEMNGgSNZ5F3aPPPT7OoKN_IYcgtWj21XVSFvC5nlNcuS5ty8B2WHKshF0gfDP5fnlr3dNfhF9lA-5P68cXMimolXt2Tlh6q4CAA4ehQTpgn1tKfGdJEmET5MNWg3zM55vcvGO1eyB1GQeE85mz84Oocd2IuL4-KKytWOm7ufgBbwTwxApAKzJLjFKr97b_jUfgtBQCDtjp5xtA8Eru4mcnc2lx5cC16DQ98rppUmZbPssesdWsTd-wQnr6Wvd-C0jwxqnliUCFHv7XXckScrMFVleH5G8s6YIxeNpGKJkRgE4zt3oOw47MpKT84y8TiKTqrPEE7Hdb7ZGW39JyQ5jqq1-RbpRkr5ocGgUycxmrnijXL1YtB6-wahbYIc5xILmDRybE8PmBrmAKzqvnMZ6hwxvBXb4qwpjl69hEIrC6Ek8WUpfziAPMFs7Egvfs4B3DBAverhf8WM0dH22C1FWdEOYyKdyioDqchNmmRdwiwwzAsYL62mAd2E7-jUH4dsyQATR25Vttcovf7jYjxJS98DmWnjaopadXmOHBZ0_ZAKMdDeavbH6JavJRc968HvIEuf10T4UpGzSfk-MQ6MQwzPY9IyUTNQlA6kzVBrIfjDUwyaXQ7cv8PzFbVebOzsPzli1oiIBMndasrZMgeyXcU43DXVdyuN_vf8EjFlB0xxLd4-zAxXAKf8RZK1E0ub0YyJl-rq1naVeOSkCpRFjYChMfjPogilfGklTBYLGxRmoLECrW_cqowTuc5hXzsuHombLHVGWpcs_R7enB2KmHK_aJI7GInD3nLyFxkbvZVjJvCEh_CvDKfEnTtjCW8cSrRNNGDapin04cw4gPvgdIdrRiWyRJ8MjsnLCKxEdWWZqbhp0q4XkVUjiaehsFHthXVQQcAuMyC47yZ3jeD3mmMCzuvaKtm3M8cV_xB8UCzvr42zbHTeB9kLmi5bbhCUh2hmXHPpq3UAx9wohfrDqtKF-36MF35d0GEWZFvAaF8bGnp2FExTuM9Lj3lIhjupmscrIq2ECNGW---hsMXml6genbEVVZl-Wj21nM9wwyjTmPfHh5r8TlX3XXKsKbEDXO6SkiZs8k4miOXw1kwp_N6vU3KD_mY9bnlMPsX81J3Mfk_ss-0RzsanmYmqiyF5yfVQhTuC5fx7Hxwarkg-jbebBnEwh5JLY7xYSsd5vHZZoYtIfGUQ7qQKtkU8eXXRQrH9q57GvRet_fs6qWxhtWaxNZ_nUZ1MoXj3FXVi1ttkWuzUzzJ83W4UpvjeRJLipa7LS2zkyk1OlTooBGnmFdzaPmo03G3QNEDRLC2OTwZ6yYBdi771e2lJYvwqIKWj84V7ub2F2oJqdIWIqsf-ausuzgMHzupvps_dqfMzAljAaj6b1d0n03SGFh6mNd697rfjNhDvV297fmCJ2ZYRo0YjRieSzfqEZOdQfE3r6aLLM7VR7AkvFD8KtTA1RixArh4Fidht1ixYASQ1MZ_pg2hC5ANsGWHuxyWoZgG_yn0TdW7rCdqJMNCmobMO3OOzGlRQMlfe6ZEoc3nUDQu96phYz0QruPvMI85rgrgVa563PREJhe3cqUzAmBfPJpkYu6X5q0vErbXgDEJm9ocx31dtAHEYABIxUlQQLkrlmSgqPkrcVH4o3CFF-4jowiEGQeovg3PCtq_MEyaD0GQa4YNCW8LFLMdEfqIOr8V8pWycCT044tQB0UMChynBkWJil-wKQXLbp_vrquzp_c9jDkGyVH0w1XG3kQnnLT76e5xOAgCV1IGYh1QHqpUmJk8FuK-x9J0E7xyooRzOQVkQU0TO9WaouvrBHZsP5UOizQKIYgNR1fFqSS1ClCQtIgI5JKHHQSXID0dJJNLFKrEcV-393T9SkLdFGTC3kA61PGIddN5eMivwD3b4Zo6RcytofVftxqSGZEHyF-tiQiVKRXmMo2x5iEd2h6SWnNtwdRR-yCL1TDkWK-Y7dSFUUvO01F5lprYBO31r6KQVPCT5SDIz_TeXARThZmUiuFtSP8HQ3nHJKq4zvFDjighaG8W_yyBrvpKNMKLK350LeOn93e7HyctnRe1Ei4kFIcsuPGdu_BOySq0h9fvoDQnlrJAaYdRziSZstpht334qu69TbdkF9jD7lyxqxYhegm9Yyjwl5UmqI2Qg3NKXdYwkvB66G-yvI9H8cD7HOAjC4=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"How much was my September bill?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'How much was my September bill?'.\nThe last received response is: 'Your September bill was ₹588.82.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1117,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017537,
+      "created_at" : 1796017536,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_071b2c6a697dd9fc016b0d0d80b1f087d0979c47bb55af7703",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ2Bny61V6nonsiUrMWAMJuAU6slA2BZ15nCFNZCVseTdGsBwT-JV2K-cpLbJLnQP4SoDZBB2sPcndz84WevafZlIE5TwUAplNaKWzVF-sca7h9gdlNsDnjGZyd_wcuwy8gYAlcv5ne6Ks9ThvVtjiL1cALdJ1HxQ8FVWy_NxstN79jTu0w-gFKhq2ImesTGj54Ss4Ef_X4I07YFvCW5XAvUBwZh6FmBHYeXLrHXxT8e7lIqEyq3yVw-ytd38l-iUaQxfRrSRqt2FrWyQVOlJ3N-0v1ZYgRe4t8qMA93_ZNEZBikQv5V8H7TfsGi7GDooj5clwUZuvfgPVOLRREl3Rssot4JMFaMCgXTdlxvEQnVs4pxheqLQezAKMA9bxOnt5ovsqFGgJkWLicZwEccOi_7QYG_I-jy5EFlFxLwT5qKiM2GG-MBRiSTM6gW8UYTpuphZSKwWGkm_SAFGCvHZKaySB4_2GGt8X7N_Fp06sbqct_YC5VFOZuLn863_1Zu8MgOWhWlKqmn028lTJN5sTqJKRrz7rqTcl11W5CR3ONXQANKH1MnCJvTTScBthVr-942CQrch-tScBLSdu3jnjMxO0fK6wcQ6qoI9eAvOtFKFQ68mvnWrTF5FLon_QVBaG4nkTo_0IGQ8-7H7kYg3ckkHgg6nANXg-o08aJ4xOCsgk5s8wFhg5Oonpo8FjLq9yVjA-qrgyOdHaTQNg4s5j1DcfRoLA_Igw0KBcmQeu3sUVR6vsH8Q_LhqjkUM042Hx23Ko0dA7Mdl-on42_ElVbkup2WyCzAqBaXh_c1bNWXv1_CsReJQ2YSepq8KkrU52jiiZSDL47BuU0rXMDRCfR165XKzb2T30cw09ZvzmwCOUSce9m-Et5mLMq7ojeifmFC6f1Q8knq1Wj8nHVbu4_1IDvZw9tv5DOaokmUvKfv2MXSF-QAmJYWq5PQFwjh6ejRUcCwP2Tk5WoptGY-7Itaur8uGOgxSJlQNFE8arf0OZRZuEgMthzR1STLLxKucJobiwwf9rE2jQVSGIR384VCo-qgdES_5F4Pmh4Fy-S3udt7iizIco4dR_rn_-YUkJmXTwjUzIQD-Rq5GqqHf7_OZRa1pgG8ezjeDK-DK3BrE2ID7dnZV2M4do3p7Tm7su-Ydjo6mbiRZGUapJ_GCcr3nWX6GvzG5qJYSkF0G2xEcR_mQPGmSybWlFn7OioiLj3haabp3SBb11xdfei8j-ymvKGEdXI-NciWL-OGtC9rgvNf4bJwJ4sCNmuDMzaVXhS_Yxm7-R9LIibHLIvmKhSWhZXb7_E8mYZW8I1DcBv7afktUP0964V25lZ8RCL7vWv3V93xjv_dnGDjuVkyiB1SLwha6s1YaO3QnvRP-p-wTeyXGz_E7UdFIotV0W8Vs3LObtlyzzy0ORL9ls5SEiY-uW-wgnJUlCOv1CD1ajb0AWGduiH6woivBH3vIwwku1vY7te9AZcohQZMiHT66ZzIZQk6dFNXHcwzL25RY43ysk-Gs9uGaM6g8MWF5cydod3qmXREu2AL7_J7fzWdIGEHBvIoEZeU-P0rX_5ZE4phpV_LwTdHqZfwpyeaI7m3zYbP9nICHyQoN2bcqXXXK0ADLHtErrMsA2QQk54IiCIPOUcWhhLU82k9bpw8V6QLOamHFYmkBd_lp1ApadJDhLKwZygXcdUYpeLlnhP-Su6aY7UEaXkumhb1Snb3uDp5_bHz-cG654p69NhGo1jqSnaWnIcNVWBDNiWSOHc17FmP80tELOdlslIlE6V3816lP3mlgU5izRe1k0b15nJmSsWeT74gzSzAeZbvA5X_MjKUGh8Z8Clr351gRU4pHxFdHDn2wfYZwbRVJtxamf8RV4VL1RpGSeCRPp6GVrfuH4skhjlVv2U61ebO8RzxNKd4iDvRYHPOKdYIOuCqnUMPalG-eCI-F923Q449m2qNevTZakajpR-2pSpwawLPCxO7hqq7qmAtjkuQBbk2RaN_ANaUvsYc8aR479W03NsjhTQs4Ht7yxnJY6ABrcrJBHYQyJDfz-XAJX_ERVnaatGNuk6oVerXRGIPbnyc552P_rDomNwmAvGVcSKLkiEWVrWXmryzobNfPkcFr8gGxeN9z2bhupRl9bfuvXdCxKV94EhYPEx-_ZaASnj8efBYUWeyohel2l9h30fTngi1Ec4fjM7t8e0tk4a5Xx3eJjzcC8FsIJVpj5TaBuZ1OaSuzjlxtKRRxqQqrStBLuG7mTvCboKofrl-lVWOLYjPsCIeMh61RVjAoLweju60hoHZeHcS95VTrg4Wdv7rU8IiLXqVe4PmfgJxStK6j-LwAVFkpVfnc6IMMRy4IR3k_7fb0ARUIpi3gHeRdbFbk318n9HVEkOOebKc3O-MZFwlwrlDBWACEMbM3OiyxTNxvWhZOYki3CZQrAHlpsFpyhoo_crE9psYkIUSfd9868yJ9FyE_aw08RpCtaRuMGrTbGZzE4PMLYexSmrejXTz6yE5ACpb_E6PEnSs7j3faVbGXjOvtxMK_BHDP165EGjcWzbiiM2YK_qcLQuvW_yvqdPXue9S95o3XUtKI4ZEZ7MdHeOFi9eAodztg3nPTTCWV-s46vuamyp-xfSbypMEW5SGTs4kzW6STHvxJDqlbSPfmK4ueaOOfbwLsapmVR3JbUHVSkXVJQdBVADe987juTIQ_3PRA_arNqPhyhap4lR8KVFbAZ15bsGb3Wpg--artPYbfsh6f7WtnHZhkhyO_ekA6rlut-smNVema_YPaPP4GLTSPyxneHduAuZgCPuAFtp9ie0oJ19-fGi3FmpQ2cq3BX5iVd3OPA6epU0DCf6utAI-O9ZRsufQpVeauY9P-S3_t7tPuT97",
+        "id" : "rs_071b2c6a697dd9fc016b0d0d8149b887d08a04923e67b74c29",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"Your September bill was ₹588.82.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_071b2c6a697dd9fc016b0d0d81630887d099430403e04afaff",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 635,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 45,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 15
+        },
+        "total_tokens" : 680
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

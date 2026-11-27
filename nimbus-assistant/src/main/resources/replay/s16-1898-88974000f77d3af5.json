@@ -1,0 +1,210 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\nUse the following supervisor context to better understand constraints, policies or preferences when creating the plan 'You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.'.\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Is what I was charged for the 20 GB add-on on my newest bill the price in your rules?'.\nThe last received response is: ''.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ4zNLqOox0nuH3PT-j_FFnMVTj3_UcZWnKBsOPaWytPYjUt7TqH9v2vecUgmitXM6JhI_Q582SGOfJGB2eumDfdpm5qKJ0TmKWdDtUjcUX3R3CzbCCA6J4xZSGZlj4XUe4E8OVDIsaoHzMfxGkTmDptcJW8r0jLTzwP7O20hLa_qchpCTFBODsFoxTQJJ4n2Z5ur3VrZoFkhEiGe6idLNvw_cf0XthGWdm8uoEMZ7fgHQuoS8XYYbrJFsHheFZT8vOYmJr2g_c3Tuux0OTwodbDRd5UdXQWMgoccCbVprPTYssjjOABi_PZdG7TowFZzOJDHdPJ2igxEuJH3nTeszQPKSkIbnhTiOollwkm8NYQyg8YAAD8rzhh5gJoMUj57yQBiHbyvsU22TPyWUAvuTUIF0Njum0Qhsv5d_ohS5AWCT9OwLDedmg0wZ4SN951qDQLfz9enGBvIlFltk5XY8TxtYZ_e_gSUW1_PE9TMBCF3u8aWk9aOpWnMpp35r0TvDIIao-_UxOZuxRjF9uypaqdMDbbveOgVWYanZs7YKB0xMD1KeHYoHoTeoZTcuT4kZZWA54_ARAvVa08XEoDjUbU364iR3l7LT-vlM5w3B4YmPAr_5mQ4sWlGawT5LZLi7SLIlcLMwNdIZSSdD1D4i_cKwbTAyDKhSZlnrH7l6fQrk4LR1_E6lKmf6XOXgwXDg9pCnf3z10HdsMicAjV9DsLoYtPYUSkO8zGteV1y3z27DcHMQt0Kw4jigaY96QV0BPJjhmg_6G7J_U2XZPj1_8N_OMzoJJfUCswoh8q1E18SJQBCdy7_DehbVgDgqWxDKpOsi9_VdsdR8s5iVgByn1vKHrP_QTiZ6u6v7GO7hs1H82Nf4T5b52MaMmMxbJ86Gsp4_mOkiVHgagUa1PwsA0X28GYZWUVXEC7ziAOHr_-qX84wxSUhY8_lORrlLtORIW90p9-C9Akw6eZ2lX_NuzN6Hdm00hy5BZmuei8fk_99lmO2F89CqtxIUAHDLy9hfK-zUOqCu2nZni-BYuQQisnvHpKwlY11YhwfxQ5NnF6f7T2u8Chn-1hSH7TiRBFKiYpVYkca58NPB2gFEuZTtq3Qsw2zaNKbnPxaySNobfEaT2Lav4xiKvDlhxK28wcYQ_OFi2sRw2FF7wKn5GrDR8wES3ysRWQfnyEY4q0PpBd_dnzKWMbDEYW99vnp-bzEEuAD1B6P0KNJk6pXnRbS_IE-42trxiV15a9mnshlUJIabpXKTnsp8FfXlE3I8_53zp3QjrvrZsf64eLHMtkvZpG-zWhNpb13jWh1Y0uZ_-v6vrm_MeTw0sSDM2X7e9C1dOU-_KwuZ23NeAI-y_uj2Dc4FsukMyvZzDt1zEUIfBiwG841c-8W_i9yhHv6hpk-Y0di1fdPUOECD8PgAuXLc95sF4xzQ85CjjAOeI3cqLEyMXG7_YfszIGxOAmsi_S4hqfSvB0K7fkIMZ7HBjkXwkbGhQ45Do78BjYzWyb5bY_aQD-vO9H3amPn5ita0WAMNgjtGyaAgRsdt2Ur3f_OTZojnxDeEDtDiur123II5tEwmf8KIJ56pVo04QKkaafRaSAy4D_0f0pkSC_bKgYjAjWlyuTLljkEuTrRhwPPYkshcVz5jY8r7BWy3Mnqxk-tSpoeL_q2O909fTkD5LWqjCFlo0-jkXFG53Z7ZpbxzlPmpAn5Cm1-fXwP2MqA2AbersByEQ9VWW2bBzmIqWc4V_birzj4vdKgsJw0psLoeZQbd2boKtn6RI0T6v6OGsQ7LFmah3FXcriAMPW297HspRXyU00-R-wcAUktzreK5yVO4-wQCZW0bIJTuKgoI3xCSTq-QkUe9PBAwmHXnrXCIPxXjyuxDGWUyCOxHRQ9WqSz0cO0Idcj7boierPsjJH1qTZs_M_uw1edWGere69cx_BSshh3m4H4JC-tzSRCRB-mZ8Gd25BwT581GfcTX6Xu5nQbXo9glCDx9cQpSrA5Y68zGvQVceGeLZeFDroHiak9xlWRw99E1zaNE8pZ3og_6Y23nNQE8pVkZm2xL7FjIeztL8s6TtOvQACF99M9hmRC_SL1B4wEKp-rxW63OuNdTJYP2zPClolb6bR55nnODS_yyu6ipXgeOZwo4jMUREN-09mu0_VKlbMz4Xc0ew1buLtSqvkoIpkxfgibZ_zSZjgbi8EqjH8omRKneIgJB6QiZ7v3ZKxV7ut1pyTphPLe951Fun9NhbTgEMrr6sttmOaRL7vE9eLDhxaJHUoIPkd15XEqRv037Ko7ndq77WLCx4adwZLoUIBSVtpyFYcdPnCxfpGsnAdLvpIf13g_SyIuE9hIDi5lXct1JpkuaDqC430TMhQMckg3GLCp2GsDW1sFYI52zg0NqXl_oCw9DoubfId6V8ZSIvn1a1S9QEWfcnr4N9lG-tZ3PbmJL20TJC-gYretqq2iX0YItjNC0MPdSUcaQ-R7lFzyXrllcqX_Vxav9yxSXgJ58hjyKz5i4zy-XN_1ChiYU9uY9EujW3ECUpdip1dKY_Bzk80iBopqz6RLZuGgKcHax84-OTTBO5JogiIWbg0c_YsxRmt0rJcZauIBTb-kCHWqmaV_WLhiM-l6_jHyzmnotX4bPuTXj8A2N1cqw91d0w_fo_vFC3cAc55qr4cYvFB-t352XLGbm--",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"What was I charged for the 20 GB add-on on my newest bill?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Is what I was charged for the 20 GB add-on on my newest bill the price in your rules?'.\nThe last received response is: 'You were charged ₹161 for the 20 GB add-on on your newest bill.'.\n"
+      } ]
+    }, {
+      "type" : "reasoning",
+      "encrypted_content" : "gAAAAABrDQ43-RqlZ7_t6p0OX7Dx3nGMReBHylXFIBdGFJrqHXuHF-SfrWjG5xemaH0oKMkE__o0J5Ql_F80rlAxt8JopgR1tPGPQJ_yabCQAKLjo7F0WtOi_QSZ8G1nmHvXXtERyP1AvyoTXsInSkJw_NENyy5jQibeeg6-MHwb0RYdpiJew1xGHVjvSBXXvdP-ilelhmb4_6HNh6gCO4dq2mMKMP3sSecK8u-3-mOh-fVlwHGc9ns1uKqIiJ64TuN1JQ02Psp0wVwsz7a_adWd1qnK3uZUti7EtKKm3vYulkiKXsaU15RBkntzZrHYiKBUfjhNmilwf_O4_vsvOnBUsCuq85KL2JzOWv2mC0uLTBCv-Vi-WOlKzYVCBbcxeLmVwh9WGqeWxYRtGk06aru8x4uHjJhxKi_LLCHBrcZ0JYIPCo3Oe4xkc4IrxiTLj2nT9JXlhzOgfxZm3oL2drcN4dZWD_YJ3CjQmYnSLgL6t5lW0Bc2FTt3mSZkMxYIF6RBYFdsKwXWGeBVz0TBbfeEbDsUtFfozHlcnLl7F7iDupfU4zK1Z6xJlF94lZelIsIqtDVn81hrEWFf-6t4i2DWMhKD803Ke0QE1nMTKSQSKBlYBO1BGsrLpnmqPpAsB9HRTHKiiDqFda5TC_dYYjvANY2EmhZAk4dsLcA2P2wtlQt6O2qStrBb1-GzBJPZdu9ZLSFLCeqSxGZNffvTFTBZuNMP7CSi3wSvT8s_5XUkE6xIne-GYb0hD7_NacW3LpyiuaTIo93pxOje_ir72KKXZ6bokH0ddBbIqm8-TFdlQWSObbchDrhcDA9CMAUKTU4cJrazdpPLF-lacFmR3-UOO38K_l3ULKmbCyRv6prmx9T-Zjf6l5P42gLB5uRlEioaNQjGjjWJhAHO85NedEtrNE_-npEoYG6j6D5S1vEc3rEqRaJaRe29Vji9zrPoSNx8cGToHfNxe6PUDBzH8tZZAUBo7RuSBoAJKdc0umhmRhXiQh42VgH-uwOxviO5hn3fVRiM7takfVU7VG5zaWV3VAWPcSiWVXpM0G9raOmn6jk0vlXi0M9BRKWZQuK8Ekm1MRIte8AANSZu2J_swfTGNd-26_skifSIMSw2Lb6d_gmFpCDKdWsDWtzWCBhvecbcKp6ic4Ep_dnsQs_cRXDMoGsuASgQacccUCqyDQj-46N7PflWdWu3YrvXZl94FNj3ZUkryVyl2CLaRyZpWQ4a2uz5cu-_0O5t9hwvncCS4o7UNAMV2jYy7DatSZO4lkhvgUhdp8yvEwHG110noXKusNyUXI6O07aYpalRFIL0SUFKfyIaob5GUWLXhs6fPHjAEbH-SSZtBc4HuKLrBRlXlN0flDY7fppgeWCGl_p_19pxCSdLbqkIwW-8AULaSCejPUZ00OC8ArBCEmFu306w-17ugqmZWeugdGivziA20PuFUgAl-jKnrL2n8zX2qCd4gnDrotUIpXlR4Wc9_gNDXMd7WO6597WP6_612nxSPdcNl2NxKi43WisI7_er3j5YU6m4Wc8WIC1kR75ui5jm4-6Z9lHm2fTYzJbanvs5PsOzl01xKfdv-RLdt1swaHkxPEzYvBisixpqQ8xxy90Ejduqei_P7uqwg7vpFKkwwYVeAVLjQw9nkFGdmwdAVDF-Uw09kBDud34IYOks-diQRjFcNSBQlzBZlgorGNTWRAS90p36P-UmVbC1oEaSOzfJqWT20_HA8Aue0euqVPTNHjOZuw4JmLK9UDPq9BNMgztnloSTEVX7x3ZQmBFUY6mUnwNb-63pJWNPrlCFmKZ3aMERTrHqYgQnBHWxiSBpHKQA1dB6rY9puH1orOnddtgwUzYILsHrJQ1zIeaxoFcvXx77GcV1-Hic7eT9MPH857l4KdjkL1mmxsjSpBRTerzHirQI7Zv04uh8yNC3cGdA0F0Rd_4dmXgG9p2_VpqqRUaJSEG4pIOIEcVtP7Iqv4ElwaHENgozEhsF5-JOj7HGFqtQwaJ7XWm8cgz-NfXk7slPPAKJ6-sUCDIhCFtl25SW-r6v9VLmEHC6nR-pRapaQY2n2M5t45XXrGVaannXl5pmgZHPC2pIwzFEftz6CAe3Xha8K8uM_Fh1tx23CQy_StpO3Fzcd66IMHYsldJudSCw-t_Qz2ywa34pS1ky6vvqlfIX92FEIgnQs53ZE6tf8uzXInzCoIf_VhVq1peZJxEWHlpOwfdyw58QWCZFlaB1u4cmZ3bpU-pg1wT5h7u7wYY0bqcfxG-vWIq7y9C1MKupnQqpDdiyRNemuJSp_AFNqWj4k0pT1ylpdoIzISuzplUiuP_rdR1XBSglr5htbUMQhiwLl-kOoJfcGX_c0HY9Q54lV2TfV6TasdnDV76yUO4zyf38hKMYCLvsUmgvxL-HLs8aWSstaa3qs6fiA79eyy97htQnAvCTUYgGfHhveIWa3inFSgYKja72ZpiyKpPYd-7zz1zzGNfLmyPquHpNpWCBHWZgZiqiEzqD6r_e_0ce_JI-N-RsiLb4yenHFc9flFSAl39eddsiEoLwD4Jp4q2LzDGF1i8qHIFWrmi3q3FJavSfxzURazZR8xSG9iVt2TS7SoxCriP6mYpTiiYZooVwtOre1KMT-2Z8ng9NOK_sPNp20L_5tc27usp1L6DytRbdRerrmbUh-UkN2K2CXXNEOWyzNxx4fJstoX4BiKy8XsWLj6WXz6n6MhvFGTq8k3rjDROkbAN5UjK_MjQ_oRNHbVpLDNV5i4qIjyc2LYQ5K6HM5uO2ZRfMw8nMD2mgYHx6aQw=",
+      "summary" : [ ]
+    }, {
+      "type" : "message",
+      "role" : "assistant",
+      "content" : [ {
+        "type" : "output_text",
+        "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"What is the price in Nimbus Mobile's rules for the 20 GB add-on?\"}}"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Is what I was charged for the 20 GB add-on on my newest bill the price in your rules?'.\nThe last received response is: 'The 20 GB add-on costs ₹161.'.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1318,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796017722,
+      "created_at" : 1796017721,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_01dcd78af87e413f016b0d0e3952a887d093356c0fc88aa024",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDQ45ADHlAG03FNueRZwCnjdLeRfyGiNV4h-MAiLBrLkxWV4x1l9j60t9cW357RflUXNoblNqXk-8iQ0hDP_IT1jtcyEcGclh18p7eAoY0ITJM5M1rkufjxVlAjv3m5LELxFBFgw1FJyWv5GNqfxaODqq3JQ3fuCrM4Pz5pUcyFPu3IVoahgH4VBfQbJhgwgVvitgGaA2KSQCvdL7KIKGpANfuGfVpR8Gld-gyZQYdD5zI1sjC9Zj7ahvSvBVxhaWQDsOULxRrDIEnzX7xKxh77Tv9S3xVtSyyPVtZaQWhz4NJYozGbMURkZR-CzdDORINchgtLF-hQTVNyY8mwNiW5Pq8-teboqi-RrcZBp5a-pPDQ7FR6s_QSXWTUYQ2NVVhtGNphRIGSd3LgVZUzD_UKfTQotwyLPstBv_g0dqr4T5VNdgkqkGE4x1uv1okuNTTq1uqJuIZNw2iTTmKon4FtnCL9zANvWLGXBptp8z8KK1LG1V3wyFyZAn104ynNlGNidSiQFeuuGrsEKJ-zl38t8Roseyu2tZ-icT4xZsKPtt4NX0c6_qFCRIliOyb7KtU_G_gBoSwViR1fZ0FVcdQluawVJpCPxFoo7Pnnj1MMAJQmuTvaZVknKXRj03WaLb0wvnOzw6HmQTfcF8yFnZAD_D_o9CJIbdjlz6mhnhPt87KDwxXvnc_e2ZYm4HFwsUDAnrcZAOXOYbBF4zvDvpHkk6KN1k23dmNVrDEzrCpl1yb8h9UCZ7F-u-hj4Sk74bDJzLSJPkGOPHi-hPfPzdhsRcP7MsPn151DjQ-jEDn_xH1v4QP_s7C7IWkZ9g1GuyUUk7DRiCfyU2QXkvMqTz1LpA-A_TgtUYxnm4Lh5kQuPjBOUWocH5fJlJDjeQIbj65END_2eNwFd9e9ojNkoDZA9db4Z9cqTJddhaY-G_EpzDr_3IC8eAF37Rn7_a1Eh_QRigOv2a_1upgI8kyJBuBucLmzbwSfMZAXNIkrPgjVln1a97QkGV9s7Vp75y_ppEgetrrGIWLLiBpMMqhRHz_y8RQOhY-GN8WKPrCkoaYmgh1UjIijnX4oI0V4jO6LJXAxUFk9-2BifKcTZ0f0fwYOWW_2raLDgPLqwKZXiZixVKYAV9aQ3K43URzOQ0u3JipgFIRdFf2b-l_rFLY3OVsqRBUu19Nj8s6oeBk-kvsZt4cVcd_0WTgifBXwFqd-jVQRKqRXvQpRJfeI1K8rteMdZBWeWOXx47QHW1WxlMwmk8jYRG94H2xM3JX5Sydb_NIIFHjOb31UN1wETqo2sV750EtZ7MgUZmrDTCFPLAkzS7V9qWMq5j8MbO8UQ-Y01yJwgyLC30EAYsRZCxC1QbfR98VX46sXqomeGJG2UXeXxp4d-zFQzQXOx1BvAq7taISJtRch-J1Zj50DLVk4AGFB6Ydurqn_aIvDet_Z3cOyFcFkxbR3hYgscpD2c2Y3CK0nGMYeVyGzYNNhxOoIKBb8tS_FKTkCLB69_PjQqsvo-3rr_pX8bw7sVaG1l25iB1xCRWoIiVFUyrwgl1GM-A0QgOqH7yLDV7REGjuEW9wYhO-By3-mk8yPURqMCSSuLIqlmR-Hp5WHIH8dLzqBohAPvkxofb3cYwZoeHijXIBaMsaJCC6A2lvFt3r523WsOc7eQso9vwXPKyeEPjg6RsCp6KnbpjUHijJ4pBoqrqaYqMFhrPG2Rx7RsgJ_hw5RdnI0sG8NC919csU2U-WIzkdQFNy0tl2pz_AkHSUAiJfM7QZcsqXd1alzmDOfVsnqNvNUFmcvnV5HLKSmCO52--N-8Viwnv8RImB_1OjNzKbZYzOgzNrKtDNICYvDF-vY2kFosYYhnFBzm15x2RGvpykL4nLu_xnGXXg0p1kGWvNjvaoN8MPCXaAjtkdmQX1VKozkBG0DQ8v7tW7VCRJrNvbsFna6tzduMvXfweciyZW7xc5yAGwGb4zt-ZZBqxaaCF1oAPgOhoxkc_gfgQNnKe9JyH78UxKFjXlefRO4FC9Vw9NIetW52kWGVSOCPFtVafMB9CsD9Ie8Cknh3vd8DIkWdqjpi37L56oegKDuw_-8a_BcVYUVB6qmQlk-7td--vKMXN66r6difetqqA9juyw8juyAtLUIB3WIigOM0h-jTCfp5hp39e_HV3QEVHXrI7d9ZbjeaYgND5xaqqmZzvrYwdcU1WTupmlPhESlHVkeOX9Wc_3-7rYNRQMy8n4TqMlX6dG_V8C78hycv6E-XF4St_SOfMYPbNLcIpN-i5-BF_GCulKByxzlCwMhxnS0Jd9-jAlECYA4JAqaVKZ4pHte6iZgNu0qtprnzoA-xLjo729ceQePTd8dBzEpJwOuX6riMW4M93cFP5o209M4-j3SolGSnCz-V1lTyc3dMUUDrbfKWHGvXWP_p1mZ0wX58J7KICYlUwFqWT61MOi9WVmjX9APgHaLDhSTiYdfZAm_RuVFMYuFvFLQMrTA4Wmx-7flDnFjRdFwQq26uv4hU5VodiR_24iX9xdAcrgR98DQLCho9AcCWU68BbXYx5HGXsbmqPiI3JPkMyepv1wvZwgT7dtk_0x2_OJv8sEparxU5JLcIZS6TQLhPSkIo4sZRBM2Hmlgau8xC7e1RRCZ-LfPgpAAPJnN7mzdwpNc40gTqjLlQI1RhDbqDoPuSC2odplgiJroPlCIoYHNXDDlMelGb2WcPH5sTrvp-Kct1Vv4K9CMVPF5ELXMSEUznMdGmaSNj8Sb2hW0sxS1-UEA4aX06hZ1RN24-xITalSqbVOgoNaoVJzs8PZr4lI-xCVEAx3p07NvFlZCkflZNjNMd9Y5coBVYZj7r58EuNYF3hYjGlOrqt4cIeElGJyZR00dVbpINRapft6Y7iBiqj4YVpp8JyHWa2dMC74FtMvQ8CF8jfdjsMBMtisNy823Mk2P5birLeOKtlVvslv_Tur0YoiUyPYgmcfsGVjXg78Zp86Z1SJ6eW5WM7IcPK65kOP7CJ3QZMl-VXhr0QC2ZL1ybRoPEVfMNBRcdT0TZnW4H8QGRSrnHccB5rWcTnLZiGaAW-sKkHPuw1M1sjfzMKyhgYTZ1YP_Wal1wvGqQaqlOQOsxlzLxNBMfnEw-wy3uXKevK_C_y0SM43h9XhtRslPAVOqC_4CgtuHQ0OGvh2swqP3sl7chES_TGT3WVakfcwP6p2YTB",
+        "id" : "rs_01dcd78af87e413f016b0d0e39dee887d089f1a5351f6279df",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"Yes. You were charged ₹161, and the 20 GB add-on costs ₹161.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_01dcd78af87e413f016b0d0e39fd6c87d08a46957aba003198",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 788,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 62,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 22
+        },
+        "total_tokens" : 850
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
