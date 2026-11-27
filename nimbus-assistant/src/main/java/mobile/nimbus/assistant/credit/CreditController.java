@@ -37,8 +37,6 @@ public class CreditController {
     public record Answer(String reference, String status, String answer) {
     }
 
-    static final String WAITING = "WAITING";
-
     static final String ANSWERED = "ANSWERED";
 
     private final CreditAgent agent;
@@ -56,7 +54,7 @@ public class CreditController {
     @PostMapping("/credits")
     public Answer ask(@RequestBody Request request) {
         Handled handled = handle(request);
-        return new Answer(handled.reference(), handled.reference() == null ? ANSWERED : WAITING, handled.run().answer());
+        return new Answer(handled.reference(), handled.reference() == null ? ANSWERED : Credits.WAITING, handled.run().answer());
     }
 
     /** What has become of a request that waits. Asked by the app, with the reference the customer was given. */
@@ -65,13 +63,13 @@ public class CreditController {
         // A reference of another customer gets the same answer as a reference that does not exist.
         return this.credits.find(reference)
             .filter(one -> one.customerId() == customerId)
-            .map(one -> ResponseEntity.ok(new Answer(one.reference(), WAITING, Credits.meanwhile(one))))
+            .map(one -> ResponseEntity.ok(new Answer(one.reference(), one.status(), Credits.meanwhile(one))))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /** Everything that waits for a decision, oldest first. For the advisers' screen, not for the app. */
     @GetMapping("/internal/credits")
-    public List<Credits.Waiting> waiting() {
+    public List<Credits.Credit> waiting() {
         return this.credits.waiting();
     }
 

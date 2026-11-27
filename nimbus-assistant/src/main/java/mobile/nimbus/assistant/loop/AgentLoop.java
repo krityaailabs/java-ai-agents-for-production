@@ -186,7 +186,7 @@ public class AgentLoop {
                     case Repair repair -> repair(state, repair.doubts());
                     case Pause pause -> {
                         // Whoever keeps the run says what the customer is told meanwhile.
-                        String meanwhile = this.parking.park(new Parked(state.id, state.customerId, state.question, pause.proposal()));
+                        String meanwhile = this.parking.park(new Parked(state.id, state.customerId, state.question, pause.proposal(), state.saved()));
                         return state.pause(meanwhile);
                     }
                     case Finish finish -> {

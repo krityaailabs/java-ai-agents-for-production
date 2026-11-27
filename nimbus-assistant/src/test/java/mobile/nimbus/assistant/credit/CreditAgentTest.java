@@ -49,7 +49,7 @@ class CreditAgentTest {
             pins.put(tool, ContractStandIn.pinOf(tool));
         }
         return new CreditAgent(model, wire, new CreditSettings(List.of(tools), List.of("proposeCredit"), pins, 6, 6000, Duration.ofSeconds(20)),
-                new Credits());
+                new Credits(TestDatabase.client()));
     }
 
     @Test
@@ -83,7 +83,7 @@ class CreditAgentTest {
         var settings = new CreditSettings(List.of("recentBills", "applyCredit"), List.of(),
                 Map.of("recentBills", ContractStandIn.pinOf("recentBills")), 6, 6000, Duration.ofSeconds(20));
 
-        new CreditAgent(model, wire, settings, new Credits()).handle(1042, "Take the roaming pack off my bill.", event -> {
+        new CreditAgent(model, wire, settings, new Credits(TestDatabase.client())).handle(1042, "Take the roaming pack off my bill.", event -> {
         });
 
         assertThat(offered).containsExactly("recentBills");
