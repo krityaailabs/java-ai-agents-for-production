@@ -67,4 +67,32 @@ class BillingControllerTest {
 
         verify(this.rabbit).convertAndSend(BillingApplication.EXCHANGE, "bill.paid", "{\"blId\":90314}");
     }
+
+    private HttpResponse<String> credit(int bill, String json) throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/bills/" + bill + "/credits"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(json))
+            .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void aCreditIsARowOfItsOwnAndTheBillKeepsItsAmount() throws Exception {
+        var written = credit(90313, "{\"lnNo\":2,\"amt\":10000,\"rsn\":\"Late fee charged in error\",\"crtBy\":\"a test\"}");
+
+        assertThat(written.statusCode()).isEqualTo(201);
+        assertThat(written.body()).contains("\"blId\":90313", "\"lnNo\":2", "\"amt\":10000", "\"crtBy\":\"a test\"");
+        assertThat(send("GET", "/bills/90313/credits").body()).contains("\"rsn\":\"Late fee charged in error\"");
+        // The bill itself is as it was: a credit goes on the next bill.
+        assertThat(send("GET", "/bills/90313").body()).contains("\"amtDue\":47082");
+    }
+
+    @Test
+    void aCreditForALineThatIsNotThereOrForMoreThanTheLineIsRefused() throws Exception {
+        assertThat(credit(90105, "{\"lnNo\":7,\"amt\":100,\"rsn\":\"x\",\"crtBy\":\"a test\"}").statusCode()).isEqualTo(404);
+        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":49901,\"rsn\":\"x\",\"crtBy\":\"a test\"}").statusCode()).isEqualTo(422);
+        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":0,\"rsn\":\"x\",\"crtBy\":\"a test\"}").statusCode()).isEqualTo(422);
+        assertThat(credit(90105, "{\"lnNo\":1,\"amt\":100,\"rsn\":\" \",\"crtBy\":\"a test\"}").statusCode()).isEqualTo(422);
+        assertThat(send("GET", "/bills/90105/credits").body()).isEqualTo("[]");
+    }
 }

@@ -70,6 +70,42 @@ public class Billing {
         }
     }
 
+    /** One charge line of a bill as billing numbers it, with the customer the bill belongs to. Amount in rupees. */
+    public record Charge(int customerId, int billId, int lineNo, String code, String description, BigDecimal amount) {
+    }
+
+    /** The charge lines of one bill, whoever it belongs to. Empty when there is no such bill. */
+    public List<Charge> charges(int billId) {
+        try {
+            RawDetail detail = this.http.get().uri("/bills/{blId}", billId).retrieve().body(RawDetail.class);
+            return detail.lns()
+                .stream()
+                .map(line -> new Charge(detail.hdr().custId(), billId, line.lnNo(), line.chrgCd(), line.dscr(),
+                        BigDecimal.valueOf(line.amt(), 2)))
+                .toList();
+        }
+        catch (HttpClientErrorException.NotFound notThere) {
+            return List.of();
+        }
+    }
+
+    /** What billing is sent for a credit: its own column names, the amount in paise. */
+    record RawCredit(int lnNo, int amt, String rsn, String crtBy) {
+    }
+
+    /**
+     * Writes a credit against one charge line into billing. This changes data, and billing has no call that takes it back.
+     *
+     * @param by who asked, for billing's own record
+     */
+    public void credit(int billId, int lineNo, BigDecimal amount, String reason, String by) {
+        this.http.post()
+            .uri("/bills/{blId}/credits", billId)
+            .body(new RawCredit(lineNo, amount.movePointRight(2).intValueExact(), reason, by))
+            .retrieve()
+            .toBodilessEntity();
+    }
+
     private static Bill toBill(RawDetail detail) {
         RawBill header = detail.hdr();
         List<Line> lines = detail.lns()

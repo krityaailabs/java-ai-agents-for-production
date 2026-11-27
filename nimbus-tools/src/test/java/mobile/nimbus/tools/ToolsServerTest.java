@@ -53,13 +53,16 @@ class ToolsServerTest {
     }
 
     @Test
-    void everyToolSaysThatItOnlyReads() throws Exception {
+    void everyToolSaysThatItOnlyReadsExceptTheOneThatWritesACredit() throws Exception {
         String list = post("tools/list", null, "{" + META + "}").body();
 
         assertThat(list).contains("\"name\":\"recentBills\"", "\"name\":\"bill\"", "\"name\":\"amountDue\"");
-        // Every tool in the list, however many there are: as many hints as there are input schemas, and none that says otherwise.
-        assertThat(list.split("\"readOnlyHint\":true", -1)).hasSameSizeAs(list.split("\"inputSchema\"", -1));
-        assertThat(list).doesNotContain("\"readOnlyHint\":false", "\"destructiveHint\":true");
+        // As many hints as there are input schemas, however many tools there are. Exactly one says that it does not only read.
+        int tools = list.split("\"inputSchema\"", -1).length - 1;
+        assertThat(list.split("\"readOnlyHint\":true", -1)).hasSize(tools);
+        assertThat(list.split("\"readOnlyHint\":false", -1)).hasSize(2);
+        assertThat(list).containsPattern("\"name\":\"applyCredit\".*\"readOnlyHint\":false");
+        assertThat(list).doesNotContain("\"destructiveHint\":true");
     }
 
     @Test

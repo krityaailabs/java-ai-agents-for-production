@@ -85,6 +85,21 @@ class ContractTest {
             .map(bill -> new OwnedBill(1042, bill))
             .or(() -> (int) call.getArgument(0) == 90102 ? Optional.of(new OwnedBill(1105, bills.getFirst()))
                     : Optional.empty()));
+        // The charge lines of those bills, numbered as billing numbers them. Bill 90102 is another customer's.
+        given(this.billing.charges(anyInt())).willAnswer(call -> {
+            int billId = call.getArgument(0);
+            Bill found = bills.stream().filter(bill -> bill.billId() == billId).findFirst()
+                .orElse(billId == 90102 ? bills.getFirst() : null);
+            if (found == null) {
+                return List.of();
+            }
+            var charges = new java.util.ArrayList<Billing.Charge>();
+            for (Billing.Line line : found.lines()) {
+                charges.add(new Billing.Charge(billId == 90102 ? 1105 : 1042, billId, charges.size() + 1, line.code(),
+                        line.description(), line.amount()));
+            }
+            return charges;
+        });
     }
 
     @Test
@@ -156,7 +171,7 @@ class ContractTest {
             .header("MCP-Protocol-Version", "2026-07-28")
             .header("Mcp-Method", method)
             // A host that may call every tool. Who may call what is the subject of WhoMayCallTest.
-            .header("Authorization", "Bearer " + TestTokens.of("a-test-host", "bills:read", "bills:detail"))
+            .header("Authorization", "Bearer " + TestTokens.of("a-test-host", "bills:read", "bills:detail", "credits:apply"))
             .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
         if (params.has("name")) {
             request.header("Mcp-Name", params.get("name").asString());
