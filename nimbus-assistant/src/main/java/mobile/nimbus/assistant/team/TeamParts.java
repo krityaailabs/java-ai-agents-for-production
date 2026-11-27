@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
+import mobile.nimbus.assistant.assist.ToolRefusal;
 import mobile.nimbus.assistant.loop.AgentLoop;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.loop.AgentLoop.Step;
@@ -15,9 +16,13 @@ import mobile.nimbus.assistant.loop.RemoteTool;
 import mobile.nimbus.assistant.loop.Tool;
 import mobile.nimbus.assistant.loop.ToolPins;
 import mobile.nimbus.assistant.policy.PromptFiles;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The parts that every design of this section is put together from: the model, the two bill
@@ -104,6 +109,49 @@ public class TeamParts {
     AgentLoop loop(String prompt, List<Tool> tools, Budget budget) {
         return new AgentLoop(this.model, tools, budget, this.ourHosts, this.parallelTools, instructions(prompt), null);
     }
+
+    /** What a model is told when a tool breaks. Nothing of the failure itself is in it. */
+    static final String UNAVAILABLE = "This information cannot be fetched at the moment. Do not guess it. "
+            + "Tell the customer that an adviser will get back to them.";
+
+    /**
+     * Runs one of our bill tools for a framework's loop, and returns what the model is told. Our
+     * own loop turns every failure of a tool into a sentence. A framework's loop gets the same
+     * sentences from here, so that what a model is told about a bill tool is the same in every
+     * design. A rules specialist that fails is another matter: each design says that in a
+     * sentence of its own (LangChain4j's agent and the router tell the customer that the question
+     * is passed on; no code passes it to a person).
+     *
+     * @param arguments the arguments as the model wrote them: JSON, as text
+     */
+    static String told(Tool tool, String arguments, int customerId) {
+        JsonNode parsed;
+        try {
+            parsed = JSON.readTree(arguments == null || arguments.isBlank() ? "{}" : arguments);
+        }
+        catch (RuntimeException unreadable) {
+            return "The arguments were not valid JSON. Send them again as one JSON object.";
+        }
+        try {
+            return tool.call(parsed, customerId);
+        }
+        catch (ToolRefusal refusal) {
+            return refusal.getMessage();
+        }
+        catch (RuntimeException failed) {
+            log.error("TEAM tool {} failed: {}", tool.name(), failed.toString());
+            return UNAVAILABLE;
+        }
+    }
+
+    /** The beginning of a text, for a line in a record of what happened. */
+    static String shortened(String text) {
+        return text.length() <= 60 ? text : text.substring(0, 57) + "...";
+    }
+
+    private static final Logger log = LoggerFactory.getLogger(TeamParts.class);
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** A run of the hand-written loop as the hops of a reply: every tool call, with the start of what came back. */
     static List<String> hops(String who, Run run) {
