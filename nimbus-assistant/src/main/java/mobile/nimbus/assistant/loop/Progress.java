@@ -1,0 +1,34 @@
+package mobile.nimbus.assistant.loop;
+
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * What the app may show of a run while it runs: a sentence, and at the end the answer. The
+ * sentences are ours, one for each tool. The name of a tool, its arguments and its result are
+ * not in them, and neither is the reason why an answer was held back.
+ *
+ * @param tools the sentence for each tool, by the tool's name
+ * @param other the sentence for a tool that has none
+ * @param checking the sentence for an answer that is being written a second time
+ */
+@ConfigurationProperties("nimbus.loop.progress")
+public record Progress(Map<String, String> tools, String other, String checking) {
+
+    /** One line of the stream that the app reads. */
+    public record Line(String name, String text) {
+    }
+
+    /** The line for an event, or nothing: most of what happens in a run is not the app's business. */
+    public Optional<Line> of(RunEvent event) {
+        return switch (event) {
+            case RunEvent.ToolStarted tool -> Optional.of(new Line("progress", this.tools.getOrDefault(tool.name(), this.other)));
+            case RunEvent.AnswerHeldBack check -> Optional.of(new Line("progress", this.checking));
+            case RunEvent.Stopped stopped -> Optional.of(new Line("answer", stopped.answer()));
+            default -> Optional.empty();
+        };
+    }
+
+}

@@ -24,6 +24,9 @@ final class Router {
      * @param left how much of the time budget is left
      */
     static Move next(RunState state, Budget budget, Duration left) {
+        if (state.cancelled) {
+            return new Finish(AgentLoop.NOBODY_WAITING, StopReason.CANCELLED, null);
+        }
         if (state.repeated) {
             return handOver(StopReason.REPEATED_CALL);
         }

@@ -59,10 +59,14 @@ public class AgentLoop {
             + "Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool "
             + "returned it. Do not add, subtract or work out amounts.";
 
+    /** What a run that was cancelled has for an answer. Nobody reads it: that is why the run was cancelled. */
+    static final String NOBODY_WAITING = "This question was not answered. Nobody was waiting for the answer any more.";
+
     /** Why a run ended. Only the first value means that the model answered. */
     public enum StopReason {
 
-        ANSWERED, ANSWERED_WITHOUT_DATA, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET, MODEL_FAILED, REPEATED_CALL, UNVERIFIED
+        ANSWERED, ANSWERED_WITHOUT_DATA, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET, MODEL_FAILED, REPEATED_CALL, UNVERIFIED,
+        CANCELLED
 
     }
 
@@ -130,6 +134,8 @@ public class AgentLoop {
     public Run run(int customerId, String question, RunListener listener) {
         var state = new RunState(customerId, question, System.nanoTime(), listener);
         while (true) {
+            // Whoever started this run stops it by interrupting its thread. It ends before its next move.
+            state.cancelled |= Thread.currentThread().isInterrupted();
             switch (Router.next(state, this.budget, left(state.started))) {
                 case CallModel call -> state.modelCall(callModel(state.conversation, state.started));
                 case RunTools tools -> runTools(state, tools.calls());
@@ -206,6 +212,10 @@ public class AgentLoop {
      * Leaving the try block waits for all of them, so no branch is still running when the run goes on.
      */
     private List<Done> together(List<Planned> planned, RunState state) {
+        if (Thread.currentThread().isInterrupted()) {
+            // The run was cancelled before its tools began. No branch is started.
+            return planned.stream().map(one -> new Done(UNAVAILABLE, state.millis())).toList();
+        }
         try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<Done>> branches = planned.stream().map(one -> threads.submit(() -> branch(one, state))).toList();
             var done = new ArrayList<Done>();
@@ -219,16 +229,18 @@ public class AgentLoop {
                     log.warn("LOOP tool {} was cut off: the run has no time left", planned.get(n).name());
                     done.add(new Done(UNAVAILABLE, state.millis()));
                 }
+                catch (InterruptedException cancelled) {
+                    // The run was cancelled while its tools were running. They are told to stop, and this thread is told again.
+                    branches.forEach(branch -> branch.cancel(true));
+                    Thread.currentThread().interrupt();
+                    return planned.stream().map(one -> new Done(UNAVAILABLE, state.millis())).toList();
+                }
+                catch (ExecutionException broken) {
+                    // A branch turns every failure of a tool into a sentence. If one throws all the same, it is a bug of ours.
+                    throw new IllegalStateException("A tool call failed in a way it should not", broken.getCause());
+                }
             }
             return done;
-        }
-        catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while waiting for the tools", interrupted);
-        }
-        catch (ExecutionException broken) {
-            // A branch turns every failure of a tool into a sentence. If one throws all the same, it is a bug of ours.
-            throw new IllegalStateException("A tool call failed in a way it should not", broken.getCause());
         }
     }
 
