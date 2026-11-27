@@ -31,7 +31,7 @@ class RunStateTest {
         var state = new RunState(1042, "Is my newest bill paid?", System.nanoTime());
 
         state.modelCall(new Reply(200, List.of(), new Usage(400, 20), null));
-        state.toolCall("recentBills", "{\"count\":1}", "[]", true);
+        state.toolCall("recentBills", "{\"count\":1}", "[]", true, state.millis());
         state.modelCall(new Reply(200, List.of(), new Usage(450, 30), null));
         Run run = state.end("It is unpaid.", StopReason.ANSWERED, null);
 
@@ -48,8 +48,8 @@ class RunStateTest {
     void aCallThatWasNotRunIsInTheTraceAndNotInTheCount() {
         var state = new RunState(1042, "Is my newest bill paid?", System.nanoTime());
 
-        state.toolCall("recentBills", "{\"count\":1}", "[]", true);
-        state.toolCall("recentBills", "{\"count\":1}", AgentLoop.ALREADY_ASKED, false);
+        state.toolCall("recentBills", "{\"count\":1}", "[]", true, state.millis());
+        state.toolCall("recentBills", "{\"count\":1}", AgentLoop.ALREADY_ASKED, false, state.millis());
 
         Run run = state.end(AgentLoop.HANDED_OVER, StopReason.STEP_BUDGET, null);
         assertThat(run.toolCalls()).isEqualTo(1);
