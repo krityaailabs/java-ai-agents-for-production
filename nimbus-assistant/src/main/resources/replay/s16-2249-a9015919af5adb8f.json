@@ -1,0 +1,181 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-499 Standard\n\nPP-499 costs ₹499 a month. It includes 40 GB of data, unlimited calls under the fair use policy and 300 text messages. Up to 20 GB of unused data is carried over to the next month.\n\n[2] from the document \"Data add-ons\", version 2026-04\nData add-ons: DATA-20\n\nDATA-20 costs ₹161 and adds 20 GB.\n\n[3] from the document \"Data add-ons\", version 2026-04\nData add-ons: Automatic add-ons\n\nA customer can ask for DATA-5 to be added automatically when the data of the plan is used up. At most three automatic add-ons are added in one billing month. The customer is sent a text message each time.\n\n[4] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-799 Family\n\nPP-799 costs ₹799 a month. It includes 100 GB of data shared between up to four numbers, unlimited calls under the fair use policy and unlimited text messages. Up to 50 GB of unused data is carried over.\n\nQuestion: What is the data allowance included with Nimbus Mobile plan PP-499? The customer's latest bill lists this plan and a separate 20 GB data add-on.",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1326,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795797194,
+      "created_at" : 1795797193,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0fb2b21a2f251f67016b09b0c90f7487d0bd5eaab4380860bf",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCbDJlz2yPlcQhG2LjvM1n8mFBToSfH6uMlPr9AwdqlO08WMoih5EnHUe7iKccAjTcts5sK7tLDRcPTzCFZgXCBwZCyaBdh5SSpSEFm_yKj7jD-chRj2prnOkY3ku_kAtGVSoT7K1z5eAg1DFvj5d1sZD-jQL0S2CW3tcIs0O7IqJK4r9pa-pUD32ek2SEO8t-ZcdtyBGMKDMZ6Ma2wLC62pDO2cHSMM5Z5ikSxKVXeKqSF-g5He0Oit2io-tGfzopjr57IC2NhHr6rQi5VDw5QhweClAnhorr_3yvdiYHVLqhN4aMcxr0OJV5Pj1MiK4pEBHISFpsZJg6oQe2uikSiavdCfnGMp0L68chrbtvD9b-3-MxOcxBWx0FwJjvHW3hU60HzPd-GcpPNoxXdDZgk7ZOGTdGO9Kr3lxN56Emjqqa0ijLrxGRY_F8rDh32URg7E5YcV2svXH18HD3Ug_kKGd3wiIUblaorAcggMW9ixA4Ngr5_0EIEpt3kOMkCaxRdy-ER4_K7sMRCq0iXokBdZiUf7-XnM1g6yUAraRJB5co8p00Ef-nquIwu7o_ijYtc1wAoJzc5JU7sFcI5MMP66nEhZdFcee0LW0uk_G0j5K65TECHEpNeNOC60AZn9eMCyj98bzAKKRQT60TkBVYwsYDv3ReHvIwtGjY-dumQFyl42-Ft39zm9x7qygcMoWQSZj9fm44jS-g7G5m7DsCQ4ymIupmGbANAUwWAGNZ9FaF1gMEvjAyDPiGiKFfXNN6loUTc3SBxnVvUTuerh2eiWRNuL8-lLNJ35VeW6i3UIUZ460NXsiS6PVplCMp4qX1FZ4hzZguuO2Um4lkiKVtZOWJUNJCgK9XSUR_h0SiTG8ZMIQwUW4UVK76RIAMcOGu3SSCTFwo8IyHcyxrA8MTvINCnI4sdvjMy7ZoyYNH6qW7TlpJNGq2YyI05hDicMG-kZvnUvEGOTZ5ohsQ-Tj59o67KZOxWi9r5K9ks9KcMDYNfdMRPcrDOzfIWe9P8tG9mjfPxHMLBdC0s2o_MSckHOS6f-tMfRI-sbMNVZPgRHVoBjn-5ICqazn3Ph3o_0_kVkZEhn4vaWrgno8OtR9yBg1cVAyRWX31ydOC-2vOYJp6uoD88ajiYe0YaLtvAszuAgEeJ4GaKoC4Tg_FE5DRqtWoVPuQl9UGRmPgC4txsPpMRBRLYbbYEIdUAaBELoy4xSnPXo3bxyokPIFM4yvRGzGMsV2KXDOzWNMY8ReQFqfA-S1NahVgH5GPdgJrRSHfx4AzJ6JRvsHo4TewDEN0YOKyERYqrTwKagTbEMAPqOFykoHhUhYWfuRdEcpm0TmG8DNp6xvHsPljgcfcH6WtTLtx-5sxITuTGZDlNvpcqNv90Q9zsHZlHYCE2108vwnf8zYIIikCPxEkQAG8KRoSvbeYX5tgQaE91C-0nY_uf42QFzUg1NYTIGz2YTvcj6IcNGwRzAl4YesmXT7Bv5eqAKxlE3om_cy5eJBsB68ChOvVoGTDWx8UWGDwryyrqUadiK8eeduNtAZ9CLb2B4OuIn8zuBgKVyVxfyDZlXEpacoOQCk3Ta1sHR3vIWKpG2x4hpsotKLXXdTzukC_Tbz2TyFTTjm0bftVVOrnSuAPBTRVrOFTg43CWdTdiRiUid6KsoeEW-aetSHQC7fPMwk7cPqHdkNu4is2_jUdLWf6S0QrgjLYlMfNbnYHFSnvyw8UhAKVhab0cCRn8kx3eDuSq9PVyczPfbxHd04FEiCsuEjWCePHPWg7tgnGCQnDKT4QJX7qjR77hdkbdPhuebR4yvfivHMmwFKLqW6_sGjVLgtdpYalN68tLQ2jRlwGvZQCc_dqiAViAQqG7Y7IEabGWUoyVkvkGcJtd9-CUAZIsjNJhi28YcM2gTk-0LlaW0IXMFRCTexIeloiXuFWsiXI5cyE7s_0DxepMf6V8LYQav9r-kQRb_3hcJPIbr5WXDP1zkUGlTSNYQ-TgfpevC08-vCH7PFVG3UKKYPPei73Hno8W06Ahyuf-9O3nG1q5qZSMDr1wK5zBApNeech8-Parkd6GSvSKi7ovp3FojW9Jh4KyybnO_BOG1xuUN6kDahNA2FPeCYEVCaaPm6msnx8EeCjrjTSo1oRuvD93nNQ8TMtzuNeJFZaxTmMeQC83QZTgN-MXe-arH2U4hOW-swvwPmIMzhpVRlMEXDqRMYyjprGkFWeOKuSncC8oTXGtqj203Zt7w6elrDo-KCLhg2xLxkm-XYx_OB1bPLOe6YRl7xZFbOBYPQYJNucFPOZHnuKQ4n0B1CJQNOjqAg_9hteD50RB2IFRnsCp10bDFdk_xBW_OEd2KaxovL21EDpwloGZ5l2pA0qhQZexDt_atgTDiGX5xE-O1-O34erFNjyLdHuFB1F8NHGP7mLqvBEW0d80xWlCuJNKcxQ41Y-IJC12fSFL0qm4iIZToRO5Lu0m0TBpNoPpwL_JU46wvEpeRsNDRAW9Yy2VrQquBzIdyhzanYmMAf4XQsG1nZ4rKtYRBUFO7HNpWKlKUaxeFpV9cJ7nm-o6QIH6gLo-iz9K0-hIOxJ6V69cQrCSoLUG-ejg-OSONKun-y316fog9Sv8HDvB73tR5-J4LU7u9IfeyFmcXC88t4UMPCretvmNAh7pebdWp_q-PyBbEpBwrHveCMtTAPti_dlvHNwJ0DpqQGkUJ9TxNmhnYMHgh29r0FXtZa37KqAhQ6G9J7e7qEuxJLN5C7DvjaiCIcZCl2VRtMmXaaB-761zjwSiZAWiDiBcfiDGg=",
+        "id" : "rs_0fb2b21a2f251f67016b09b0c9969487d0a4d2d7f43e380cfa",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"PP-499 includes 40 GB of data. The separate 20 GB data add-on is additional to the plan allowance.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0fb2b21a2f251f67016b09b0c9a7ec87d0aa8c74c3db869b6f",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "answer" : {
+                "type" : "string",
+                "description" : "the answer for the customer, or an empty text if found is false"
+              },
+              "found" : {
+                "type" : "boolean",
+                "description" : "true if the sources contain the answer to the question, false if they do not"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "type" : "array",
+                "items" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "additionalProperties" : false
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 702,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 71,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 25
+        },
+        "total_tokens" : 773
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

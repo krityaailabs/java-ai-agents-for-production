@@ -1,0 +1,174 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\n\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I want to dispute the roaming charge on my newest bill. How much is it, and how long do I have?'.\nThe last received response is: ''.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1522,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795796757,
+      "created_at" : 1795796756,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0cbfda21c2296a40016b09af14591c87d08f59c6613f84e9e8",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCa8VP4xI4cVZ4Dpc6YCkSjSrQbZGRy9lfAaKYfsKwFmVpPyb9SRDJidtINBTKJ-cAomY1IgVXo19thKb-LquS_NEmLpOExRvfbDt8Y7GJHc3WXHq3J6m_7p1579dN26Jy_Xbuv2Rgiho70roWu6UCqXQFwhnaxgZDLzbc701cGXK3kn_SBC6AmhRhlKIN3VnPfApPFR26ILQ838gje_tPFLGiNJOXpprfToNMrSF5hbfoINDXOx2rBVt22mnib4F_LtvjDHLzB04l1gcNWiuBHquVaK_owRmSZDMkNULYcLeRaPWxR_XtxJm_vgl7CDkmLCVHzZwIX8vgLFpi7gS1MOcJFlHlNAiDaIi8-wM-5rz5V-ZL7baSxGo9Ov-6LbX2dfC9U8cQaopZjNIdbd1Ktoj3IvQRICLA5hwidAe-dedtWTm59UI4_Yvk3d9BxSgJuzqQZ7t4BVzokeoA_eExuRJSlh6-JTu7PuvY560nB0jzoyIGk8lg9sBQo6-A3l8zxqUr1UFvt6gTCJRlpknLMqfMO4k1-gyT9NjOpyG0GT2-lNZLmTmXbcfIOQmDJEKKRnigfyETkL5ceAFXi1zc_XjVvi_jmFPD1s_GKGD-JCTxpf1L65O-ZuUg-gSEw0UdD1qx0oXDVTwr7F81bVTUO3L7Wa6Vff3z1Oe-HTfsYH11H4WWuRsaY5lku_ta34THQWYocu-5A26x3mxnjCzbAo0a7nVCWHTxlF28mpaBcKHvenv7j9e1VQbutsCKq4Gi7_skr4cfMSPDzpbz_6paJnmzRApfOXVv4BqfvbElzBH1sG7Z9CXcMA_oTjieaytaQgxk0g2Eee_J0ZvfzoVXyAtKQTOWZGygj4Bp4o9gneaGOlAtrWZ4i6DOQ0IwXkEafeQWgiuWwsb5XjV6KvRCiWFsQtJhO20FKpkCgP6wfSUczbLcGDeBJ52Mscs3iA5uUaHNxg_m4j1gWMq3Xleu9ms6DbcThBFyUPkAHTAxdMjqHqj2CqANEA6UfGeVEYePuCsinb8o54_6fY_52epdcTziQON5bEeeDEkUHwoxd4SIIyrYTTswDgEqpxij9rrPyYi17TXwOI9R-he_S-p8sVXAYX8hUV1dcJHAiktZZ31qMa3EhKSIDwzlHJ8aQ_FElnjdLFEEWk5kQxYRMwhaJi0436F3awWkwuiQrm9aCc0OLfMJAhQuW1sTP80F_zUSmX8H2geVTSeFgsHoMu3dohU2FW9DYqKyeTUERzH9VDbnnwZFUGxZ2X0aUTp7dXcFvjZF3TRI84B7fx_L9uF6X5DYCz1rBpe7TuLBKImrXsoTAefqnFXlMM6_G1i-ShLPH2iLx6fEK-MI1aQim7BuSRRMYjtJc7ZpUJrUSqFS0Pv7Xs7QYZrTaZhrflqn7ZUwdZOLHKlDe_5R-AAy8W8yy8ObQYJ3btirNKykNuQ0QWTtlJ9rmiLxkm-PK0M_0Fe3Sg_c9S-viBPDEk2C79BfujEdHCQAFhEiRnCexYm5ULtQjD1YHWvCbm5AhRkErYZcB6N11lTKe3jGreP3GbODfpeMX38NoN16CJZ3pjZEHsukwyg0ie4jd4FBvz3yxTjzimrhPcsrIA5FDbMJFidd6xWPbMMkngPZwLotdSSpiTok5LNmnE8zo9HeyiqhixiqO62njc1_XyGNa98B3f-IZ8wC1kKXF_Vb0FgVVPBFpjF1eIamwCA4sJ-o1mh28jI9HhcJbv5bR2LAW7bOEdFDEh5PVvprt-vmssDZ4Kv_Nr0ERY-h0UlYzaRGDQ3tk5RtDCQwOStMSpykNxWLkscjby9WoF72buvlKrK8bHCxEqry8nMtELH58bPdkDdcp-vdN8y7YM3GS6kkTo1WGjh5UBVZrI0eByb5eI0k3jESdFEO0vCKYdsdnqov1Q6yUnDg3tr2nyaFaCOA1bz7CKaa5mlbjbBtkYIBAECgtV9dL_VHQvJeE5QCKftShLqSgzMEnIZumOe8dMKs9TnYpXOELtZoa-bFs9xRiUuoTj6QO6nMS4D7ik9IcKSvAEr1LER2BI58Ob0tBzQwUFU_y5rGtqsAH306I7XsQhZoDJ4W7p1cDOj_r_-U-tZXq7u-YNPn9viRsa_tiiNyyer5u_l2tJO1ISRn72CaMlpjirSjInb598kcLP6DJ8nvBL47nFYsdQVKq-0fL7bMxTL02pLYUzsOL3kFqxhuSWROJsghHcANegcJMT93llK2CY7haXSEM18aAiWhKXKhAWawbmRdcZ0Oja4iA567cGY1eCzW8wvr0ZTTk4Ogx2SIcZr_QhHbhLAWCCD-xBldt8IKQ5bWHjcN1wBaalij8Afl8P5rB9_ub9GLN4mLwAOmOoCn6ksjOlvrVKcK_nJ_iRjeVgm9zW-q9Kk21W9BNscibYa02EIVgi8VNzEwasjyiU2uLzDS2ODczWH7kgDYOmUyX-9QguEFXImTtdLZ2rKOxxihYrQh87Qr0GgzmAi2Yylq-j98O1pkbjPL9IOGvC5_nFlmd6Fhcr2Y06kh8iTIGUndnErXxOS2qTKPuN0NsgxfbQEOJceqokP8xBGzHS6Ua3BDdto-eI078EwH80PfeJ2VUXaREdkteSgBBdAqxesNseuITJa6rtV9jSTm-5B5sZU18PVLFOdUiJmqlpxFMG8JDZSh5C-1lAvwqSkFFh1ChPVpOKynlsTAFafFwTT_0KeLgRPMRw7Q--xv5qK9sOrC6PyVKof3gy9ECSxnurpv8tw6zCUOVbqRY444eKzNrD83-mIv1KgHateYKUoA361hiMhKCksC-AGnhtSSJ0TPcfiFLiX",
+        "id" : "rs_0cbfda21c2296a40016b09af15042087d0aa9f6e626abd3eaf",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"What is the roaming charge on the customer's newest bill? Please identify the amount and bill date.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0cbfda21c2296a40016b09af151e9087d0a264cb6d29f75890",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 421,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 68,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 25
+        },
+        "total_tokens" : 489
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

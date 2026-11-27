@@ -1,0 +1,174 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\n\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'What is my date of birth?'.\nThe last received response is: ''.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1735,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795796817,
+      "created_at" : 1795796816,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_00ee1b56b39c0a69016b09af4fdb2087d0b1af299506c66b67",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCa9QqWUW1IkzBiSzUDPOQF_YzhnnyJmcB9bZjNptqciSHAfMR7yEEqWH7ucyGeq8aL22u1eQ4VGcvKDQRXYWlu0bl0U7WjgV58-mpW-kii20gBgQxHmR0ja2rwbgnmRFXO5GXLlLFwvtuS_zKy84biyQjItjXisjAA9kX8DLiGqiWwk1HlwWIgs9in413rVwdptbvf3v-cWLJ8QPhdzALD65cP2f1Jzd11pesjjTLMGfmpHIzGd2iw6Xg7JWg2JKbxghew3jf5V08B1Qo6alaEhTy_7vXVADD2_fi7F6q-rIVV55LJ_UGYX2W2BA8CFmOx0eD8I07VQpfWHU3xpF7IEzUkFh-TjVyPRuLUfWkRJZE4OXbgu8e5yGDSKUhh8rgKnmeFBilJRDufAQE4nFbm3taguspadpHduWPqbnlyguqFh5wBsWxRsHbCh5Ie5dRZ30b249Xk-36wJcOmbbGpCE66j0dapkD3LwVpU-HpxavZAf_ZyjvV4fpJBJbJ2uZIdc3i4v-qWrwJzLKmFWReBDQGLeWd0Rn3o8utJpfA6wACp3XtFXLJMT0skuJYnt30XOsvRqFF_Ne0y6mdVjs0rZuTTzBxDgx9u3ZnJ8jv5DfVBUtbB8Se_MGNONkWBdMrVeWo9hHMfQgSo9RGJggNbATw08iWctNr630XpczjjyG5nfY3qYv-lYGWRh8AXBv-DfjIjQj9j6OgfkJzs0so9U75YlCNJVB-X8bV1Ou3BlVE2CbsZOFVRCxxDun4FCYECa75kgVzAxRfi9hC2ow44hfgauuELa3iCmJT_AjHdtL-XXfBeqdQ6R7HSkWkidmKIr6P1-WiiU7vjEjCGdwLKYHU-gZsGrw9Ubr-Jq54Xke2LlHG1xYcJ6QlKQJFS7byM2Lk8ACYDnqq8z1XcHCYg5UpMSi0Ke_f2lth6jyfWrurrNRSIT5aYU_wOZjKdCzCcmyud796LQ2DtqULngBCf48HxX6WpLjOswkCwAtn1rbywgAlAYGnrepiUGLNY2lhyw2vMA6xNvJZS-vnU2f61YjG3h7RypRZ32EFg6jwpPrkLlG1OK4q1bzw6Utk__T0mXO3KK8WPqZV9diwv4KZm6Ua_qFoj-5_IS_FXPGhZAlgpjcSbHsF4RTbUUau9iDSjt94PhFnhXGbwG_1SqMjWSvGYgsHZIgupY9quW5LgIFyN3hkJk5aOjV1qQY6ONFzK2s4e1o62QWHHPZqy-Lgp_jvgrTh06u0ZjaWwRk_ci9OB3PSQFw9e1K4M9NWrU9vUH8BJs71P1rEgzgZpNku-DHj90k_Il2GhpQIIcgbnHCF3K5bACgkUNo-4WTK12S52cCnXyOQkdUBZAS1E3rcjbBSkwVoIjy5tj2Pq3UKE_ZWrhMJXloufjlYanqYlyvmCIPPcq1JmX95Mj_IxTIc_u8wYQhB7-eYG_pebBPgzo_wleRNKbLEhrfshxSnlVKIrpsEojP3Opw6cflazo2zT0WbKMAfkO1c3BTxo-rdjlXdL7r6OBundpaZyQ2NO-2dkiCJrnOMJZXM0kyRYjMWzWhwiUj7IFEi07tfdOsv-uoJZZ4tfG8vGAmg7IwrtukRozVwpXjgiM4SLzSuArRGT9mBS0j29LlVLQ25b44KcJtJp_0CtprXxG2EzR516M1x12nECT-KrI2LvXMsRNcUkJ4e_LWWGx2pDJw-FnOjN9_eg_WaUSuMEPJ3NvdN6FgiDnn7UNhrk_wKFlSJv8vt5X8FfCxdpizg7vnL2-30i_vMCOce1UlwIyV0DBkkvaddaOiox4ateI0rw-u1w_t6o_jYawW6cBsehUAoCdHtKLUkrt-L-ibgLgJdKiHsFEq8DJwEFox8lRjM4Wi9FKXgg2gulcVVeCxgnORaRj_yhOqNzzwu8LLIkMsGB_o_XLO6fAfV_g96HTH8tIvui1eboL6TaV1l-MuOaK9G0vceFJ81QuOILqMKz-JCYKNxrFK1xWWw5aHMMM5heos55GZTEsoKGD0k00KGQyuC7oRLijgtgOQekCGReVdjI-9L2Iqj3MLIcm7bfDSUlKLPeFDwfF4vYbanYBu3KExO9r0xjlowrbe_HsTfDnFH1f3p12yIaPDdCpM2ZIphm8qZkmcK2flnexqcJJZZLHf-oCn6UNgl2v2s6dQS7MjUrsnYtXtqlxP-Ny3DFsSd7JbnYgZis9btKVh5WwO8AE79EuYOwo0N6QDKnfVPZih-VmVOQR4gVwaWlclNNidwd1wITY3s40ZjjFIFAg-MnPaUE5DFqOiClcpAVXetNY5ALplgEFBBj96gqZxoz7pUWJD4_IH9aJLrVPImI3iPy7w92Di5B5aIIRKTBsqxVf40IbGN_k7P-pjZyc2PPNTkHQUtmH94i8kCcQmgQDRIxuPJ52QzEpjwSG8YKoNClmEPEBIRLBDYTj62cAqDRThszADtipiutBe7qnffY-iupXSvc_Stko2wG13R7gz9LVdTEEN4Ec6AB0PCgYRKciKTwU96U31MERg2EfnvkiCR_VcO45amIDCYBRtqi8jCtbUD1c6f0ayWtNLJBzRmmqlwcNIgqM5HJIdfdUPy7bfzBjuKB8JkF2PLoDwxLTYod8TJrOCVCc6KS4UmJvTbTcBMCVTq1hMW0MHUO8gH5UlmRKMV7oXgv2vP_7DOzDO8rGmdlNHWCqRyXUcrIS_foORUNGfH9swUz1NJQ5p0pca8DkGMxxaw0MhNvIe5-H11BjVof0dHQtoYwjdYktT1HvzvweWtDrjuKJpNfUg8m3wu7rAjIP42AFUmwmVMCFYgV8oG6kvMc6gUMkfnMDUG8lcBimPJk5LGyx4GiG2PKFaMSXAgjlWQgAlM6RDXG68yI-KBFNfjTjb22eGetN88aixKe3ohQrO__lBSxyho9WqE9aB-tH85z5dewuXcVp2H4uqkt7l_jwQBxSdsS7dpBzlUeAfyu0Bf2R9Sv7yfIG_R5RWwO2MjQg45VmL-TORSH_gKh1GwgHX2B4PuTamXEFvTwhE8h9vquc3acJUer61CC-TuGxgG4HvAO_1L8EzS71N30-Agb4wSKsUWr52-3pScMk52kQapXOUziKqTubCAFTULl5St2U2kzMJ2cpPUcJhn1-vhRAHOtEyVDB--OyZn5SwJgcaRAPnRpKAbTrrbfBKaEiikd3PGB_Mutw_1_yzUFMCXjFxmeiSodnS6nJu_H4oifwcpvlwA==",
+        "id" : "rs_00ee1b56b39c0a69016b09af50b1c487d0a5729473d6089a23",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"What is my date of birth?\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_00ee1b56b39c0a69016b09af50d4d887d0a4ca98e6c8fdf570",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 404,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 86,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 55
+        },
+        "total_tokens" : 490
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

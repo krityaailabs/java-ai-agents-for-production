@@ -1,0 +1,219 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "What does the PP-499 plan include?"
+    }, {
+      "arguments" : "{\"question\":\"What does the PP-499 plan include?\"}",
+      "call_id" : "call_8be2af50ec3f409eb5f8f156af0e1e37",
+      "id" : "fc_0b66ca0d833b394b016b09aab7ab2087d0a3090b0ba0289b44",
+      "name" : "askRules",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_8be2af50ec3f409eb5f8f156af0e1e37",
+      "output" : "PP-499 costs ₹499 per month and includes 40 GB of data, unlimited calls under the fair use policy, and 300 text messages. Up to 20 GB of unused data carries over to the next month."
+    }, {
+      "content" : [ {
+        "annotations" : [ ],
+        "logprobs" : [ ],
+        "text" : "PP-499 costs ₹499 per month and includes 40 GB of data, unlimited calls under the fair use policy, and 300 text messages. Up to 20 GB of unused data carries over to the next month.",
+        "type" : "output_text"
+      } ],
+      "id" : "msg_0b66ca0d833b394b016b09aab91b0087d0b8dc4ebd265bf353",
+      "phase" : "final_answer",
+      "role" : "assistant",
+      "status" : "completed",
+      "type" : "message"
+    }, {
+      "role" : "developer",
+      "content" : "Your answer was not sent to the customer, for this reason: The answer has ₹499, which no tool returned in this run. Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool returned it. Do not add, subtract or work out amounts."
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "askBills",
+      "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "askRules",
+      "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "The part of the customer's question that is for this specialist, as a whole sentence"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1444,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795795642,
+      "created_at" : 1795795641,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0b66ca0d833b394b016b09aab9ba1887d09df6e8ed75dd5a07",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the first contact for a Nimbus Mobile customer in the self-service app. You know nothing about bills or about our rules yourself. Two specialists do: askBills for the customer's own bills, askRules for our plans, fees and rules. Decide which specialist each part of the question is for, and ask it. A question can need both; then ask both. Answer only from what the specialists return, and keep every amount, date and number of days exactly as a specialist wrote it. Nobody checks your answer before the customer reads it. If no specialist can answer, say that you will pass the question on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCaq6LomRFwE6STAvcIdszKRhKqqSbigZvKcIrywhE6NZa9TlGYSedwi1FCn0VnN6eMf_DIgbEzpX31QBeerZPyuZBx0C5hzSYzeO8YcbTWDMMPJkNs1dOG9hL_FfUidu7AtgDR9WEm5cqStSvfOX7QaU7DxNQvGANBnjd5YvqIo044QPvK3UDAAWTRgpJainN_uM8r8mACm4Q86IfqqOoXr4O-iZMSEHpslhvpcOe-6piJ0ZvhbS0GBxbFSga9il1QAi85xg9cQMuge9HiL-LQI6vzAQcyvKrtrylOQ7No0LxYYpwIBY6skMXOCsO4y7x1ijTi7_TqRCsgR-D2YIHLf6YytqAzeDK9ahW8RCjo0Hy-Us-eapytp8BgplaYzx684b_HHRf01_E3dCZ51iB35NVXLF7pG48KBATEvG_2EDokN_Km8A-xufELzQg5dKl4W7mvqSN7RDMqTgQqlHFq2kH5qHcZ3Kecgr7punlUrEDFiV7y_32mQgUMiY2gDPAAAcpX_spcybxSIgBtUn4Co_WVlk3dPONafJvAmZb9NC8-E3yi78tmgkwCzClz7oVFhgInKpjEPob_CSiSPS0L1A0SrpRr8Ue0TDN4aCRjq_nEvmzdLL-jML7hcgAW5ahRq9eNKLnVIMgouNp2-M42v3nHbrpEnw2jePFYtmUf5bEzKOqI2rifzMiE8onO7T_1Oe-SdRH_PyRBS8IqiOMBLFNiBKhZDh-eGyYM_NMIlGQwXHbdpTaHBli7f7RFkIeUkz2AjuScmuNI3nPkuHdjgKba48MlNKKLdYBt6CLg3L95HT5yFCFchVglEWtx-TXGemqi8aoPKVhCrzNjI_aYG1-7UZ5VYgy8i-Jof46wf_yQYEhnmkCwpugjfoPX1dACRAZLsXADSWRNQgLF-HjMDCYE6x2AeLSUPK6432ogPDgjZGtZb7vK63CKnlS1V4aX8cwbJj1F_3R6hEJyAGdIwqnEK6OVbVJeCHbgvM-gnUGk1tAO8hfqqBEXPs4JzTnEsUNAQ4gQpQA_iU2R5lLVqvxbqvtPuQQoP6xdC7ujBxussA08NVuSs7fYv-N20QB6rXL2296HdCa0SloMDuOPHnm8AkcpInsccRTlt70IOPDlFtI60ys5CHWAlkr8svC3kyVQMpDmzHUgnvrlqJZUbLVDHjuJP_DtmXlRmRCdGOevCNFmf_Aef_JYqZVKbmYacB-Winb-haf1l_wKtV0NSKeK8nT422Vm6MUXvxXQr6H4BwncRMbE5GJJeYDZ_flZXVJAPpw4hNgqCUIdNHfm1DpTyzA5-lIQ6DLWROdhETm_OHGrcDR8FkgCutyAL2_tYzqLdU-bIZdzrdxfgDqj8W9hDIzaiijIaKGdrTiepyeiH8KV7QupAwKzNB-cD3T3vk2s18qX7PI7fdQ7UhaPUMvOXnYw8RNNeItBf0AfiPnYZtn50ENEY4cfVQB61Xm74sBa6c3Ur0AD4LKHVXmaDY-gS73Jal_BfkY5Sq2R0hMNETgXbfhANGJCDVsF4OpNu2zdcrY3TJlvNx1KVGabkgbZFeG1hhnzRfy3eRixBC57wpuROOoZ2Pn3DdhA3zR9tY_nY_HjNulCHaFVXwQxSmSeHSEPHc4KVPKNzLv3stLreNByR4EIglS2Z03ygdQTqr50wBrHGP9YJyxWbd_vskZobxtiozGiIVFXayJq9IVLfLwLMmmotZIlUxEI5d3vIZ-zylfZxNX_3qBCgswOoxF7tQgp7nqSVON4JssoLLH8SvFpk0kBSsmBFhUF8t94h4b9tIRkKrdVmhpIRHx1ua7NsKzLSJI2kmJJ8fHOudNgf46mxIBv6IgepEmQXzNl_rQGTQfn3uIju4-Y4QQUSF6sXXhLfHfM18aFNzpVhmCMCUmuHqQnbU-B9lhH3GFuQ3B_4Cxtm-3ENXBsT_PxzQZVGuF3X7rt04X6yOtZ0rSDTMD6-NQNDPyZJZYR_NV-CgZuhlU0FiSozu6inBLJ6zYNdsb2WrPopWjxgfALBElTPlO15lzOvELdOSrNLw8yuOvzm6z7z7jZlNAhfq11eFZX27UVgBVx3lffWi1ORyOmhShzFTqrsALY3Dd9tYc1ryccQEf_H7eNYoozbjK8uanOHojK4SAe8zLSp4wNczPGUw3OwIDQDkcGBViD0fK4_6d8laRAvqifaEyj7YZqOh4d1tWiRdkX92YlhWFuYupp_5miciWBeaG7nPcUV-BpXqO8Fo0qQYaObcOIp33AJSwkjGHL2P64evdVLaHMtDnABJ3F7cILHezo94Um7-t0R0HwyPY1DzBTPB3oes8yUyztwDrF55Drd574qLAouDfMhjgPcQEImybsbI5D36VAxV1M9uN-mYNcrKgTMYS5oM8B4H8QXEeaKk-kYZbgfb4NDHRcFC8hbHXHVdf-4d0gKlNdwVXWDz1HMTgn_M2Xp573dajtgn4hkIh9VcbN8x-bgyXSzlSPct5VaLnQ677WB2sZJF0L4IH71JB_-_NVZqv2FgGpQkQRSIEcOENxnkZNEBxDlqqa4chqUL4-hIeL-CEhYmcU-Y_mawGRFGmMo3Jh_To6bQgu0CXDlhKR4OC_-iYfyh9adllS3aAUYumLemCdSJA2ccWsPKe8rxEo5liANRHhQPn0kt2jVTHT1e6zVIAG0NVgnH3BMEbxoYM5HgY3ME3mP9EmKncGbUkTUi1YQq71GGneeLy-cLW3WnmyERtQKVf8OtEOXjv7IDLV-ZJTrBzVymud1fska-DW7qZjFO2c30GiRVuRvtZI262bvKdwZ69uGTXWbjhGvtGoyuxS-uLch9X9amFvJQyayjP3nsbjt53fySlg3U7AgZAh72t41nMD1fjeO-zIAa_3K9SYx5E560ASkUjKURm2-65JDjUUpK74xlt1AGBleEoEgh0oapenlu94o9Up3aCQK9rv092Ij87-f2pfWppFgYo8iHwQokiWDf-WLNt6QM9M3NokSv27aYFDDIrhYQyI_hCsbxY_E6jfPyJYe49A4fQRZKvMYNE3TZ_HDeqEDqT3v6AZdHsib8xqvRMCKz2ZKVDxcwuY-B_Ob1q9kSexuhEFSuOdc7R_HCQoVVvSIZIrnA3cxbt-Kg--G8WeiQQfu9LEjA1qpkAzU0herirR0ND-YArkOYNIdR8OjIXwAlvQoqKyYzWUKT6yAgLkSl9RivloGXv3k236KIjX-ZTL-2kIH13bzhlxwjfvpBf_vts2aGc7O4maBg-njmdzgULzy_bNC970v2Q-DzsNsP9sxWX6bSm4Ab2_yRn8bLv6RryyXQllarICspqzjm7xhIIvuqg9LBailhAAfwPmz5RFmAJTcZdAo2BttoW1HRbLeirQrFEQOhtARnEj2o-G1dK-C6UPWxBcbpkwMULTLGGW7Rv1rr0300SMwEowcP6yEQSaujOztHIAQ9HOEMXYX-V9u7yVhFWg7lA-5XYrrSAonDbGjJF797L9Udx46CYdi_Ii2di7r1fQ1RMo_3rQro3StYj5YAMd-0QFGeY-MD-Ur4vvkswOGbL7WXsItf66elQ-8asoYXcoemL_2zlgIGBae3iQ2_VCzDc3swFreJQDmGkA==",
+        "id" : "rs_0b66ca0d833b394b016b09aaba8cd487d0840992049a015860",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "PP-499 includes 40 GB of data, unlimited calls under the fair use policy, and 300 text messages. Up to 20 GB of unused data carries over to the next month.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0b66ca0d833b394b016b09aaba918887d09f7963a1edeaf00e",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.",
+        "name" : "askBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.",
+        "name" : "askRules",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "The part of the customer's question that is for this specialist, as a whole sentence",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 509,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 105,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 60
+        },
+        "total_tokens" : 614
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

@@ -1,0 +1,239 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You answer questions from a Nimbus Mobile customer in the self-service app: about their own bills, and about our plans, fees and rules. Nobody checks your answer before the customer reads it. For the customer's own bills, answer only from what the bill tools return. For plans, prices, fees and rules, call policyPieces and answer only from the numbered extracts it returns, which are from our policy documents. A question can need both. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the extracts do not answer the question, and one of them holds a rule that is close to it and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each extract names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. The customer cannot see the extracts. Never write \"source\", \"extract\" or a number of one in the answer; say \"our rules\" if you need a word. Do not answer from what you know otherwise. Amounts are in Indian rupees; write them with the rupee sign. If neither the tools nor the extracts answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "What does the PP-499 plan include?"
+    }, {
+      "arguments" : "{\"question\":\"What does the PP-499 plan include? Provide current plan inclusions.\"}",
+      "call_id" : "call_2740f29568444f8587f3825d40356235",
+      "id" : "fc_00268b50241571c3016b09a86a39c087d0b0050162d72cd431",
+      "name" : "policyPieces",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_2740f29568444f8587f3825d40356235",
+      "output" : "Sources:\n\n[1] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-499 Standard\n\nPP-499 costs ₹499 a month. It includes 40 GB of data, unlimited calls under the fair use policy and 300 text messages. Up to 20 GB of unused data is carried over to the next month.\n\n[2] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-299 Starter\n\nPP-299 costs ₹299 a month. It includes 10 GB of data, 300 minutes of calls and 100 text messages. Data that is not used is not carried over to the next month.\n\n[3] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Changing plan\n\nA customer can change plan once in a billing month. A change to a more expensive plan takes effect at once, and the difference is charged for the rest of the month. A change to a cheaper plan takes effect at the start of the next billing month.\n\n[4] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: PP-799 Family\n\nPP-799 costs ₹799 a month. It includes 100 GB of data shared between up to four numbers, unlimited calls under the fair use policy and unlimited text messages. Up to 50 GB of unused data is carried over.\n\nQuestion: What does the PP-499 plan include? Provide current plan inclusions."
+    }, {
+      "content" : [ {
+        "annotations" : [ ],
+        "logprobs" : [ ],
+        "text" : "PP-499 costs ₹499 a month and includes 40 GB of data, unlimited calls under the fair use policy, and 300 text messages. Up to 20 GB of unused data carries over to the next month.",
+        "type" : "output_text"
+      } ],
+      "id" : "msg_00268b50241571c3016b09a86b86bc87d0a20b5690d3fa6850",
+      "phase" : "final_answer",
+      "role" : "assistant",
+      "status" : "completed",
+      "type" : "message"
+    }, {
+      "role" : "developer",
+      "content" : "Your answer was not sent to the customer, for this reason: The answer has ₹499, which no tool returned in this run. Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool returned it. Do not add, subtract or work out amounts."
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "amountDue",
+      "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "policyPieces",
+      "description" : "Search Nimbus Mobile's policy documents: plans, prices of packs and add-ons, fees, late payment, disputes, fair use, and what the codes on a bill mean. Returns numbered extracts.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "What to look for, as a question"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "recentBills",
+      "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1618,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795795053,
+      "created_at" : 1795795052,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_00268b50241571c3016b09a86c651087d0a6c5fc70fa7fc88d",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You answer questions from a Nimbus Mobile customer in the self-service app: about their own bills, and about our plans, fees and rules. Nobody checks your answer before the customer reads it. For the customer's own bills, answer only from what the bill tools return. For plans, prices, fees and rules, call policyPieces and answer only from the numbered extracts it returns, which are from our policy documents. A question can need both. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the extracts do not answer the question, and one of them holds a rule that is close to it and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each extract names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. The customer cannot see the extracts. Never write \"source\", \"extract\" or a number of one in the answer; say \"our rules\" if you need a word. Do not answer from what you know otherwise. Amounts are in Indian rupees; write them with the rupee sign. If neither the tools nor the extracts answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCahte7N___ybGu0fuXn8G2QQScai6qZNY_1PWtf_iu-nPqKtcipaq0x6Se8Qe34bOf5tNSHehOoBE11_rVy4nRmQ1vpDEzjAaAvCm6Hc38I-xSui9WqsUvvk_vckhEpzlkGgSyOAQtO6ha-btiVX_6ChCE0hwT5xk19m3qUcIDTqdUzoCm_HgU6SJdqF5x4-Zt4kv1afH8ZPPPVd8oYkmfWKT_yQmd8NC_JoyQTeyNvZZ3OxlP69exBLpdhZTjgnChrfojaO_6YlHqkJyT4_RQPZR1FSJJFazHVI5Gfhen25maiIEWcT6oZtq92abzI11SUiPkLJ50M8AseyV-HHrpHbFBd1UPPIG_AxAeim5khIX47Zj1ZOpyfmaLMQdjXKz_-OEf1ew2wjbtbJgyOOWbr0nH6QIA_SeRZjshUY5HburHEmc4otmAzLb3LGgQnDydvdBsrufm0inqhBdPPnqmoCorbrmat7hEz1EwzcKTs7wtaRPbhxABxJFttBdVzFQ7_RVDXwmKcTVEVRUkZZGC7AUa6Rg5WUwIBmwpKU6qYh1QGpUKYWwbaBh1TTC_CzdiwFlc4BAJc6_o_pgnaMN2A7iZqiQQ5OB4VfIXOff82VKuY79STNyksfqTlK8WEVmlgOBv9RqgxPeCTa8ju1UEfU_DkfH4JP4lyexUe0qp8Dfp-oYdwuyKe8gl5xwhRtBHp2GivvnevwTR4juQHYU_mi-Dec7WiQpmpqruORaYD5jiH9H_Zls8jj0buz5JQ7GMqAPISF3Mzka6NJJ7sZGMxPPL9JFeGUmY-97jqaxIsu0pQG9FzLCTVV4TGq6tD7BKQN_qQzecnrPPXLiaeR2Ove1VSd19uKUVlp9EkK5dioQS5FFh_hX8BZSrEoxNRsmcFT91TCpJjg8X5x902f36v9DcUM6TKHydsgCRb8AESVb4I_SV6KXym7KnaPT9F0PQzDLcfJYWY9ZlYA7tKNDv8XNWAcN61sS4eCKj_sKYXS7wo-FVah1AMMuqfkyctKipsaBnkphNd4cex8dQ1K4jPD6k2i9Rl7HFSjUUc5LLbs1ZToEmbruonHdYAlUWzTDa1fDtk6LG4q3RkIcWCPEpRKB9N1A3GTKtKw1tnzEzlOnzXGGJDWvOZOdNd_MFX3TWqYYH3HYSNVCWj2sTw4Tgzw2SMuVekVA3kbMLZCZOYar-vYFpZwxGIhn4n7975YQWlf6YYgAuSMl3JT4IYzAejKYZ65I-_q1M6IsbNgD_7SbUZk6Y0mmnxJa2ifvS-OwcKf7fV2O7V5N_KG82rCR_NdIZdDLdv38NHz2ezqG5KC7J76ZkS5dcZFmdIDpbhhUZ1DgxbJZh6-p-YXOam0NREZ8t7vIWTou9Fz5s6_DiaDTtxzsSd8sxoQQNY9vtzJ9gE1Vqjtp5FYDrqWDADSWJLVg1h18IoEjQT74XPFDHrgjMogzO4bF4APCak41QAl4HoF-V7XSHTx7NkLZfmKU1cc5DTl1acFr4YIMwc6AO_CrRPIjHo5FC8OlJRsqMZVr6fgKfvzZKt8RENSqiG2j11LM-jIeFHU66GFeYPO8p58lFcYbGPTsHEwqiSYr7QDBnoTLfvQTsjmg6zLF6sL4SvSOJ797eFY4eeAvnuIWf3apuOb34SQeY8I2dJ2KzXM3iBJGI4WZ74z1AlMQa1jTxIWYeJr9K5suC5AOlKdNZscp50RRTJGDnEaFQbeO_2HZcbUJrSxz52bRn2aN_9kSD6wth5oHPrNoR8zf43nsa_euKtTnWmByQND7sTHepH2lhvqjhBXCc9rFlLTmwQj3d5ND7EgBsNniTmZTdieeZULvbNPaNyA_pdiI8vQ3uOc2QgV0_pQiIoJH1-FURKhW7MlfYoUEAaqjYIM-OKmkvwaKdbxcHVr-6Hmdj2hY0_h4bu80SdUztlJ3Q5pth5qB3Ef30TIr5sh65HdLTeZsOGLBnj2xGpqORtDa8FwJcIEyDqf0EvyWiJbxzDyYjxy9zASm5z5tJ3u6vA2qplQnJt6fL3VUvLfj3bIjxivkmD6eCIqysCsmkjcun9Xe64klKmqn9gUjmfwCXP9hEBQMH55P8BvxTjL2hIRM75vIYJ0s9qXTqsEOIEnOPVIHhXhUnI6e0kxphYMhK31bVgG7LPyz6QaErEAzbH_Eha0cnN_d8IFO8HE0YfWT82rumRgX7MciM8tH8po5z_z8owDf77rxDNW1iw0uSd52srdlWFNwPNLRMiFYWOaBxN_pbujfCl65Zn0WSRfq4YijtRMZVd4nYTdtctGI2nUF529wxgx0qeWLq-Gorq7dMaVLqOWZ-EWCHJ7Wu8SrRHuPyXvabx8TY3nh1a_m5f6wnSAea1WR0ZrhJRxMN0Bt0MPzEdaJVO2c_Eys-45kmAaS0AueBhbKESgVRwqr_VVhOAk1qiTz85_IVigaaJ0QUcsKXnm9kOerfaGUB4kQN3Bavse_H-EHnkURmLg5VYgHfcSjetA-WKPTRE-Pct_MZ7ckuVV2DSWWV1WVZ4d-q3uLda4xcYLqT0Wv2ViBXuGTUsl2gX3O1F6JrLVFotP2JRuebECFpN4R3IAsscZ8Xw2Okmm9VH6z0nSs1DQluvvILhUL4UJzImL4Im-wrEUmCMX5r08cw23Rw-loIIO4A-Qc_-q8fL__z--C56VCWnsyh5sJkrawbZkQX1z32bVjAuaJctBfntp5dDZVUWSRO1Y0CSTw8bEb214KEgmpABOHAJ8jlB6Ttr5AJvo7j_nKn9O82vq_4skM76pv7ayhVZQ_GOpOqQqg16gRTBG_U8W5Y3ty48n7Y7KEQD6sPV3U3dQIP-8ufPbz8oq928xJVVAVEIH4Kr3J8O9mf24jSWemzxgNi84C9jL0uJ2Q6iUTeMgcfrrWqCDKVeG_PiFZL4zUPGg-GIG16JhzDS_smU1s9ZHvEdiQkk40xQRrZCsDbcgZvvw84y-ECWVfJIuG_iVV5aWP380_KiQX8riGxxWPQKY2oFH2XkoYN3HiO4Ohkznd0UM2PYK14exLtWTGglUT8gCuJy_iuLVkO002qPziV1DzcCyGhtiJqKUN6w6YmbP3QhOIAoz0Qf1VyLnQPSrth1hqg8ZqR4taa63vhqKZxyFu3jff_HDCM691TgI7aVS-1slFlpQvAf-oEsn47QtPh12BbLauBE9B3tkiymprUSPzGL-s53cN4idU_jumSRkBu07mjL_rkPJCxV4dFTcTvvbummU75E=",
+        "id" : "rs_00268b50241571c3016b09a86d2ea487d08713235d70dce35d",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "arguments" : "{\"question\":\"What does the current PP-499 plan include?\"}",
+        "call_id" : "call_89ce42d6fad4422c9b8875bd744943f0",
+        "id" : "fc_00268b50241571c3016b09a86d3efc87d0a67ae882446a5445",
+        "name" : "policyPieces",
+        "status" : "completed",
+        "type" : "function_call"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+        "name" : "amountDue",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : { },
+          "required" : [ ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "Search Nimbus Mobile's policy documents: plans, prices of packs and add-ons, fees, late payment, disputes, fair use, and what the codes on a bill mean. Returns numbered extracts.",
+        "name" : "policyPieces",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "What to look for, as a question",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 1009,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 64,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 35
+        },
+        "total_tokens" : 1073
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

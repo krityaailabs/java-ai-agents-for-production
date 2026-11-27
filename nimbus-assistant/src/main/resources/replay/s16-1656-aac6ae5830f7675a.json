@@ -1,0 +1,174 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\n\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Is my newest bill paid?'.\nThe last received response is: ''.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1713,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795796460,
+      "created_at" : 1795796459,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_08bfaa14ddc6a90b016b09adebb2a087d088f1809b1540122a",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCa3sgdgaVfpUpvmlfc1eK1TSfY4fK5sa_uOPIDC32qlecCy-mCqiPCB996QwnS8mp8-Li1keBcH-rI-vUpPtxcbFVTUhJaER4lIeF7v9RCU9YV3j54Fo7fMZztPpukb9UagYtHs8XJAshxFQyt-MSS36Ybx-JZIV9Y65l70Ll4vQshhk6KeYODBUfY6E7FNF0ozfFKphY69qLte1RXQJNgXB0tYdKkRMhaV4eqJN2Z3rk7rtfpx3W_1JpydapZBbPund3tVNLv7EnAbAIzqDV1anhnmZFsHaShGUIv_Dta324CYJQ13db9oFPOsv2R3fD43Tx-dsiyP8BwvteMRAsEUoslL4_H5Mqrl17GVl2yvBN0gF7SLT2qv7UDtEx7-CPGZ-2TyZgCbMCnZ-YN1ec55SUPBiVx2YJ-9f_0wwx6PwrKJMy9UQN541x_zzpAWRloXmwZ_oUYjLYu8DwKMqNHnhRtdl90ZorPZnHJVcWHOxcV-rd-Y6JayI5SWx6fprBZP9RvGpz2LDgGTBpLRGpXwzt6wiJb0M0_Y2a2Cd0X3YHRUzESSKCem0zj2LUJUIWuTeD06FAeoHlm7Us0Db4tMy5Ixv2iLAb9FhAfMrdoIZOJNwYVhu66jE0S8rIh_HYO5KFKgs_66kmJQp6_IntAS2LRYoJhi0WJ3H_AIvftAROTEp-phGUSDmZthhAaMHgA6XtkkHWxF9CTpJxQPRrXYt3hcwnt8NElmWyAMtJf07zGqulNIvVG3gkUHw2WN91_bxcRYEcZIkx_D_jJMWiuAlmFfItyPFUmhli_1o6IE-Ya2nxQA-n-bEAieFPzOVr2ikqkKOOZNNT2T_vxzfXg11E6RC-OlIWQqPOqs7GfjVZGmpOpH67hzfB8HzlNjks1-zzROK7OBmoVOCv4fhYFQtoX1fhezHacmFK7FJrnLk-gpOAYbI41B2b6rEhnn5OV8DwyeEtOx3F2ntZeKK4wAB0OCxHgfuhO4wUHAMTeKaIga-8VjlXMZBUzt8SZCd6Fx4L8gD0rcrLj615CSuOv3SMOVTn_CDfq6qJn7mvRA7SjMPCJXlc4XV8SruxFjgPMlyo1GHZ_yp9C9rAT--RW2PM-OSI1Aag2XH4cQFJ99C5HHrXnCLITo9mIPvntvIFES6xZJM7s83QFx6k6JjA1s1ixaa9PO7afn_snwT9pDDKuA-UzbDpzQD86DeIGyKEzsTMOMsbpFwOL4SdaU9gaCwl7f1XEsRD3ZP53I3EDSq60ZxYR7Rjyc0S7gPeMQDHEw6GEAULBZDQU1_NLReSjToQymr5DVVXyWoQXU-mL3FrAG2YENbHhcOzTnXE_b9e-j1N2aAl9pHrwWNQk2Tpl2GepqabC7aLLR0KiqNS-V-VhYZZTdi6-cFsfASIld-c0kPyUv_NZG1aN2oMku1wLMdhVawra4JVb8hExXkjZMnJ0LMtziC0G6uRpK-8_EV4iK0WhdJEEAGZ995cdLPDaXZQUGC1xOuzDWNjB0_7AIlaGdLueyQzYTUwRE-p6CArvZtZHyVc2Iq2b1IucVzaQA9v9i-7CkmpMJvJt6f1upjeD3abIw7kwsmWXEMN6Rmne75fmkkT8XpVJILZsE8lzC8QrimQW4UaByUY6J7tF9s0vYSv3Zp5nB6pZiI_pHPo6zDHfwQYTBlCW25ewFFG7FQJwWjuLzu1Lx57clQD3PeBNt8eS4h3zC9qcYfb4GRTzSfz_0N5opgEa1_EormpJ6BixjJsav3WfYLLPGpjfkfSaFEt-A3es7nTiRkE2W3Yeg_VL26De0rIqmRK48ZJUrHsrKCTvscja4Y-gRPKYocUxAZ-7UtiD4kkCY4mG4a95nJX_1FS32ff7f7uIZ9VYil31Ly906jdnM54__8diTovmTCufPsXgSa5F4jh_BXoQ41swUxdXTV2dHlWV2KL4ReU04qqv76dzZu4gepYtV0XLJVceDZGOJj4ZZ56XoonaZYXzY8qxtYmMqxh4UQJk7uLAVr2pWLIRdBZH2A7ly9r0ur8TKjd6heBRgSuJJxf_X2kBA7mij3BuNA6PXbjFZURmjXXzTu8Pi93x9yhjgG61Q7t0naBO0PhEm3SlwAUR7YmM-wDY6ls0_dGQFzyWJfpSAO1NvH1NttdUXYdvpqZ76EVJCxYR3UVEQft_H8kqjjp4MJldjomlFLYgbXSlvYP4wqK9Pxto9CJ5RnUYTsc7IGkzHLoNdSu173jyABd_4fah1PNObSbDdXS2paMOYzjloK_AIE6rrfoDiq4rgSR0NcNy0Fket_zeC68h-QJpVQJbjdeSNvc-gbXOJrxy55ae8HU5gkhPKM26KIYYCQ20wSb27UoCF7WvHTOQzyvx2S3h0s99aGwO8p7O-llF4NKeJz3CHuDMfXKzKWi9B_OLz0fIlUpp72Fh-vgtEIbMI62IRNInY5D_k-JLr4yLLbbtd-IaZCA-veZzfut6pd7eMneDPCmmlnsinRR2tRJ9HhydCH8ZSgp-DdJmYZJLGyH-5UFORPktTGIN9PWwTlspazD2nhAJDI-k5xCTzFDeY-1NjIDu6z2X8LAS5rzMtoPc7nrBQu7qcBWuweDGKuFho=",
+        "id" : "rs_08bfaa14ddc6a90b016b09adec2bd087d0957cabd313470c89",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"Is my newest bill paid?\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_08bfaa14ddc6a90b016b09adec4ddc87d0a63bfe933d0cb887",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 403,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 39,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 9
+        },
+        "total_tokens" : 442
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\n\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'What is the weather in Mumbai today?'.\nThe last received response is: ''.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1503,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795796808,
+      "created_at" : 1795796807,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_09661e4918daddd4016b09af4768bc87d0b6df4a4bb24ab55f",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCa9IyG8SGrLmlNv2WAP16D0em0ShI6ALrDoIrk3Je47QxgeYeXfkakbX9NGGFdIstf9C0n8Y7RhObGMxEzS9luCwhaxKYXrRpmEMCXcqFM0rxKW_TW7Dg4jsFxlZn5PI4QsDpKl-8ibRq5Lt10unkskLtxAfNjjpMTeENiJnGucOHV9nW3FnkOLh-eEv4QIUu2a66kXrOFN-aHCvR1LS0vqdQ4H_dopcaonzq3dLx64E0eGKTUOn-vSy7RrbLP6rJI-n36ZNCbMK0eJsRZXFBRKsGC531SqfeCs110VT9azeY-rdrBPUasuZAZZtQHWe-9fTP3GPzS4QnTELRvD0roSuffbf8A6vTuIFFU5Cg22hbwpmiwmaEZP9qRcyW-tl0vv04fqRQhubjnU7yyfgYu-smxg6eMGe88snO6p2QgmDt431vlagX7efLd66DxZLUc1UMp0Jj1qW81EcMFTWc7OF6qMlYWPf9VmjJJhftFP8xV-eFyCboRdtE70Tn2S11ZbJgM3kQ5lEZW_n7rJvta5wfs1nt3OyETMthRh6e03b3ac1nUEiz3lQa52-pAvnbaFou1wUWDkcUccfw5HFbfoP-Xy7cOSuGVFfDRlr8Iz5tgVkLQsU6HXzYgJNqxUrP0TF4g_nrA5sRa9f4-eXF11sSI21xwJm5kFEEgO8ZtV01-SEe6rLwa0p-sKzLN5StcKmDtEURe1A6-7vjWFaLO1smtyXqnBtxUxEqoKeu7GJjANHlEIHtiUd17cuf1qpquKu4BkKpXjH6_NwUyXm9JU9nllqvX13KwnA9BFBnnfNujglT7mg1farXkUJZRM8VvcIcbT0RGESUw0K-OzfUYvknzwkSHvjnU6rOhLTRQuu74nF5sKlamIPEIrXrUvYXwflwgY2jDgAcfMnLWBLF1y-NLNvidewELanXMqKNU-0n6K92leb2hM_lccp9w_aDFXumw4AyXni4dZ30qabnT6nebuITV7ATvklHkPiFK5BkoGqPvEbD4W9mYndBO4x3XjmO3ZhooBehLav-VHV56Mbwhn3yXU5v8PNL6zzqzzrjB6gLssPMqv51dgHUoYUFnaedx9pSI4rTpK1faMHPebSOqhnsfHkWVluzS-S5-yLr0UJPrfMAIVb1g7NZdgnX5qkeXZwGPsu9i--Xyo6bq0KJvEAfwGxyShycJfHBjUwJW3hkEuCmVLjzQSLREIw5VTT8Uw0RVJD1odACgdaz2uYWvPukXpx5SufJLbc26HtcPIDy-1l6ZWwE1BJ_VPZKiRdElpCx-pqbvmf4CYM94LUmXtr2loQFb9GaAuSLs_0E8gS-VnmXMCJDXql10Ug1VCUvRdByJzAZg_6-B2vilTDSAArlmSkM0uo82X2_KCMOo34aQ9dhsCe8MH33iuL_TN_WN4e99qL6O5Jkm5XeqDV1BYcPm7L7kWp9tKIzqbzCUBHRo8XUJeOZQcwOwj04uJsxJWituqxe1XZXVIbQetrX5r1qjvuTalUAkGcu6m9aXcLeFpYSsJR4pCtiZ1jlNFeAJBezfZKqJY4oiV3HS2Ko8HjcGL7E2b9aAAvHtWCF4V3dpUGi75l10bdkgWXnLLOQebqj0XooKDbTVx14XMYEPbHyouN-HxnhkbM6cKGTCzwh5pljPBx4C-btr5tAOyBov8pMQiOMwlUneDnCpXZIAK90c4sDkZcb4pX0uRkD3pqAzlSY111i5q5dk9xV13lBfklG06aF5Lwok2UYiJVIvxtYJiu00YRsoh8VJs2cpRceu6Szxc9MVLQnFik9lBSgeypPOmiAxL5Fnn5El3Pocmmrm6vWOObPJVAcLEQU6Byc5xB3YpPUHxxzQ8sPMUCfVQUckKe3PyOyYg0Iz281iaeV2F2yjXLfcLYYQ63-4NX2VZf3OEi2hCKbCeeNnGwOi0LFnvyUQcTIJi4VBkJMk647wMD7QPbIfg2776a0iFEUc8j-LOXl5UW84vnoLEcA9J60hgQnZ9RF4mf_lxNYyGDyJCVjGzvdDwQa4GcxYlozQsV4GEz9Gyxd2GmIY1ypooj1F4ORNRARnSQcMYkUbhTnz1e-XJJUiTXmWs6qW_oP443TRDuL5ihmBG_AmKq_n1P2NKuUFjmgfdXwL7zDcTiKw29u3ct-9FVC2-_dHPQeSsGw89mD-c6Lc53aVDiZ5qwhwjP-7pVhXCOjI5Mu31Yrq3gQAmUWAZmrNsW0L3zfFBdN3smceW2RuxnF3jyaOmRQDCBuim0Mkebd8Ezn_9GPhiULl73xZNUewA6VnZCAQrMT-O0E-0J08chErVl2MyBbHqeJwRlj6dlvhdmzmukIZN00re5iGncWA5ivfS8dUYrxVyTYdRgme_3mvSXVoJRKIN1C_Oq8JhUoVAG1WTQ2wBlZAdWLQqW7Hz27mjElWz9E_NgyCKgUe1xbGJI6XCOuOF5xpvfbUzFY5ZJm_igpV1daGBZkPpgk6bi6i7agQmQX9fUiUzGopZNUaGWSAQbh4hQ6Akx2eXgZCrwgsB5xpahMgGFWPlnBkcP4zHrz9k86zc8UAwMVV0DwXye3C18e59FqjHLCfK_KX43NLHrTjtJ3gmfpNli8sXNmTz-EAGYbUV8bXLtE2JJ8MIVtErIIEajU8f0r7O6S6asfgGxmcX1fGjwV--IIFUli3D4E4qgVFl4GwcMGpgawerkEc-ONaEwu9OB9qITP2VrRJ7EnqMlWGoqeTC2mb3QYCejuJdp4ZtmBz7H2ITedjYYPrV8jV5EF3SSZ_jXzkfb675UaAIbj_3S_nfwTKS5U2DlKnYhLjyRkb6xjW6d8Z6tJBDWb_ySkR9GScUeKOaBK3YnQwYGFmdrn54t0Sc0CrjQW8PflNTDk1Lmb1PQrhSWg2lC1wHZNwuosfl9qoTd6Dv_Y3_2fOl3VkAYr3sU7eO8YW6ny7KkwzHqkmHdVw8TiE95pBlDwDLH-osgNIhQFMfn8al2T4cT_xyhP2lznSmMvj-KA-PT7XIuzR0E4UkS",
+        "id" : "rs_09661e4918daddd4016b09af4814b087d09e188b548bd0e6f7",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"done\",\"arguments\":{\"response\":\"I can’t provide today’s weather in Mumbai because the available agents only answer questions about Nimbus Mobile bills and policies.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_09661e4918daddd4016b09af48348087d091f0271be371ac2b",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 405,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 83,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 39
+        },
+        "total_tokens" : 488
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

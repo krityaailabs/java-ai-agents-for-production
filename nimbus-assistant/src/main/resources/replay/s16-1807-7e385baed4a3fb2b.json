@@ -1,0 +1,174 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\n\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'My internet got slow after I used a lot of data. Why?'.\nThe last received response is: ''.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1679,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795796636,
+      "created_at" : 1795796635,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0ec19bdbf866b9c7016b09ae9b55c087d0bcc6cfe74b97fb4a",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCa6bxnxPVBOP7G9mcW1uG24d63O_OQVPcVGg-2o3I6-Wv0Cijlp3MLf6Icz1nIQVS6wtwrSVZFj9mPZUthtLAxCerlFftWGDel_txWN-9rS7pWA1tu_KsZZh1DJ_mfNSTwi37D34VDtAeGPTiu3i9-DpflUNUqVTsbJv-d2ztq6g5k8Vg70Z-TpnaorT08-kht3N55vZ-2JelbY9piK77IqKjvs5aZeO6F406X5CbBbWv4DdXS2w9E-s7bbwplaV01UwR92o1fVaCWTAhnWZ5W62el9Mr0r8_kQElBgxyFmAZwjt15O57vvcZ75OCZ4Bol9ROd8rNWo_3OuXuDJkGJKqEyVJ99oZ8qqGobVodgf-g86jBKl-KvZRHcutm7jIpQU3mbFESHxHPqyKa9SYmvH8DNYAv1ny5GCLQKutbbQpoE4NePXJA-KhAzyZbEUL2hHtu-MKZb5r1GqC2HzL0FByY_ROWc2T9tXJxcYg9kZYM0lZwgGk9r1rQRacnbveTfeVqOXbPzpxDDr5-F-VY_AsKXSZzls13mnWh-rIsWFMG7ONS3JQTCLgdQ4oVi_51qzKnr-7R56jPo07y0PGVHOb8s1poBcw9iZiXV9vJMPDUwA_e-Cnh3ddCV0zdQUdDSrVi28-BduX3nKVQzXayHteeo5T7wP9N9gKMO7q_eP1SNwS_rnSOfOCnX0MbzOr24FNRbGxDsnWjfUaP2o370H75nNgXvRy9-LP33z76iNx5lDoVx7PoGxOHRw_f9hzb0_UKtK0TMQoP4iQ8w_btd-WaZpZP5iC2UkayXxewIVHiQnRxrhdV7qmXT4NWz51Ss_-KJQF2Gv1KkMFm6U5jBiIFfzt0g92wxW0gCPVLBwPcy5YYM1tmkxzmg_MAtN4j5hxwEPHwRl6mP175nKwjaaN7AtnXmDUxhrNGnGeb9aKaRan4V5hLVTZCerIz52MxNQuJwWWXnMr4O2AAQ-KZ19utEoWTML-hqu2497BCkEa95z5sGsIM_xFHxfuoElD0izv1XDtPlpWOOjsK9yZ6XW-bmWnjyEcj0iP4oR2Hw74QEYEhfA5DsZ42kC3WlZ-VvvQES7eaubG-8vt9D5F-nMCkbPX-CgDui-ng7t0H2vhyQnZmQDQUqxlTv49YnHuocqUWx0hLW_M8fE7vNI0dN_SvlZrNMGyjeLYCdGXs_KKh6mmD_wmHbtqnpIW1PJ9XCIG7TIW0_J4XHaUF1xYeCybg1hC44Q9Rr3EBwExRomM8K0SseqTCzEb-_x1TBxMa7cXaZc480sPmAB3Q8-wy_f1dAVJnOLzU_2H8zMFCIIESVAPOa23pEsmn25urssw-Tda0mpDNeH-pQBnOefv6fuAo3e3Ady2yL_p4dbyDBY9cvcIhU5okOV7EfcQ3inQ3M0R-tFtWCifZea5-FwVJfLV0SBNeU1NduLdM4bvT8XYKNJuM9erV2KPp0pIhEhSqumKaWvj3nczCGja_JxxkzRiooT0h05NyboUAJTZjqrnLYOjh7huVNjJUSI70FEMqKiz_Fzz6Otk04XkuyVuT2XJv-Dc7dAqf7zHLShJVuf5iFKZkgUHTHofxnyX2ikndoKKSTb9la8PDIud7TWrW2-0Bjk68VIMfoRGr1fHl4DCIMng7i8vNJM3TwI7Wckq6OvJeKU2S8959AuCUBNGZsFN3vLAV5Vnth7NWv-LcUjbtujwS-Ziq5ljBd_Lnc2G0brJDnYEouXYQC9Z0_vI64n79C7KaKW_rnnBOGClAQe5Ba_61jpVC2kNsFsK9FE121TYfB0sqVuXoOXkJ7645sRCTY2QPHkIXYdXz-wTlFZdrwifuuz0Ssy8QwVtswJm_xBrFkEUqCFTYT7U8_CAd1RgsOShVRtt5oo5AUK4A3Qsj8hMN6stCNurgIHLyvoITQrtqwsOmCJvT9FRscMHKVd2-4TA-6TuFe0DPkI4cpZbTFIzhM42R2Sl7VtFASvrlVRxCfenODdhOww9_wzgL_X4xEMA3Swdm8MS3ds_v13oh9kWfuUvj5YAa6nKEqBYYP-dDMcOalSzBtdN76e4I83k0sfvXouZtaGq_dSx8zpVkVcSA2AMorL4uTUaiv0HmHDg49Sw6H9Q96X5FBHa1PZGR9bqlsRgUSZ_xuvBNbI3rYqtJqOQZAjiMi4geJvKg4wHrfkzyreuC_Wrcx8ItbsO2V7o-TkwmYI8Gj4lQWj4q5AfUhLz2TB2shwHYXZ5b2LyNEBnt55McUoAI-5dT0tvaO_iD0sIHmWdWyhSe6F6PRprokEsPZLDXy2GeiuZXoOnanH-3mGo8deAJvipm5PyT3f5970rwswAU72M1F7145AMmPKnneVQQGebmB7KyB2P-fkw_8bnVaKxgfH88q_q92GInmRifk6mytVZHtjcsAPAjwDrH3WWqbbKBlF0RGN8XxXakQO-q7h0JB37XXOjRUhEyABT6ghi7Ld1mxnZmLuJi2a8qF2mJkKYHiG4nuxzcYVPsqDmUvr9C9wfrcRGpFJFU_W05S788mmf6n4DIOBo5NLfDoYyIYQNQDKopJnAOTn7B1EG9EjeTbaKzgd0JsD8mGf0xlZlXlES9gq2gJ4=",
+        "id" : "rs_0ec19bdbf866b9c7016b09ae9bee6887d0ba6d81fa57be0990",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"Why might a customer's internet get slow after they have used a lot of data? Explain Nimbus Mobile's applicable fair-use or data-speed rules.\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0ec19bdbf866b9c7016b09ae9c1f1487d0a78abddf058c5f57",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 411,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 61,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 9
+        },
+        "total_tokens" : 472
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

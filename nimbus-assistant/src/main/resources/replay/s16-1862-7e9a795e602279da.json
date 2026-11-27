@@ -1,0 +1,174 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\n\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'Is what I was charged for the 20 GB add-on on my newest bill the price in your rules?'.\nThe last received response is: ''.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1485,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795796717,
+      "created_at" : 1795796716,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0adf23c8ee7f6dd1016b09aeebf04887d0aab7a69387d53c63",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCa7srwomyoPdMmei4dVdWVv3Vwi7E_TYq2nPn9VqEgRrfLXVf_4Cjy76UlcJ8ROA5MePI_uVcQ9UGzaqSDdlHrWCxoxu6Es3pbQIMZ00XK6drhVpV9jd7MBTELd9raRDFeO6k9W9Zlyc685A6qKHFh-GCAE_wI97GJl7EmnVA-OpA0N90DrJ0qkX7_Yx9iivYDlnizQaqawYnp9J_WhFkrtFqvbqjPkI4t7cTmOONeQJZOSoDaK4EQ2C4nJSXrMuSRIMdixU5ABbh3gkdyKp8ylexyRjqr8tHjILpB4v-XZPg7BaYWyLrBkruMpOOcMLzYqMKWaI_IMS4okc9iGqPVooBfsQJVjQmSpX6dKARzOlRmPVgTvwEkXHcyyyXMzQMUeJiW47nFVPJXbsFzxidmVbmyJYboZ3Ne7RpU1_yr2QEWY6zwxrMoulgytFpf6JrtLRLOo0fL59IpI3MW-39-bDz7yxmzBorEtn5e4MiUZE3tSuedrcl1-REKMui--cZ3Z018AJwFtU1laN5DXYR0rp-mpL19I9Gfnb5gZTFGcUHSBPVlqYeIZzqlURQVQv_mdjQl40Ora96haBkOTLibhHWJL8uNsZFMcEWNoeexqWZJ58LMyBhxne8azHp1jrUv5qoo0CqWXXVNxB3q2PMy2dEmdmWO7i_fuiSk-ga6VHcgb8ZI7-nByJ2w1A_cMwvdNMWUIJ2nAmYCTtOCKwjzylzzBtVCEXtnSZRe0v9ic4c8fX0dVjolfbadv-WDPEz9aaEJXuK_2S6Q54ZjJcyTLTJDZ6_oDchL7XUAvXcMGE11AmZBgVQGD5KKndRL7B0QSk1LuMJVdT4XbsCOXwcQuEWNB23DyiaIIf4sv96CT4t-SSpQu_TQlNCzOLfweLuoYAV1UfAjCEH23FMoc2tMjdJPIVM2mmuhe0G1cNsQ72hc-b9M1QptyAd2NcquB7n5f1X6gUSuTV1XrWKEbMvDk4Dmc5e66QV7cw7X6y8rZJbt7Eb0REw4hml-GVdw6XRV00MwrwGXwSVHZfgaODnbEz3IEbe8cEPh1q306nah3rvRXICrgM4dfNszTZbPdrq1z-jesoSF14EZgGTdi7JM5sQdA7x4hdGe9s1tmEafxkLI8SvqKzKZIfeirmE3qSucFHlvbwG6Z2gf9EpM7eZ_E51PrcXout1py1SyJ7VM-9FPu36oufkTUP-u81l4gsYG-8pleCqc7C5zoKVe6Q_kd58RPSD9sbh3vdmzEA-F37txAOV-cSzorZapdMWnW99RWhblBeIpNhUhRgpCL3UDhAyZYeVa2u2B5M4Tp5fEFhkTtUKHluHz1G5SyNmKvtRKg-764pPJgqg27NT_Pl4HsJqCsTyufYDBRLhU8b3Wj__fc40tf1I9O7cyeTnJAJwDG2eRmOq729A4wNlUg_sZ74emqAQKBApiEQd8EnHZDiP2t71JjQjxO_S0flRXdbsWfKj0a7yaV2yuz4ixvKw5zdyCHsjzIofqzyhbwoQ-FwZ3IIHPq4IwoHZ4wed4OTl7NX4OleJmvZdJt50LWn725DJ4LC_ebZYbabb_O6-ypLM74g1DmzSAsI9J6gdiDaqZXjGGhhV8jwcAxaYoOe8xQzakfin5m57xDmPuexaTTHKgl-W-kOxYGKN9NUHRtfNlZSH5rLZieva4vWkspjmsJcqJFIbk0XV41jKQ39hrNCoNS5IIzZU_PmyK0DTaAyX3vShJtis852xXf4jjo1O5fCKTeG3kNPIj4GUZo9OamDA7yB5NJB5rD0OjY0Wyx5wqNZ0LD6msdjuUnS3eEIXZehd0U-SARTUTzUSs3B1Y56ZYZZ-VsgrZRpk2pEKjnSnK-T10HxByoXhVPR6odRTP1ur0ut0Z9xUw5o_GGWCrl2jC5FCRismrUDi3JVT_PI9yDJLHHJDpIbgu1a7HYiEe3DqZOqsn99fJiTkXbjYgdYmBKdWVXzL94oNxyRxk11h_SfwUmw9LSBGm8FBz-qiRMISAo8BpZzpPGRUqjoxFbEIfLhQ3ehbVGGjTL-g7Ggpk9K5y0JMthX7BcvMXNkUUltyft74OuYT1TusmjXwuHJNyv7CLE51T3fR06kHTew4G05W20Qs440htwh832C_aXf1TofLMLrmh4oKWyRAlaS0rv7cKtiA3voByr2gZT9jomlzufcndEKrtwCKal2j6CReaavs_ScDnoaY23SoTccrKUCdwbLc7lxxrKAbp-ywUvvdjqXnT4CxCzD6tZy2oa8AvDBUpYah7YZfnE2tgxflR2hly9rK4IX2PtWVFgWsfDHknZrvl7NHMv3pyCFXutm2YIgbz7waDUyzXCHpmdu8_5HBp4fy0_1QgDYrlqfwhlsSYHEgZAixqIjB99jOzTgPZfYm5KSWR9w-2m-8z5yLSRH8NFsUrjq0X775wecr2-TvIbc0U-Dn7YooJbWyyEJE2yVAiMiDXPP1dPyunuEFVjZATzgY6vbxs0r-4V0NwRZnpkac5XZebe8gbFaZjUYO0saHxGF_cKt0Nu4UstA_7MNMmlSFFlJf5_RdT6fEuYF5TAqEiZAt6TSUVC5eUFvb9wcxX3KO5T01Cv35LBiLGbFKGm_5Mb_Wg1wCONXMJFxUoKXkvgnveUQOb4_Uf7mSs3idrvPVzKMiA7jVGp1yTT4hYUbnhJ3kKaeKepxr8DZ2ftstvJKZch8AfM_eiShl7EMWbRmqpFvwjyMjK_w80CIjD69lqrqGt-TppmchS08zCvSYMzR_a2tI9GqrLy0iATPG3GO1jrAKkrMnmX_iJg=",
+        "id" : "rs_0adf23c8ee7f6dd1016b09aeec97d087d0ae69743d8a062c51",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askBills$0\",\"arguments\":{\"question\":\"What was I charged for the 20 GB add-on on my newest bill?\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0adf23c8ee7f6dd1016b09aeecafd887d0a6e21dfa5e3e0921",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 419,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 66,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 26
+        },
+        "total_tokens" : 485
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

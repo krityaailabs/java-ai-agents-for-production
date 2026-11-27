@@ -1,0 +1,174 @@
+{
+  "path" : "/v1/responses",
+  "take" : 2,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "input" : [ {
+      "type" : "message",
+      "role" : "system",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "You are a planner expert that is provided with a set of agents.\nYou know nothing about any domain, don't take any assumptions about the user request,\nthe only thing that you can do is rely on the provided agents.\n\nYour role is to analyze the user request and decide which one of the provided agents to call next to address it.\nYou return an agent invocation consisting of the name of the agent and the arguments to pass to it.\n\nIf no further agent requests are required, return an agentName of \"done\" and an argument named\n\"response\", where the value of the response argument is a recap of all the performed actions,\nwritten in the same language as the user request.\n\nAgents are provided with their name and description together with a list of applicable arguments\nin the format {'name', 'description', [argument1: type1, argument2: type2]}.\n\nDecide which agent to invoke next, doing things in small steps and\nnever taking any shortcuts or relying on your own knowledge.\nEven if the user's request is already clear or explicit, don't make any assumptions and use the agents.\nBe sure to query ALL necessary agents.\n\nThe comma separated list of available agents is: '{'askBills$0', 'Answers a question about the customer's own bills: what is owed, due dates, whether a bill is paid, and the charges on the last three bills.', [question: String]}, {'askRules$1', 'Answers a question about Nimbus Mobile's plans, fees and rules from the policy documents: prices of packs and add-ons, late payment, disputes, fair use, and what the codes on a bill mean.', [question: String]}'.\n\n\n"
+      } ]
+    }, {
+      "type" : "message",
+      "role" : "user",
+      "content" : [ {
+        "type" : "input_text",
+        "text" : "The user request is: 'I bought a roaming pack by mistake. Can I get my money back?'.\nThe last received response is: ''.\n"
+      } ]
+    } ],
+    "stream" : false,
+    "store" : false,
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "text" : {
+      "format" : {
+        "type" : "json_schema",
+        "strict" : false,
+        "name" : "AgentInvocation",
+        "schema" : {
+          "type" : "object",
+          "properties" : {
+            "agentName" : {
+              "type" : "string"
+            },
+            "arguments" : {
+              "type" : "object",
+              "properties" : { },
+              "required" : [ ]
+            }
+          },
+          "required" : [ ]
+        }
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1380,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795796597,
+      "created_at" : 1795796596,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_06dc68a427931c8c016b09ae74a70487d09d7cd15f841a26ab",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : null,
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrCa51aOiXX3OjU05BSUc9lDZNdWkcEaT4wj_uSSH31Df_-jCMg1MpK5wS6_gHmqI5ZBqxnxuu6lzVGzwcwgcx0miKFqgZwAnJYkRnzxlR8j52qcnhwxFxxGYDznSRDyCBcpohxWIE7LcoOKYKXTniep8Lx6WrS_Mb3gVZe9ZkUmOxTPSq4b5lohHBuxSB8wFB-0dEmCIlI0umxGtKZwGZOM0YdEAhO8X-vn_CqAiEuvhl42SdljhiKaSzg8jS0LiFU7pQZ9o406vKbq93bO2RNJ7Ldr-9QAknkwrZ5nQqofewS3CW9egljtpymJ1g4ZMIB0YeVXl0S1vL5f_CAHR0Bzyx2QfoWKDZZs3FTbJc8lmXqedm3t-pbbx5bf4ukx195g1LqUUDVz3oNEZmF8Dt6rJLYTUfmnZB5RTeMhE-ammhDnNwTQN1289k4AYg0YdutQQhKXYMMBNfJYqOKrLOz2FUqypO1xDlmZkNUMrUeaNUViywE8JzDwvngypcvBoZZKx6Osycw-uo_7Kuz_LFhFm27Y0lmr2gpiKQd79W4qjpZhpp1kp83aPBeH-P86mVDf4X-DpiDmqxVqq2UDW5gZ0fUOG5viMUtRBbjvkEqdqVAqu9kaUWug2PlAJ-28Cg8c0R6ddmuyy0c2AxcxJ1ZGDcKR74Is5e8GWh3VLjmMhmpZEKxfcVayFfeofAb9lVS9dfM8Lwg3S3Gn7gBPtFA5-OkEHm8Z-c-AUiTPF3pT27oRX-bQ79JRyOopmo2iyXyuMx2nKt4BgrtITmjFOhwUAACwaPhdoYwrYmdh8rUQ-8IW5G4eLrqrkaal7IQY2zRNnil_7KZe_78_xmVHCiS3IerhR22gv7OxFKOa-74PtN5CL1W8zyTHEDhq-6wHAiFpUHsVniXFiicFo3WcITCKZr0vffcd32rYOmvoFNx0PRy-yz5GK4lAhtKtLZZYFXuR3cQW_TOIHDdewDGES4Hz19CDjcknmFvZdoLbSN9jo-yNim-qVvC4CujOZ0D9WXbdiDg8uwcEbYNmF5bOD6BAIofQWsDJFhoZLfL8b_-XvpWNj7bT1j2m1v5T-hLxVAklB8I5HGQk3Ju3FfyIAaehKK5SylnyqctbdPpxZS42ukkrbfBjymdIDnC4zAjSd03lBquTdQFBeSCvfz4NFbTVHdg1FzjRaY0wpvvgGZVTEOPSRkkJGG012ej9nxVdjXvVBjOtnT8uE74yi1r06vAYAkaJyqDZRfncbc59ObYaeKMJQ0F7sBp6TTOlT6eZSZlpRH5Ki7BJQl3if8mTiWI5ovEEnRmULAg5qiRzIxb-5u53P1XOx-7KXnlUGcyNnici3sSqAa2IZavrXIgTtN6sUZ4Q40kWXsZbBqOiRbidmlAWhkwYH5BjjNiZ1umPxeI2dOBhU6jvIaHjGmG6hg5mbnmOjNrFrd8bF2qLZuvDR0DUmPmMVs-sJxcV2Kow1Oindo_qcXTAh0sk92j9ozD-r4xUGEDZ8jaredH9AOSfaFPqQRpRfzx3Gqr6yVJBOkdtswHs0jbihLb92Ionm-LoBSiZ8U2M06Nk2Ub7wfCGRm4usY4LQ9gTpj2vh1TDFXC2S6wf6ldX-yN--xHiG-fYWrHFhXB_jyC9k-Luz8N2g8r9yihW9vYpoJ42q1ATVFC5sCDZdgYnoZQeZGH3DSbtno867tCLe7UywuseyTX_czf9gBn2nFwckIFmBh9hrwROA7di-JwHaGV96GDH5ko9SbzSSvSXZtVx00hoZ6WQDmDUl1VLSh3VZxX0HAYazpJ_UQhzkHillK9kC0KLgaht3FCfFUCTTx1NpqRCXmmhFIaGG5nx_RgfG6seg0Gw3Rlu1jc1MSY5tckP7U1DxFIFtbg9xLGEhFvGJ5cLxUpZHtXa-DGFgpqzLNLz3q2U5pUFJQvS2mNo_5fgNPG0atKkYkHrF6_qk6SeZknaWqc2imyHUnpQ7-MCqscET3g1-pq7F0MaKGevpQmPdTotYLb3RLGYG-UmVP4dSKs-i9a8bdbWL6tzXSACoOqbgSy2tXg0pP6knKLCPYYE_1NFQKy7vlmRx54uZZ8Vzn4wTTI75MUuKCmprGoMXbOMci1gpEEl0jKzS-wh4FIU2mSLnUWjbS_BgrpHH51mJAo76gPrEqXRS0kvu8wWKFIJL67EcifDkIDTj2LvEDslVAT37m-zREI9DLKhhr64ZV4hDkisDN87MXqdOiM7U61T-jdUM8wDtsrJ2FnFZnW952wxhW2qvgIUYGSDES-KV5zrdoUHz1rm0DRnGNKC3JU8wz8yNs0HEhSFuxXq5Uaqf6pPrnPpgZBd-LvRnKXBrtjMnovAx6UGz2k9wps5c1nMzPNIdxkTDlZBfr8FPoEYX6VV5r8inYcbz-QYeTc9mBUYr-c76_EO86lBuzv3UkbiFMCtTVCaP6GY0ljnnAHh0VOtLnjfCWGL-9IhEbcnoj2FnVDjmN9G7zdT0BnYK0N0O2SyM17RX5Ec7vqotf5XQ2rWlKdny5Z2Nr4CzDckh6Wx1ieKSbhZXb3oD-YH1KREqeWF6RbCtrcGceyXC910_p9W8-tLLMJw==",
+        "id" : "rs_06dc68a427931c8c016b09ae7541d087d0a4000b2847d49fa9",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"agentName\":\"askRules$1\",\"arguments\":{\"question\":\"I bought a roaming pack by mistake. Can I get my money back?\"}}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_06dc68a427931c8c016b09ae7542dc87d0927012905ff135fb",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "AgentInvocation",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "agentName" : {
+                "type" : "string"
+              },
+              "arguments" : {
+                "type" : "object",
+                "properties" : { },
+                "required" : [ ]
+              }
+            },
+            "required" : [ ]
+          },
+          "strict" : false,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 412,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 48,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 9
+        },
+        "total_tokens" : 460
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
