@@ -148,3 +148,22 @@ Checked on 2026-11-30. One starter added to the assistant's POM, with no version
 | A public client for the device grant | Not out of the box: the converter for public clients asks for a PKCE `code_verifier`, so the advisers' screen is a client with a secret | The class `PublicClientAuthenticationConverter` in the pinned jar |
 | Every test of every module on the branch where lecture 15.10 ends | Pass, with the security filter chain in front of the assistant | `./mvnw -q verify` on `s15-l10-done`, exit 0, nothing printed |
 | Required audience of a token | `spring.security.oauth2.resourceserver.jwt.audiences` | The Spring Boot 4.2.0 reference, "OAuth2" |
+
+## A second framework (s16)
+
+Pinned on 2026-11-27. LangChain4j is used in section 16 only, in `nimbus-assistant`, beside Spring AI.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| LangChain4j | 1.24.1 (`langchain4j`, `langchain4j-open-ai`) | The newest release on Maven Central on the pin date (published 2026-11-26); 1.24.0 is the release marked "Latest" on the project's releases page |
+| Its agents module | `langchain4j-agentic` 1.24.1-beta34 | Published with every release under a beta version of its own. The documentation says that the whole module is experimental and may change; the release notes call it "Agentic (beta)" |
+| The model, from LangChain4j | `OpenAiResponsesChatModel` of `langchain4j-open-ai`, on the Responses API, with `gpt-6-luna` | The documentation marks the class as experimental. Run in section 16: tool calling and structured output both work with the pinned model |
+| HTTP client of `langchain4j-open-ai` | The JDK's `java.net.http.HttpClient` (`langchain4j-http-client-jdk`) | The dependency tree of `nimbus-assistant` |
+| Spring Boot starters of LangChain4j | Not used | The documentation names `langchain4j-spring-boot4-starter` for Spring Boot 4.0 and later, at 1.24.1-beta34. This service builds the model and the agents in its own code |
+| Jackson | LangChain4j 1.24.1 uses Jackson 2 (`com.fasterxml.jackson`), built against 2.23. Spring Boot 4.2.0 manages Jackson 2 at 2.21.8, and that is the version on the classpath | The dependency tree of `nimbus-assistant`. Spring's own JSON is Jackson 3 (`tools.jackson`), in other packages, so both are on the classpath |
+| Its MCP client | `langchain4j-mcp` 1.24.1-beta34, not used | The documentation says that it speaks the 2026-07-28 revision and the one before. The designs of section 16 reach the tools server through this service's own client, so that they differ in the orchestration and in nothing else |
+| Several agents in Spring AI | No type for an agent, a supervisor or a specialist in 2.1.0 | The reference documentation of 2.1.0: "Building Effective Agents" shows an orchestrator with workers as example code from another repository. A specialist is built as a tool whose code calls a `ChatClient` |
+
+Sources: https://docs.langchain4j.dev/tutorials/agents, https://docs.langchain4j.dev/integrations/language-models/open-ai,
+https://docs.langchain4j.dev/tutorials/spring-boot-integration, https://docs.langchain4j.dev/tutorials/mcp,
+https://github.com/langchain4j/langchain4j/releases, Maven Central `dev.langchain4j:langchain4j-bom`.
