@@ -86,6 +86,11 @@ public class ModelWire implements Model {
         return JSON.createObjectNode().put("role", "user").put("content", text);
     }
 
+    /** A message from us, the people who run the model, in the middle of a conversation. */
+    public static JsonNode developerMessage(String text) {
+        return JSON.createObjectNode().put("role", "developer").put("content", text);
+    }
+
     /** The result of a tool call, tied to the call by the id the model gave it. */
     public static JsonNode toolResult(String callId, String output) {
         return JSON.createObjectNode().put("type", "function_call_output").put("call_id", callId).put("output", output);

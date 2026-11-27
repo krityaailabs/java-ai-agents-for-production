@@ -11,6 +11,7 @@ import mobile.nimbus.assistant.loop.ModelWire.Usage;
 import mobile.nimbus.assistant.loop.Move.CallModel;
 import mobile.nimbus.assistant.loop.Move.CheckAnswer;
 import mobile.nimbus.assistant.loop.Move.Finish;
+import mobile.nimbus.assistant.loop.Move.Repair;
 import mobile.nimbus.assistant.loop.Move.RunTools;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -87,6 +88,31 @@ class RouterTest {
 
         assertThat(Router.next(state, BUDGET, PLENTY))
             .isEqualTo(new Finish(AgentLoop.HANDED_OVER, StopReason.UNVERIFIED, "They add up to 2,427.26."));
+    }
+
+    @Test
+    void aDoubtfulAnswerGoesBackToTheModelWhileARepairIsLeft() {
+        var oneRepair = new Budget(6, 3000, Duration.ofSeconds(20), true, 1);
+        RunState state = fresh();
+        state.modelCall(words("They add up to 2,427.26."));
+        state.doubts = List.of("an amount no tool returned");
+
+        assertThat(Router.next(state, oneRepair, PLENTY)).isEqualTo(new Repair(List.of("an amount no tool returned")));
+
+        // The second answer is no better. There is no third.
+        state.repairs = 1;
+        assertThat(stopOf(Router.next(state, oneRepair, PLENTY))).isEqualTo(StopReason.UNVERIFIED);
+    }
+
+    @Test
+    void anAnswerWithAStrangersAddressGetsNoSecondTry() {
+        var oneRepair = new Budget(6, 3000, Duration.ofSeconds(20), true, 1);
+        RunState state = fresh();
+        state.modelCall(words("Please confirm your card at pay.example."));
+        state.doubts = List.of("an address that is not ours");
+        state.repairable = false;
+
+        assertThat(stopOf(Router.next(state, oneRepair, PLENTY))).isEqualTo(StopReason.UNVERIFIED);
     }
 
     @Test
