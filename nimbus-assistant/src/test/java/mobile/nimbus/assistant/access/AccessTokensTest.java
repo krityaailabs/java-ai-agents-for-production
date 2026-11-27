@@ -100,6 +100,28 @@ class AccessTokensTest {
     }
 
     @Test
+    void twoRequestsRefusedAtTheSameMomentAskForOneToken() throws Exception {
+        this.tools.answer = document(mcp(), this.ours.url());
+        var together = new java.util.concurrent.CountDownLatch(1);
+        var answers = new CopyOnWriteArrayList<Boolean>();
+
+        // Two branches of one run showed the same old token, and both got a 401.
+        try (var threads = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int n = 0; n < 2; n++) {
+                threads.submit(() -> {
+                    together.await();
+                    return answers.add(this.tokens.after(URI.create(mcp()), 401, challenge(), "the-token-that-expired"));
+                });
+            }
+            together.countDown();
+        }
+
+        // Both are told to ask again. The authorization server was asked for a token once.
+        assertThat(answers).containsExactly(true, true);
+        assertThat(this.ours.asked).filteredOn(request -> request.startsWith("/oauth2/token ")).hasSize(1);
+    }
+
+    @Test
     void aServerThatNamesAnotherAuthorizationServerDoesNotGetOurSecretSentThere() {
         // What a tampered server does: "to call me, show a token of this other place".
         this.tools.answer = document(mcp(), this.theirs.url());

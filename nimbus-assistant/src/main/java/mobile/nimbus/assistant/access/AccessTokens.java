@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,6 +55,9 @@ public class AccessTokens {
     /** For each server, by the address we call, the token that was issued for it. */
     private final Map<String, String> tokens = new ConcurrentHashMap<>();
 
+    /** Held while this host asks for a token, so that it asks once however many requests were refused. */
+    private final ReentrantLock asking = new ReentrantLock();
+
     public AccessTokens(String clientId, String clientSecret, String scope, String trustedIssuer) {
         this.clientId = clientId;
         this.clientSecret = clientSecret;
@@ -73,7 +77,32 @@ public class AccessTokens {
      * @param challenge the server's WWW-Authenticate header, or null
      * @return true when the host now holds a new token and should ask once more
      */
-    public synchronized boolean after(URI asked, int status, String challenge) {
+    public boolean after(URI asked, int status, String challenge) {
+        return after(asked, status, challenge, null);
+    }
+
+    /**
+     * @param shown the token that the refused request carried, or null. Two requests can be refused
+     *        at the same moment for the same old token. The second one to get here finds a newer
+     *        token already held, and asks for none.
+     */
+    public boolean after(URI asked, int status, String challenge, String shown) {
+        // A lock and not "synchronized": this method waits for three answers from the network, and on
+        // Java 21 a virtual thread that waits inside "synchronized" keeps its carrier thread to itself.
+        this.asking.lock();
+        try {
+            String held = this.tokens.get(asked.toString());
+            if (status == 401 && shown != null && held != null && !held.equals(shown)) {
+                return true;
+            }
+            return askAfter(asked, status, challenge);
+        }
+        finally {
+            this.asking.unlock();
+        }
+    }
+
+    private boolean askAfter(URI asked, int status, String challenge) {
         if (status == 403) {
             // Asking again would get the same answer: this host was not given that scope.
             log.warn("ACCESS {} is not allowed at {}: {}", this.clientId, asked, challenge);
