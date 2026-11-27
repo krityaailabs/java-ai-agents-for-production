@@ -18,6 +18,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The two specialists, the same two for every design of this section. One answers from the
@@ -30,6 +32,8 @@ public class Specialists {
 
     private static final Logger log = LoggerFactory.getLogger(Specialists.class);
 
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
     private static final Pattern RUPEES = Pattern.compile("₹\\s?([0-9]+(?:,[0-9]+)*(?:\\.[0-9]+)?)");
 
     /**
@@ -39,13 +43,26 @@ public class Specialists {
      *        budget, or its answer was held back), or the rules specialist found nothing. A sentence that passes the
      *        question on, written by the model itself, still ends ANSWERED
      * @param answer the specialist's words
+     * @param amounts the rupee amounts in those words that the specialist vouches for: each one
+     *        is a number that its own tools or documents returned
      */
-    public record HandBack(boolean answered, String answer) {
+    public record HandBack(boolean answered, String answer, List<BigDecimal> amounts) {
+
+        /** The hand-back as data: the words, and beside them the amounts as numbers, which code can read. */
+        public String asData() {
+            ObjectNode data = JSON.createObjectNode().put("answered", this.answered).put("answer", this.answer);
+            var numbers = data.putArray("amounts");
+            this.amounts.forEach(numbers::add);
+            return data.toString();
+        }
     }
 
     private final AgentLoop bills;
 
     private final Function<String, HandBack> rules;
+
+    /** Whether the bills specialist's loop checks its answers: only then can it vouch for an amount. */
+    private final boolean checked;
 
     @Autowired
     public Specialists(TeamParts parts, PolicyAnswers answers, @Value("${nimbus.policies.prompt}") String prompt) {
@@ -56,13 +73,18 @@ public class Specialists {
     Specialists(TeamParts parts, Function<String, HandBack> rules) {
         this.bills = parts.loop("bills-v1", parts.billTools(), parts.specialistBudget());
         this.rules = rules;
+        this.checked = parts.specialistBudget().checkAnswers();
     }
 
     /** An agent: a model, two tools, and the limits and the answer check of section 7. */
     public HandBack bills(int customerId, String question) {
         Run run = this.bills.run(customerId, question);
         log.info("TEAM bills was asked \"{}\" and ended {}: {}", question, run.stop(), run.answer());
-        return new HandBack(run.stop() == StopReason.ANSWERED, run.answer());
+        // When that loop ended ANSWERED with its check on, the check found every amount of the answer among the
+        // numbers that billing returned. The check compares numbers, not what they count: that is what this
+        // specialist vouches for. With the check off, or when the loop ended any other way, it vouches for nothing.
+        boolean answered = run.stop() == StopReason.ANSWERED;
+        return new HandBack(answered, run.answer(), answered && this.checked ? amounts(run.answer()) : List.of());
     }
 
     /** Not an agent: a search, and one model call that is held to the pieces the search found. */
@@ -76,7 +98,13 @@ public class Specialists {
         // A customer is asking, so only the documents that a customer may read are searched.
         List<Hit> pieces = answers.pieces(question, Reader.CUSTOMER);
         PolicyAnswers.Answer answer = answers.answer(question, pieces, Reader.CUSTOMER, prompt);
-        return new HandBack(answer.found(), answer.answer());
+        // An amount is vouched for when it stands in one of the pieces that the model was given.
+        var inThePieces = new ArrayList<BigDecimal>();
+        pieces.forEach(piece -> inThePieces.addAll(amounts(piece.text())));
+        List<BigDecimal> vouched = amounts(answer.answer()).stream()
+            .filter(amount -> inThePieces.stream().anyMatch(known -> known.compareTo(amount) == 0))
+            .toList();
+        return new HandBack(answer.found(), answer.answer(), vouched);
     }
 
     /** Every rupee amount in a text, as a number: "₹1,249.62" is 1249.62. */

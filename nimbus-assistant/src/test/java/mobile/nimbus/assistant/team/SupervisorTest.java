@@ -96,9 +96,17 @@ class SupervisorTest {
     }
 
     static Supervisor supervisor(Model model, AmountDue tool, UnaryOperator<String> rules) {
+        return supervisor(model, tool, rules, "data");
+    }
+
+    static Supervisor supervisor(Model model, AmountDue tool, UnaryOperator<String> rules, String handBack) {
         // The instructions of a role are the name of its file: enough for the model above to know who is speaking.
         var parts = new TeamParts(model, List.of(tool), name -> name, ROOMY, ROOMY);
-        return new Supervisor(parts, new Specialists(parts, question -> new HandBack(true, rules.apply(question))));
+        var specialists = new Specialists(parts, question -> {
+            String answer = rules.apply(question);
+            return new HandBack(true, answer, Specialists.amounts(answer));
+        });
+        return new Supervisor(parts, specialists, handBack);
     }
 
     @Test
@@ -165,6 +173,28 @@ class SupervisorTest {
         assertThat(told).singleElement().asString().startsWith("This information cannot be fetched at the moment.");
         assertThat(told).noneMatch(sentence -> sentence.contains("document store"));
         assertThat(reply.ended()).isEqualTo("ANSWERED_WITHOUT_DATA");
+    }
+
+    /** The supervisor of these tests says what its specialist said: the words, or the answer field of the data. */
+    static List<String> repeated(List<String> results) {
+        return results.stream().map(result -> result.startsWith("{") ? JSON.readTree(result).path("answer").asString() : result)
+            .toList();
+    }
+
+    @Test
+    void anAmountThatTheSpecialistVouchesForReachesTheCustomerWhenItComesBackAsData() {
+        Model asWords = played(asksFor("askBills", question("What do I owe?")), SupervisorTest::repeated, new CopyOnWriteArrayList<>());
+        Model asData = played(asksFor("askBills", question("What do I owe?")), SupervisorTest::repeated, new CopyOnWriteArrayList<>());
+
+        Design.Reply words = supervisor(asWords, new AmountDue(), question -> "unused", "words").answer(1042, "What do I owe?");
+        Design.Reply data = supervisor(asData, new AmountDue(), question -> "unused", "data").answer(1042, "What do I owe?");
+
+        // In words, the supervisor's check finds ₹1,249.62 in no tool result of its own run.
+        assertThat(words.ended()).isEqualTo("UNVERIFIED");
+        assertThat(words.answer()).doesNotContain("1,249.62");
+        // As data, the same amount is a number in the result of askBills.
+        assertThat(data.ended()).isEqualTo("ANSWERED");
+        assertThat(data.answer()).contains("₹1,249.62");
     }
 
 }
