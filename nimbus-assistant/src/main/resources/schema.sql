@@ -36,3 +36,9 @@ CREATE TABLE IF NOT EXISTS asst_credit (
     run           TEXT          NOT NULL,
     created_at    TIMESTAMP     NOT NULL
 );
+
+-- The decision on a proposal: who made it, as the advisers' screen says, the sentence that goes
+-- with it, and when. The table may be there already from an earlier start, so the columns are added.
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS decided_by   VARCHAR(80);
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS decided_note VARCHAR(300);
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS decided_at   TIMESTAMP;
