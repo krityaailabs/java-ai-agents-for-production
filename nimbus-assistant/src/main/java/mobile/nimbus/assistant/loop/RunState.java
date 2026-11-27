@@ -70,10 +70,46 @@ final class RunState {
 
     private final List<Step> steps = new ArrayList<>();
 
+    private final RunListener listener;
+
     RunState(int customerId, String question, long started) {
+        this(customerId, question, started, event -> {
+        });
+    }
+
+    RunState(int customerId, String question, long started, RunListener listener) {
         this.customerId = customerId;
         this.started = started;
+        this.listener = listener;
         this.conversation.add(ModelWire.userMessage(question));
+        tell(new RunEvent.Started(millis(), customerId));
+    }
+
+    /**
+     * Everything that happens in a run goes through here, once: into the trace, for whoever reads
+     * the record afterwards, and to the listener, for whoever is watching now.
+     */
+    private void tell(RunEvent event) {
+        switch (event) {
+            case RunEvent.ModelCalled model ->
+                this.steps.add(new Step(model.atMillis(), "model", model.what(), model.inputTokens(), model.outputTokens(), null));
+            case RunEvent.ToolFinished tool ->
+                this.steps.add(new Step(tool.atMillis(), "tool", tool.name() + tool.arguments(), 0, 0, tool.outcome()));
+            case RunEvent.AnswerHeldBack check ->
+                this.steps.add(new Step(check.atMillis(), "check", "answer held back", 0, 0, shortened(String.join(" ", check.doubts()))));
+            // The start of a run, the start of a tool call and the end of a run are not steps of the trace.
+            case RunEvent.Started started -> {
+            }
+            case RunEvent.ToolStarted started -> {
+            }
+            case RunEvent.Stopped stopped -> {
+            }
+        }
+        this.listener.on(event);
+    }
+
+    private static String shortened(String text) {
+        return text.length() <= 60 ? text : text.substring(0, 57) + "...";
     }
 
     long millis() {
@@ -94,7 +130,12 @@ final class RunState {
         String what = reply.failed() ? "failed with status " + reply.status()
                 : reply.toolCalls().isEmpty() ? "answered in words"
                         : "asked for " + reply.toolCalls().size() + " tool call(s)";
-        this.steps.add(new Step(millis(), "model", what, reply.usage().inputTokens(), reply.usage().outputTokens(), null));
+        tell(new RunEvent.ModelCalled(millis(), what, reply.usage().inputTokens(), reply.usage().outputTokens()));
+    }
+
+    /** Says that a tool call is about to run. */
+    void toolStarted(String name, String arguments) {
+        tell(new RunEvent.ToolStarted(millis(), name, arguments));
     }
 
     /**
@@ -105,14 +146,12 @@ final class RunState {
      */
     void toolCall(String name, String arguments, String result, boolean ran, long atMillis) {
         this.toolCalls += ran ? 1 : 0;
-        this.steps.add(new Step(atMillis, "tool", name + arguments, 0, 0,
-                result.length() <= 60 ? result : result.substring(0, 57) + "..."));
+        tell(new RunEvent.ToolFinished(atMillis, name, arguments, shortened(result), ran));
     }
 
     /** Puts into the trace that an answer was held back, and why. What the model wrote is not in it. */
     void heldBack(List<String> doubts) {
-        String why = String.join(" ", doubts);
-        this.steps.add(new Step(millis(), "check", "answer held back", 0, 0, why.length() <= 60 ? why : why.substring(0, 57) + "..."));
+        tell(new RunEvent.AnswerHeldBack(millis(), List.copyOf(doubts)));
     }
 
     /** The one place that knows how a run ends. */
@@ -120,6 +159,7 @@ final class RunState {
         // One line for every run, whatever became of it. This is the line an operator searches for.
         log.info("LOOP run for customer {}: {} after {} model calls, {} tool calls, {} tokens, {} ms", this.customerId,
                 stop, this.modelCalls, this.toolCalls, tokens(), millis());
+        tell(new RunEvent.Stopped(millis(), stop, answer));
         return new Run(answer, stop, this.modelCalls, this.toolCalls, this.inputTokens, this.outputTokens, millis(),
                 withheld, List.copyOf(this.steps));
     }

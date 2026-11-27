@@ -120,7 +120,15 @@ public class AgentLoop {
     }
 
     public Run run(int customerId, String question) {
-        var state = new RunState(customerId, question, System.nanoTime());
+        return run(customerId, question, event -> {
+        });
+    }
+
+    /**
+     * @param listener is told what the run is doing, while it is doing it
+     */
+    public Run run(int customerId, String question, RunListener listener) {
+        var state = new RunState(customerId, question, System.nanoTime(), listener);
         while (true) {
             switch (Router.next(state, this.budget, left(state.started))) {
                 case CallModel call -> state.modelCall(callModel(state.conversation, state.started));
@@ -163,6 +171,7 @@ public class AgentLoop {
             }
             planned.add(new Planned(call, name, arguments, times == 1));
         }
+        planned.stream().filter(Planned::runs).forEach(one -> state.toolStarted(one.name(), one.arguments()));
         // Then the branches. What each brings back is all that this thread learns of it.
         List<Done> done = this.parallelTools ? together(planned, state) : oneAfterTheOther(planned, state);
         // Last, in the model's order again: the results go into the state.
