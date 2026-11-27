@@ -8,6 +8,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import mobile.nimbus.assistant.assist.ToolRefusal;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
@@ -190,15 +192,24 @@ public class AgentLoop {
     }
 
     /**
-     * Every call on a virtual thread of its own. Leaving the try block waits for all of them, so
-     * no branch is still running when the run goes on.
+     * Every call on a virtual thread of its own. A branch may take as long as the run has left and
+     * no longer: then it is interrupted, and the model is told that its data could not be fetched.
+     * Leaving the try block waits for all of them, so no branch is still running when the run goes on.
      */
     private List<Done> together(List<Planned> planned, RunState state) {
         try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<Done>> branches = planned.stream().map(one -> threads.submit(() -> branch(one, state))).toList();
             var done = new ArrayList<Done>();
-            for (Future<Done> branch : branches) {
-                done.add(branch.get());
+            for (int n = 0; n < branches.size(); n++) {
+                try {
+                    // In nanoseconds: a wait that is rounded down to milliseconds ends a moment before the budget does.
+                    done.add(branches.get(n).get(Math.max(0, left(state.started).toNanos()), TimeUnit.NANOSECONDS));
+                }
+                catch (TimeoutException late) {
+                    branches.get(n).cancel(true);
+                    log.warn("LOOP tool {} was cut off: the run has no time left", planned.get(n).name());
+                    done.add(new Done(UNAVAILABLE, state.millis()));
+                }
             }
             return done;
         }

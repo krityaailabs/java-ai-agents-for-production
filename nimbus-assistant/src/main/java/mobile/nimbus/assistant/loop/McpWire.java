@@ -81,12 +81,13 @@ public class McpWire {
         ObjectNode body = ModelWire.JSON.createObjectNode().put("jsonrpc", "2.0").put("id", 1).put("method", method);
         body.set("params", params);
 
-        HttpResponse<String> response = post(method, name, body);
+        String shown = this.tokens.heldFor(this.url);
+        HttpResponse<String> response = post(method, name, body, shown);
         if (response.statusCode() == 401 || response.statusCode() == 403) {
             // The server wants a token, or a newer one. Get it, and ask once more: not in a loop.
             String challenge = response.headers().firstValue("WWW-Authenticate").orElse(null);
-            if (this.tokens.after(this.url, response.statusCode(), challenge)) {
-                response = post(method, name, body);
+            if (this.tokens.after(this.url, response.statusCode(), challenge, shown)) {
+                response = post(method, name, body, this.tokens.heldFor(this.url));
             }
             if (response.statusCode() == 401 || response.statusCode() == 403) {
                 throw new McpFailure(method + " was refused with HTTP " + response.statusCode() + ": "
@@ -100,7 +101,7 @@ public class McpWire {
         return answer.path("result");
     }
 
-    private HttpResponse<String> post(String method, String name, ObjectNode body) {
+    private HttpResponse<String> post(String method, String name, ObjectNode body, String token) {
         HttpRequest.Builder post = HttpRequest.newBuilder(this.url)
             .timeout(this.timeout)
             .header("Content-Type", "application/json")
@@ -111,7 +112,6 @@ public class McpWire {
         if (name != null) {
             post.header("Mcp-Name", name);
         }
-        String token = this.tokens.heldFor(this.url);
         if (token != null) {
             post.header("Authorization", "Bearer " + token);
         }
