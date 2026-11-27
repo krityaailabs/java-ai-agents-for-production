@@ -14,3 +14,25 @@ CREATE TABLE IF NOT EXISTS asst_decision (
     outcome           TEXT,
     created_at        TIMESTAMP    NOT NULL
 );
+
+-- Section 15. One row for every proposal of the credit agent, from the moment its run stops to
+-- wait for a person. The row is the run: the column "run" holds everything the loop needs to go on.
+CREATE TABLE IF NOT EXISTS asst_credit (
+    -- the name of the run, which is also the reference that the customer is given
+    id            VARCHAR(64)   NOT NULL PRIMARY KEY,
+    customer_id   INT           NOT NULL,
+    -- what the customer wrote
+    request       TEXT          NOT NULL,
+    -- the proposal as the tools server checked it: the charge as billing has it, and what is asked for
+    bill_id       INT           NOT NULL,
+    charge_code   VARCHAR(16)   NOT NULL,
+    description   VARCHAR(200)  NOT NULL,
+    charge_amount DECIMAL(12,2) NOT NULL,
+    amount        DECIMAL(12,2) NOT NULL,
+    -- the model's sentence for the person who decides
+    reason        VARCHAR(400)  NOT NULL,
+    status        VARCHAR(16)   NOT NULL,
+    -- the run as it stopped, as JSON
+    run           TEXT          NOT NULL,
+    created_at    TIMESTAMP     NOT NULL
+);

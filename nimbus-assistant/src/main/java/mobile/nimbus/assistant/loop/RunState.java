@@ -73,6 +73,9 @@ final class RunState {
     /** How many proposals of this run have gone to a person. */
     int proposals;
 
+    /** How long the run had worked when it was written down, in nanoseconds; -1 while it has not been. */
+    private long workedWhenWritten = -1;
+
     /** The input tokens of the last model call. The next call sends everything again, so it costs at least as much. */
     int lastInput;
 
@@ -85,6 +88,35 @@ final class RunState {
     int outputTokens;
 
     private final List<Step> steps = new ArrayList<>();
+
+    /**
+     * The version of the written form below. It goes up whenever a field is added, renamed or given a new
+     * meaning. A run that was written by other code than this is not loaded by guessing.
+     */
+    static final int FORMAT = 1;
+
+    /**
+     * A run as it is written down while it waits. Three things of a run are not in it. The reply
+     * and the doubts are empty whenever a run waits. And nobody is watching a run that waits, so
+     * there is no listener: whoever goes on with the run brings a new one.
+     *
+     * @param workedNanos how long the run has worked so far. Not when it began: the clock that
+     *        measured that belongs to one process, and means nothing in the next.
+     */
+    record Saved(int format, String id, int customerId, String question, long workedNanos, List<JsonNode> conversation,
+            Map<String, Integer> asked, List<String> toolResults, boolean withoutData, boolean repairable, int repairs,
+            boolean repeated, int lastInput, int modelCalls, int toolCalls, int inputTokens, int outputTokens,
+            int proposals, Proposal waiting, List<Step> steps) {
+    }
+
+    /** A run was written down in a form that this code does not read. */
+    public static class UnknownFormat extends IllegalStateException {
+
+        UnknownFormat(String message) {
+            super(message);
+        }
+
+    }
 
     /** Whoever is watching. Replaced by nobody as soon as it throws. */
     private RunListener listener;
@@ -106,6 +138,55 @@ final class RunState {
         this.listener = listener;
         this.conversation.add(ModelWire.userMessage(question));
         tell(new RunEvent.Started(millis(), customerId));
+    }
+
+    /** A run that was written down, loaded again. The clock starts where it stopped. */
+    private RunState(Saved saved, long now, RunListener listener) {
+        this.id = saved.id();
+        this.customerId = saved.customerId();
+        this.question = saved.question();
+        this.started = now - saved.workedNanos();
+        this.listener = listener;
+        this.conversation.addAll(saved.conversation());
+        this.asked.putAll(saved.asked());
+        this.toolResults.addAll(saved.toolResults());
+        this.withoutData = saved.withoutData();
+        this.repairable = saved.repairable();
+        this.repairs = saved.repairs();
+        this.repeated = saved.repeated();
+        this.lastInput = saved.lastInput();
+        this.modelCalls = saved.modelCalls();
+        this.toolCalls = saved.toolCalls();
+        this.inputTokens = saved.inputTokens();
+        this.outputTokens = saved.outputTokens();
+        this.proposals = saved.proposals();
+        this.waiting = saved.waiting();
+        this.steps.addAll(saved.steps());
+    }
+
+    /** The run as text. Only a run that waits for a person is written down: that is the one moment at which nothing is half done. */
+    String saved() {
+        if (this.waiting == null || this.reply != null || this.doubts != null) {
+            throw new IllegalStateException("Only a run that waits for a person can be written down");
+        }
+        // From here on the run does no work until somebody goes on with it. What it reports as its time is this moment.
+        this.workedWhenWritten = System.nanoTime() - this.started;
+        return ModelWire.JSON.writeValueAsString(new Saved(FORMAT, this.id, this.customerId, this.question,
+                this.workedWhenWritten, this.conversation, this.asked, this.toolResults, this.withoutData,
+                this.repairable, this.repairs, this.repeated, this.lastInput, this.modelCalls, this.toolCalls,
+                this.inputTokens, this.outputTokens, this.proposals, this.waiting, this.steps));
+    }
+
+    /**
+     * @param now the JDK's nanosecond clock at this moment, in this process
+     * @param listener whoever is watching from now on
+     */
+    static RunState loaded(String saved, long now, RunListener listener) {
+        JsonNode read = ModelWire.JSON.readTree(saved);
+        if (read.path("format").asInt(-1) != FORMAT) {
+            throw new UnknownFormat("This run was written in format " + read.path("format") + ", and this code reads format " + FORMAT);
+        }
+        return new RunState(ModelWire.JSON.treeToValue(read, Saved.class), now, listener);
     }
 
     /**
@@ -206,10 +287,12 @@ final class RunState {
      * @param answer what the customer is told while the run waits
      */
     Run pause(String answer) {
+        // The time of a run that waits is the time it had worked when it was written down: the run that goes on starts there.
+        long worked = (this.workedWhenWritten >= 0 ? this.workedWhenWritten : System.nanoTime() - this.started) / 1_000_000;
         log.info("LOOP run for customer {}: {} after {} model calls, {} tool calls, {} tokens, {} ms", this.customerId,
-                StopReason.WAITING, this.modelCalls, this.toolCalls, tokens(), millis());
+                StopReason.WAITING, this.modelCalls, this.toolCalls, tokens(), worked);
         return new Run(answer, StopReason.WAITING, this.modelCalls, this.toolCalls, this.inputTokens, this.outputTokens,
-                millis(), null, List.copyOf(this.steps));
+                worked, null, List.copyOf(this.steps));
     }
 
     /** The one place that knows how a run ends. */

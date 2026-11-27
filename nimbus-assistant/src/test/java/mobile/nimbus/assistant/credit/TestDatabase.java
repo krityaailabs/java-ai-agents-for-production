@@ -1,0 +1,30 @@
+package mobile.nimbus.assistant.credit;
+
+import java.util.UUID;
+
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+
+/**
+ * A database in memory with the assistant's own tables, for tests that need no Spring context.
+ * It is H2 and not PostgreSQL: what depends on the database itself is tried against the real one.
+ */
+final class TestDatabase {
+
+    private TestDatabase() {
+    }
+
+    /** A new, empty database for each caller, with the tables of schema.sql. */
+    static DriverManagerDataSource fresh() {
+        var source = new DriverManagerDataSource("jdbc:h2:mem:" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1", "sa", "");
+        new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(source);
+        return source;
+    }
+
+    static JdbcClient client() {
+        return JdbcClient.create(fresh());
+    }
+
+}
