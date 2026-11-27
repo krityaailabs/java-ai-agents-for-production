@@ -54,6 +54,9 @@ final class RunState {
     /** How often a held-back answer has gone back to the model in this run. */
     int repairs;
 
+    /** True once the thread of this run was interrupted: whoever asked is not waiting any more. */
+    boolean cancelled;
+
     /** True once the model has asked for the same thing more often than it may. */
     boolean repeated;
 

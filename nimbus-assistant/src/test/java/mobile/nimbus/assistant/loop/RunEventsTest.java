@@ -69,6 +69,52 @@ class RunEventsTest {
     }
 
     @Test
+    void aRunWhoseThreadIsInterruptedStopsAndSaysWhy() {
+        var model = new AsksForBoth();
+        var slow = new ParallelToolsTest.FiveSeconds("recentBills");
+        var alsoSlow = new ParallelToolsTest.FiveSeconds("amountDue");
+
+        // The listener hangs up as soon as the first tool is announced.
+        Run run = new AgentLoop(model, List.of(slow, alsoSlow), ROOMY).run(1042, "Anything.", event -> {
+            if (event instanceof ToolStarted) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        // The flag is still set, as it should be. This test's own thread needs it gone.
+        assertThat(Thread.interrupted()).isTrue();
+
+        assertThat(run.stop()).isEqualTo(StopReason.CANCELLED);
+        assertThat(run.millis()).isLessThan(2000);
+        // No second model call was made for an answer that nobody would read.
+        assertThat(model.sent).hasSize(1);
+        // And the tools were never started: the run was cancelled before its branches began.
+        assertThat(run.millis()).isLessThan(500);
+        assertThat(slow.interrupted).isFalse();
+        assertThat(alsoSlow.interrupted).isFalse();
+    }
+
+    @Test
+    void aRunThatIsInterruptedWhileItsToolsAreRunningStopsThemToo() throws InterruptedException {
+        var model = new AsksForBoth();
+        var slow = new ParallelToolsTest.FiveSeconds("recentBills");
+        var alsoSlow = new ParallelToolsTest.FiveSeconds("amountDue");
+        var runs = new java.util.concurrent.atomic.AtomicReference<Run>();
+
+        Thread runner = Thread.ofVirtual().start(
+                () -> runs.set(new AgentLoop(model, List.of(slow, alsoSlow), ROOMY).run(1042, "Anything.")));
+        // Long enough for both branches to be inside their tools.
+        Thread.sleep(300);
+        runner.interrupt();
+        runner.join(2000);
+
+        assertThat(runs.get()).isNotNull();
+        assertThat(runs.get().stop()).isEqualTo(StopReason.CANCELLED);
+        assertThat(model.sent).hasSize(1);
+        assertThat(slow.wasCutOff()).isTrue();
+        assertThat(alsoSlow.wasCutOff()).isTrue();
+    }
+
+    @Test
     void noEventCarriesMoreOfAToolResultThanTheTraceDoes() {
         var events = new ArrayList<RunEvent>();
         String longResult = "x".repeat(500);
