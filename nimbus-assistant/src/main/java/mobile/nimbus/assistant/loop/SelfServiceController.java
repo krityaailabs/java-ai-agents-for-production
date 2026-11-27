@@ -4,6 +4,8 @@ import java.util.Optional;
 
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.replay.ReplayServer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,6 +21,8 @@ public class SelfServiceController {
 
     public record Question(int customerId, String question) {
     }
+
+    private static final Logger log = LoggerFactory.getLogger(SelfServiceController.class);
 
     private final AgentLoop loop;
 
@@ -49,6 +53,7 @@ public class SelfServiceController {
     }
 
     private Run run(Question question) {
-        return this.loop.run(question.customerId(), question.question());
+        // With this class's log level at debug, the log has every event of a run at the moment it happens.
+        return this.loop.run(question.customerId(), question.question(), event -> log.debug("EVENT {}", event));
     }
 }
