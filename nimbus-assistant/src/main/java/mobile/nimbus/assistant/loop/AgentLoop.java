@@ -4,6 +4,10 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import mobile.nimbus.assistant.assist.ToolRefusal;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
@@ -90,14 +94,23 @@ public class AgentLoop {
     /** The hosts that an answer may send a customer to. With none named, an answer may hold no web address. */
     private final Set<String> ourHosts;
 
+    /** With false, the tool calls of one reply run one after the other, as they did before section 14. */
+    private final boolean parallelTools;
+
     public AgentLoop(Model model, List<Tool> tools, Budget budget) {
         this(model, tools, budget, Set.of());
     }
 
+    public AgentLoop(Model model, List<Tool> tools, Budget budget, Set<String> ourHosts) {
+        this(model, tools, budget, ourHosts, true);
+    }
+
     @Autowired
     public AgentLoop(Model model, List<Tool> tools, Budget budget,
-            @Value("${nimbus.loop.our-hosts:}") Set<String> ourHosts) {
+            @Value("${nimbus.loop.our-hosts:}") Set<String> ourHosts,
+            @Value("${nimbus.loop.parallel-tools:true}") boolean parallelTools) {
         this.ourHosts = ourHosts;
+        this.parallelTools = parallelTools;
         this.model = model;
         // In a fixed order, so that the same question is the same request on every run.
         this.tools = tools.stream().sorted((one, two) -> one.name().compareTo(two.name())).toList();
@@ -119,30 +132,84 @@ public class AgentLoop {
         }
     }
 
-    /** Runs what the model asked for, one call after the other, and tells it the results. */
+    /** One tool call of a reply, and whether it runs: when the model asks for the same thing again, it does not. */
+    private record Planned(JsonNode call, String name, String arguments, boolean runs) {
+    }
+
+    /** What a branch brings back: what the model is told, and when the branch was done. A branch touches nothing else. */
+    private record Done(String result, long atMillis) {
+    }
+
+    /**
+     * Runs what the model asked for and tells it the results. The calls of one reply do not wait
+     * for each other's results, so they run at the same time. The state is written on this thread
+     * only: before the branches start, and after the last one is back. A branch reads from it.
+     */
     private void runTools(RunState state, List<JsonNode> calls) {
         // The model's own items go back into the conversation unchanged, then one result for each call.
         state.conversation.addAll(state.reply.items());
+        // First, in the model's order: which of the calls run at all.
+        var planned = new ArrayList<Planned>();
         for (JsonNode call : calls) {
             String name = call.path("name").asString();
             String arguments = call.path("arguments").asString();
             int times = state.asked.merge(name + " " + arguments, 1, Integer::sum);
             if (times > MAX_SAME_CALL) {
-                state.toolCall(name, arguments, "(not run: asked for " + times + " times)", false);
+                state.toolCall(name, arguments, "(not run: asked for " + times + " times)", false, state.millis());
                 state.repeated = true;
                 return;
             }
-            // The second time, the tool does not run again. The model is told that it already has the result.
-            String result = times == 1 ? result(call, state.customerId) : ALREADY_ASKED;
+            planned.add(new Planned(call, name, arguments, times == 1));
+        }
+        // Then the branches. What each brings back is all that this thread learns of it.
+        List<Done> done = this.parallelTools ? together(planned, state) : oneAfterTheOther(planned, state);
+        // Last, in the model's order again: the results go into the state.
+        for (int n = 0; n < planned.size(); n++) {
+            Planned one = planned.get(n);
+            String result = done.get(n).result();
             state.withoutData |= result.equals(UNAVAILABLE);
-            if (times == 1) {
+            if (one.runs()) {
                 state.toolResults.add(result);
             }
-            state.toolCall(name, arguments, result, times == 1);
-            state.conversation.add(ModelWire.toolResult(call.path("call_id").asString(), result));
+            state.toolCall(one.name(), one.arguments(), result, one.runs(), done.get(n).atMillis());
+            state.conversation.add(ModelWire.toolResult(one.call().path("call_id").asString(), result));
         }
         // The model has not seen these results yet. It is called next.
         state.reply = null;
+    }
+
+    /** One branch: a tool call, or the sentence that says it was not run again. */
+    private Done branch(Planned one, RunState state) {
+        // The second time, the tool does not run again. The model is told that it already has the result.
+        String result = one.runs() ? result(one.call(), state.customerId) : ALREADY_ASKED;
+        return new Done(result, state.millis());
+    }
+
+    private List<Done> oneAfterTheOther(List<Planned> planned, RunState state) {
+        return planned.stream().map(one -> branch(one, state)).toList();
+    }
+
+    /**
+     * Every call on a virtual thread of its own. Leaving the try block waits for all of them, so
+     * no branch is still running when the run goes on.
+     */
+    private List<Done> together(List<Planned> planned, RunState state) {
+        try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<Done>> branches = planned.stream().map(one -> threads.submit(() -> branch(one, state))).toList();
+            var done = new ArrayList<Done>();
+            for (Future<Done> branch : branches) {
+                done.add(branch.get());
+            }
+            return done;
+        }
+        catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the tools", interrupted);
+        }
+        catch (ExecutionException broken) {
+            // A branch turns every failure of a tool into a sentence. If one throws all the same, it is a bug of ours.
+            throw new IllegalStateException("A tool call failed in a way it should not", broken.getCause());
+        }
     }
 
     /** Writes into the state what this service will not vouch for in the model's answer. */

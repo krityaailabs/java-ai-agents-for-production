@@ -101,10 +101,11 @@ final class RunState {
      * Counts one tool call that the model asked for.
      *
      * @param ran false when the tool was not run, because the model had asked for exactly this before
+     * @param atMillis when the call was done, counted from the start of the run
      */
-    void toolCall(String name, String arguments, String result, boolean ran) {
+    void toolCall(String name, String arguments, String result, boolean ran, long atMillis) {
         this.toolCalls += ran ? 1 : 0;
-        this.steps.add(new Step(millis(), "tool", name + arguments, 0, 0,
+        this.steps.add(new Step(atMillis, "tool", name + arguments, 0, 0,
                 result.length() <= 60 ? result : result.substring(0, 57) + "..."));
     }
 
