@@ -52,6 +52,15 @@ public class CreditAgent {
         this.loop = new AgentLoop(model, tools, budget, Set.of(), true, INSTRUCTIONS, credits);
     }
 
+    /**
+     * Goes on with a run that waited, now that a person has decided.
+     *
+     * @param decision what the model is told
+     */
+    public Run resume(String run, String decision, RunListener listener) {
+        return this.loop.resume(run, decision, listener);
+    }
+
     public Handled handle(int customerId, String request, RunListener listener) {
         // The run gets its name before it starts. If it has to wait, the customer is given that name.
         String runId = UUID.randomUUID().toString();

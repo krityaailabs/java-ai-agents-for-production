@@ -281,6 +281,19 @@ final class RunState {
     }
 
     /**
+     * A person has decided. What the model is told about the decision becomes the result of the
+     * call that made the proposal, and from here the run is a run like any other.
+     */
+    void decided(String told) {
+        Proposal proposal = this.waiting;
+        this.conversation.add(ModelWire.toolResult(proposal.callId(), told));
+        // The answer is checked against this like against any tool result: an amount in the decision may be repeated.
+        this.toolResults.add(told);
+        this.waiting = null;
+        tell(new RunEvent.ToolFinished(millis(), proposal.tool(), proposal.arguments(), shortened(told), true));
+    }
+
+    /**
      * What the caller gets from a run that waits. The run has not ended, so nobody is told that it
      * stopped; the log has one line all the same, with what the run has cost so far.
      *

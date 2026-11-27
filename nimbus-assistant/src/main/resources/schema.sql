@@ -42,3 +42,9 @@ CREATE TABLE IF NOT EXISTS asst_credit (
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS decided_by   VARCHAR(80);
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS decided_note VARCHAR(300);
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS decided_at   TIMESTAMP;
+
+-- What came of an approved proposal at billing, and what the customer was told in the end.
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS applied_at   TIMESTAMP;
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS applied_note VARCHAR(400);
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS answer       TEXT;
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS answered_at  TIMESTAMP;

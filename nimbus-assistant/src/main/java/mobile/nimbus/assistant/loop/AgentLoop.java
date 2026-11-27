@@ -170,6 +170,19 @@ public class AgentLoop {
         return work(new RunState(runId, customerId, question, System.nanoTime(), listener));
     }
 
+    /**
+     * Goes on with a run that has waited for a person.
+     *
+     * @param run the run as text, as it was handed over when it stopped
+     * @param decision what the model is told about the decision, in place of a result of the call that proposed
+     * @param listener whoever watches from now on
+     */
+    public Run resume(String run, String decision, RunListener listener) {
+        RunState state = RunState.loaded(run, System.nanoTime(), listener);
+        state.decided(decision);
+        return work(state);
+    }
+
     /** Makes moves until the run ends or has to wait. */
     private Run work(RunState state) {
         int customerId = state.customerId;

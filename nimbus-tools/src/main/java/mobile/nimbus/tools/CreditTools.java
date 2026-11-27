@@ -48,21 +48,23 @@ public class CreditTools {
             @McpToolParam(description = "The amount to credit, in rupees. At most the amount of the charge.") BigDecimal amount,
             @McpToolParam(description = "Why, in one sentence, for the record") String reason, McpMeta meta) {
         int customerId = Caller.customer(meta);
-        log.info("TOOL applyCredit(billId={}, chargeCode={}, amount={}) for customer {}, asked by {}", billId, chargeCode,
-                amount, customerId, Caller.host());
+        // A token says which host asks. Who agreed to the credit is a person, and the host has to name them.
+        String approvedBy = Caller.approver(meta);
+        log.info("TOOL applyCredit(billId={}, chargeCode={}, amount={}) for customer {}, asked by {}, approved by {}", billId,
+                chargeCode, amount, customerId, Caller.host(), approvedBy);
         Charge charge = allowed(customerId, billId, chargeCode, amount, reason);
         // 399, 399.0 and 399.00 are one amount. From here on it is written one way.
         BigDecimal rupees = amount.setScale(2);
         try {
-            this.billing.credit(billId, charge.lineNo(), rupees, reason.strip(), Caller.host());
+            this.billing.credit(billId, charge.lineNo(), rupees, reason.strip(), Caller.host() + " for " + approvedBy);
         }
         catch (RuntimeException failed) {
             // Billing did not say yes. Whether it wrote the credit before it failed, nobody here knows.
             log.error("TOOL applyCredit failed", failed);
             throw new Refusal(BillTools.UNAVAILABLE);
         }
-        log.info("CREDIT of {} on bill {} line {} ({}) for customer {} written, asked by {}", rupees, billId,
-                charge.lineNo(), charge.code(), customerId, Caller.host());
+        log.info("CREDIT of {} on bill {} line {} ({}) for customer {} written, asked by {}, approved by {}", rupees, billId,
+                charge.lineNo(), charge.code(), customerId, Caller.host(), approvedBy);
         return new Applied(billId, charge.code(), charge.description(), rupees, "APPLIED");
     }
 

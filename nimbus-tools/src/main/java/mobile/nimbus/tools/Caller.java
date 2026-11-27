@@ -23,6 +23,20 @@ final class Caller {
         return token == null ? "the parent process" : token.getName();
     }
 
+    /** The entry in a request's _meta that names the person who approved what the request changes. */
+    static final String APPROVED_BY = "mobile.nimbus/approvedBy";
+
+    /**
+     * Who approved this request. The host says it, as it says the customer, and the server cannot
+     * check either. What the server can do is refuse a change that names nobody, and write the name down.
+     */
+    static String approver(McpMeta meta) {
+        if (meta.get(APPROVED_BY) instanceof String name && !name.isBlank() && name.length() <= 60) {
+            return name.strip();
+        }
+        throw new Refusal("This request does not say who approved it.");
+    }
+
     static int customer(McpMeta meta) {
         Object value = meta.get(CUSTOMER);
         if (value instanceof Number number) {

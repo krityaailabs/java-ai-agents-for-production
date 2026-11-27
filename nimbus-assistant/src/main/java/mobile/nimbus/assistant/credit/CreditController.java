@@ -46,10 +46,13 @@ public class CreditController {
 
     private final Credits credits;
 
+    private final CreditDesk desk;
+
     private final Optional<ReplayServer> replay;
 
-    public CreditController(CreditAgent agent, Credits credits, Optional<ReplayServer> replay) {
+    public CreditController(CreditAgent agent, Credits credits, CreditDesk desk, Optional<ReplayServer> replay) {
         this.agent = agent;
+        this.desk = desk;
         this.credits = credits;
         this.replay = replay;
     }
@@ -66,7 +69,8 @@ public class CreditController {
         // A reference of another customer gets the same answer as a reference that does not exist.
         return this.credits.find(reference)
             .filter(one -> one.customerId() == customerId)
-            .map(one -> ResponseEntity.ok(new Answer(one.reference(), one.status(), Credits.sentence(one))))
+            .map(one -> ResponseEntity.ok(new Answer(one.reference(), one.status(),
+                    one.answer() != null ? one.answer() : Credits.sentence(one))))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -115,11 +119,36 @@ public class CreditController {
         boolean yours = this.credits.decide(reference, decision.approve(), decision.by().strip(),
                 noted ? decision.note().strip() : null, now);
         Credits.Credit after = this.credits.find(reference).orElseThrow();
-        if (yours) {
-            log.info("CREDIT {} {} by {}: {} rupees, bill {}, charge {}, customer {}", reference, after.status(),
-                    after.decidedBy(), after.amount(), after.billId(), after.chargeCode(), after.customerId());
+        if (!yours) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new Decided(false, after));
         }
-        return ResponseEntity.status(yours ? HttpStatus.OK : HttpStatus.CONFLICT).body(new Decided(yours, after));
+        log.info("CREDIT {} {} by {}: {} rupees, bill {}, charge {}, customer {}", reference, after.status(),
+                after.decidedBy(), after.amount(), after.billId(), after.chargeCode(), after.customerId());
+        try {
+            // The decision is written down. Now what follows from it: the credit, and the answer to the customer.
+            return ResponseEntity.ok(new Decided(true, this.desk.settle(reference)));
+        }
+        catch (CreditDesk.NotYetApplied later) {
+            // The decision stands. What follows from it has not happened yet, and can be asked for again.
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(new Decided(true, this.credits.find(reference).orElseThrow()));
+        }
+    }
+
+    /**
+     * Does whatever is still to be done for a proposal that has been decided: write the credit,
+     * answer the customer. It may be called any number of times, by anybody who operates the service.
+     */
+    @PostMapping("/internal/credits/{reference}/settle")
+    public ResponseEntity<Credits.Credit> settle(@PathVariable String reference) {
+        if (this.credits.find(reference).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        try {
+            return ResponseEntity.ok(this.desk.settle(reference));
+        }
+        catch (CreditDesk.NotYetApplied later) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(this.credits.find(reference).orElseThrow());
+        }
     }
 
     /** Closes the proposals that nobody decided on in time. Runs again and again while the service is up, on every instance. */
