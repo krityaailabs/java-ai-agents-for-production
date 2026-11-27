@@ -69,6 +69,29 @@ class RunEventsTest {
     }
 
     @Test
+    void aRunWhoseThreadIsInterruptedStopsAndSaysWhy() {
+        var model = new AsksForBoth();
+        var slow = new ParallelToolsTest.FiveSeconds("recentBills");
+        var alsoSlow = new ParallelToolsTest.FiveSeconds("amountDue");
+
+        // The listener hangs up as soon as the first tool is announced.
+        Run run = new AgentLoop(model, List.of(slow, alsoSlow), ROOMY).run(1042, "Anything.", event -> {
+            if (event instanceof ToolStarted) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        // The flag is still set, as it should be. This test's own thread needs it gone.
+        assertThat(Thread.interrupted()).isTrue();
+
+        assertThat(run.stop()).isEqualTo(StopReason.CANCELLED);
+        assertThat(run.millis()).isLessThan(2000);
+        // No second model call was made for an answer that nobody would read.
+        assertThat(model.sent).hasSize(1);
+        assertThat(slow.interrupted).isTrue();
+        assertThat(alsoSlow.interrupted).isTrue();
+    }
+
+    @Test
     void noEventCarriesMoreOfAToolResultThanTheTraceDoes() {
         var events = new ArrayList<RunEvent>();
         String longResult = "x".repeat(500);

@@ -157,6 +157,16 @@ class RouterTest {
     }
 
     @Test
+    void aCancelledRunStopsBeforeItsNextMoveWhateverThatWouldHaveBeen() {
+        RunState state = fresh();
+        state.modelCall(asksForATool());
+        state.cancelled = true;
+
+        assertThat(Router.next(state, BUDGET, PLENTY))
+            .isEqualTo(new Finish(AgentLoop.NOBODY_WAITING, StopReason.CANCELLED, null));
+    }
+
+    @Test
     void askingForTheSameThingTooOftenStopsTheRunWhateverElseIsTrue() {
         RunState state = fresh();
         state.modelCall(asksForATool());
