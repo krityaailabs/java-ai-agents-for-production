@@ -106,3 +106,13 @@ docker compose exec -T postgres psql -U nimbus -d nimbus -c "DELETE FROM bl_adj"
 ```
 
 `labs/s15/Deaf.java` is a billing system whose answers get lost. It says at its top how it is started.
+
+## Several designs for one question (section 16)
+
+`/internal/team/ask?design=<name>` answers one question with one design, and
+`/internal/team/compare?design=<name>&takes=3` puts the questions of `docs/eval/team-cases.json`
+to it and counts what came of them. Both run from recordings; billing must be up (`docker compose
+up -d`), and the policy documents must have been stored once (`POST /internal/policy/ingest`).
+The designs, by name:
+
+- `bills` and `rules` (each path of the service alone), `one` (one agent for every question)
