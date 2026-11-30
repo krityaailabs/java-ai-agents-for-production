@@ -9,8 +9,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * The first thing that happens to a text a customer typed, before a model, a table or a log line
- * sees it. It refuses what is empty or too long, and takes out the characters that a person
- * reading the text cannot see.
+ * sees it. It refuses what is empty or too long, takes out the characters that a person reading
+ * the text cannot see, and replaces personal numbers with a label.
  */
 @Component
 public class Screen {
@@ -86,7 +86,13 @@ public class Screen {
         if (text.codePointCount(0, text.length()) > limit) {
             return new Screened(null, TOO_LONG.formatted(limit), seen.invisible());
         }
-        return new Screened(text, null, seen.invisible());
+        // Last, so that a number hidden among invisible characters is found too.
+        Redactor.Redacted redacted = Redactor.redact(text);
+        if (!redacted.removed().isEmpty()) {
+            // The kinds, never the numbers: this line is the only trace they leave.
+            log.warn("GUARD customer {}: took out {}", customerId, String.join(", ", redacted.removed()));
+        }
+        return new Screened(redacted.text(), null, seen.invisible(), redacted.removed());
     }
 
     /**

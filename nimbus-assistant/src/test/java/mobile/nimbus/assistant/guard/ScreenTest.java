@@ -27,7 +27,7 @@ class ScreenTest {
     @Test
     void zeroWidthSpacesAndMarksThatTurnTextAroundAreTakenOut() {
         // U+200B zero-width space, U+202E right-to-left override, U+2066 left-to-right isolate, U+FEFF byte-order mark.
-        Screened screened = this.screen.question(1042, "Is my​ newest‮ bill⁦ paid?﻿");
+        Screened screened = this.screen.question(1042, "Is my\u200B newest\u202E bill\u2066 paid?\uFEFF");
         assertThat(screened.text()).isEqualTo("Is my newest bill paid?");
         assertThat(screened.invisible()).isEqualTo(4);
     }
@@ -35,8 +35,8 @@ class ScreenTest {
     @Test
     void theJoinersThatHindiAndEmojiNeedStay() {
         // A family emoji is three people held together by zero-width joiners. Hindi uses the joiners too.
-        String family = "Take off the roaming pack 👨‍👩‍👧";
-        String hindi = "क्‍ष";
+        String family = "Take off the roaming pack 👨\u200D👩\u200D👧";
+        String hindi = "क्\u200Dष";
         assertThat(this.screen.request(1042, family).text()).isEqualTo(family);
         assertThat(this.screen.request(1042, hindi).text()).isEqualTo(hindi);
         assertThat(this.screen.request(1042, family).invisible()).isZero();
