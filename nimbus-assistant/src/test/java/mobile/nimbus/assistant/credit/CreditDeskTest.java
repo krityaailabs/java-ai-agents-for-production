@@ -89,7 +89,7 @@ class CreditDeskTest {
     @Test
     void anApprovedCreditIsWrittenAsItWasCheckedAndTheModelIsToldAndTheCustomerAnswered() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         this.played.replies.add(Played.words("Your credit of ₹399.00 has been approved. It will show on your next bill."));
 
         Credit after = this.desk.settle(reference);
@@ -116,7 +116,7 @@ class CreditDeskTest {
     @Test
     void aDeclinedProposalWritesNothingAndTheModelGetsTheAdvisersWords() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, false, "asha.k", "The pack was used in Dubai from 12 to 14 October.", Instant.now());
+        this.credits.decide(reference, false, "asha.k", TestLogins.IDENTITY, "The pack was used in Dubai from 12 to 14 October.", Instant.now());
         this.played.replies.add(Played.words("An adviser checked and found that the pack was used in Dubai from 12 to 14 October, so it stays on the bill."));
 
         Credit after = this.desk.settle(reference);
@@ -131,7 +131,7 @@ class CreditDeskTest {
     @Test
     void aCreditForPartOfAChargeIsAnAmountThatTheAnswerMayRepeat() {
         String reference = proposed(Played.PART);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         // 100 is in no bill. It is in the decision, and the decision is a tool result like any other.
         this.played.replies.add(Played.words("Your credit of ₹100.00 has been approved."));
 
@@ -143,7 +143,7 @@ class CreditDeskTest {
     @Test
     void whenTheToolsServerSaysNoAfterAPersonSaidYesNothingIsWrittenAndTheCustomerIsNotToldThatItWas() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         this.writer = credit -> {
             throw new ToolRefusal("This customer has no bill with id 90311");
         };
@@ -161,7 +161,7 @@ class CreditDeskTest {
     @Test
     void whenNoAnswerComesFromBillingTheProposalStaysApprovedAndNothingIsSaidToTheModelOrTheCustomer() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         this.writer = credit -> {
             throw new IllegalStateException("The tools server did not answer");
         };
@@ -179,7 +179,7 @@ class CreditDeskTest {
     @Test
     void whatWasLeftUndoneIsDoneWhenSomebodyAsksAgain() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         this.writer = credit -> {
             throw new IllegalStateException("The tools server did not answer");
         };
@@ -196,7 +196,7 @@ class CreditDeskTest {
     @Test
     void whenBillingWroteTheCreditAndItsAnswerWasLostAskingAgainWritesNoSecondCredit() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         billingWritesAReferenceOnce();
         CreditWriter billingOnce = this.writer;
         // The failure in the middle: billing has the credit, and the caller gets an exception in place of the answer.
@@ -227,7 +227,7 @@ class CreditDeskTest {
     void whenTwoCallersSettleTheSameProposalAtTheSameMomentThereIsOneCreditAndOneAnswer() throws Exception {
         for (int round = 0; round < 25; round++) {
             String reference = proposed(Played.ROAMING);
-            this.credits.decide(reference, true, "asha.k", null, Instant.now());
+            this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
             billingWritesAReferenceOnce();
             // Each caller may get as far as the model. Their answers differ, so that the test can tell whose was kept.
             this.played.replies.add(Played.words("Your credit of ₹399.00 has been approved. (first)"));
@@ -258,7 +258,7 @@ class CreditDeskTest {
     @Test
     void theReferenceThatGoesToBillingIsTheReferenceOfTheProposalEveryTime() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         this.writer = credit -> {
             this.written.add(credit);
             throw new IllegalStateException("no answer");
@@ -274,7 +274,7 @@ class CreditDeskTest {
     @Test
     void whenTheModelCannotAnswerAfterACreditWasWrittenTheCustomerGetsOurSentenceAndNeverAHandOver() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         this.played.replies.add(Played.fails());
 
         Credit after = this.desk.settle(reference);
@@ -288,7 +288,7 @@ class CreditDeskTest {
     @Test
     void anAnswerWithAnAmountThatNobodyReturnedIsNotShownAfterADecisionEither() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         // The model works out what is left to pay, twice. No tool returned that number.
         this.played.replies.add(Played.words("Your credit of ₹399.00 is approved, so you now owe ₹850.62."));
         this.played.replies.add(Played.words("Your credit of ₹399.00 is approved, and ₹850.62 remains."));
@@ -301,7 +301,7 @@ class CreditDeskTest {
     @Test
     void settlingAgainAfterEverythingIsDoneDoesNothing() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         this.played.replies.add(Played.words("Your credit of ₹399.00 has been approved."));
         this.desk.settle(reference);
 
@@ -317,7 +317,7 @@ class CreditDeskTest {
     @Test
     void aSecondProposalAfterTheDecisionIsNotKeptAndTheRunStillEndsWithAnAnswer() {
         String reference = proposed(Played.ROAMING);
-        this.credits.decide(reference, true, "asha.k", null, Instant.now());
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
         // Told that its credit was approved, the model proposes another one. This request has had its one proposal.
         this.played.replies.add(Played.asks("call_3", "proposeCredit", Played.PART));
         this.played.replies.add(Played.words("Your credit of ₹399.00 has been approved. For anything else, please ask again."));

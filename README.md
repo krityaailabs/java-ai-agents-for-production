@@ -106,3 +106,22 @@ docker compose exec -T postgres psql -U nimbus -d nimbus -c "DELETE FROM bl_adj"
 ```
 
 `labs/s15/Deaf.java` is a billing system whose answers get lost. It says at its top how it is started.
+
+From lecture 15.10 a decision needs an adviser who logged in. The advisers' screen asks the
+authorization server for a code, the adviser logs in on that server's page and confirms the code,
+and the screen gets a token in the adviser's name:
+
+```
+nimbus-auth/login.sh start                 # prints the address and the code
+nimbus-auth/browser.sh asha.k <code>       # or open the address in a browser
+TOKEN=$(nimbus-auth/login.sh token)
+curl -s -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"approve": true}' localhost:8080/internal/credits/<reference>/decision
+```
+
+The two advisers, `asha.k` and `ravi.m`, are test users for a laptop. Their passwords are in
+`nimbus-auth/src/main/resources/application.properties`, and the environment variables
+`NIMBUS_ADVISER_ASHA_PASSWORD` and `NIMBUS_ADVISER_RAVI_PASSWORD` change them.
+
+The adviser's yes of section 4, `POST /assist/decisions/<id>`, needs the same token from this
+branch on: send it with `-H "Authorization: Bearer $TOKEN"`.

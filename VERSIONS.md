@@ -135,3 +135,17 @@ Checked on 2026-11-27. Nothing was added to a POM in this section.
 | One decision out of two | `UPDATE ... WHERE status = 'WAITING'`: under Read Committed the second statement waits, reads the row again and changes nothing | PostgreSQL 17, "Transaction Isolation"; run against PostgreSQL in `CreditsOnPostgresTest` |
 | One credit for one reference | `INSERT ... ON CONFLICT (ref) DO NOTHING` with a unique index | PostgreSQL 17, `INSERT`; run in `BillingControllerTest` with twenty callers |
 | Transactions | `TransactionTemplate` over the transaction manager that Spring Boot 4.2.0 configures for a `DataSource` | Run in lecture 15.8 |
+
+## Advisers log in (s15, lecture 15.10)
+
+Checked on 2026-11-30. One starter added to the assistant's POM, with no version of its own:
+`spring-boot-starter-security-oauth2-resource-server`, as in the tools server since section 13.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| A person's login at the authorization server | The device authorization grant (RFC 8628) of the authorization server in Spring Security 7.2.0; its two endpoints are off until the configurer asks for them | The reference pages "Configuration Model" and "Protocol Endpoints"; `TokensTest`. Tried: with the two configurer calls removed, 5 of the 14 tests it had then failed |
+| No password grant | The grants listed for the authorization server are authorization code, refresh token, client credentials, device code and token exchange | The same pages |
+| A public client for the device grant | Not out of the box: the converter for public clients asks for a PKCE `code_verifier`, so the advisers' screen is a client with a secret | The class `PublicClientAuthenticationConverter` in the pinned jar |
+| Every test of every module on the branch where lecture 15.10 ends | Pass, with the security filter chain in front of the assistant | `./mvnw -q verify` on `s15-l10-done`, exit 0, nothing printed |
+| The issuer, with a key set of the tests' own | With `jwk-set-uri` and `issuer-uri` both set, Spring Boot 4.2.0 takes the keys from the key set and still checks `iss` | `WhoDecidesTest`: a token signed with the trusted key that says it comes from `http://localhost:9001` gets 401 |
+| Required audience of a token | `spring.security.oauth2.resourceserver.jwt.audiences` | The Spring Boot 4.2.0 reference, "OAuth2" |

@@ -2,6 +2,8 @@ package mobile.nimbus.assistant.credit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import mobile.nimbus.assistant.credit.CreditController.Answer;
 import mobile.nimbus.assistant.credit.CreditController.Decided;
 import mobile.nimbus.assistant.credit.CreditController.Decision;
@@ -16,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
@@ -57,6 +60,17 @@ class CreditFlowTest {
         this.jdbc.sql("DELETE FROM asst_credit").update();
     }
 
+    /** What the controller is given once the filter chain has checked an adviser's token. */
+    static Jwt adviser(String login) {
+        return Jwt.withTokenValue("checked-by-the-filter-chain")
+            .header("alg", "RS256")
+            .issuer("http://localhost:9000")
+            .subject(login)
+            .audience(List.of("http://localhost:8080"))
+            .claim("scope", List.of("credits:decide"))
+            .build();
+    }
+
     Answer asked() {
         return this.credits.ask(new Request(1042, ROAMING)).getBody();
     }
@@ -82,12 +96,13 @@ class CreditFlowTest {
     void afterAYesTheCreditIsWrittenOnceByTheDeskWithTheAdvisersNameAndTheCustomerIsAnswered() {
         String reference = asked().reference();
 
-        ResponseEntity<Decided> decided = this.credits.decide(reference, new Decision(true, "asha.k", null));
+        ResponseEntity<?> answer = this.credits.decide(reference, new Decision(true, null, null), adviser("asha.k"));
 
-        assertThat(decided.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(decided.getBody().credit().status()).isEqualTo(Credits.APPLIED);
+        assertThat(answer.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Decided decided = (Decided) answer.getBody();
+        assertThat(decided.credit().status()).isEqualTo(Credits.APPLIED);
         // The answer is the model's, from a recording, and it passed the check: 399 is in the bill and in the decision.
-        assertThat(decided.getBody().credit().answer()).contains("₹399", "next bill");
+        assertThat(decided.credit().answer()).contains("₹399", "next bill");
         // What went to the tools server: the row's own columns, and beside them who approved and under which reference.
         JsonNode written = lastCallOf("applyCredit");
         assertThat(written.path("arguments").path("billId").asInt()).isEqualTo(90311);
@@ -99,33 +114,33 @@ class CreditFlowTest {
         assertThat(written.path("_meta").path("io.modelcontextprotocol/clientInfo").path("name").asString()).isEqualTo("nimbus-credit-desk");
         assertThat(TOOLS.calls.stream().filter(call -> call.path("name").asString().equals("applyCredit"))).hasSize(1);
         // And the customer, asking with the reference, reads the same answer.
-        assertThat(this.credits.status(reference, 1042).getBody().answer()).isEqualTo(decided.getBody().credit().answer());
+        assertThat(this.credits.status(reference, 1042).getBody().answer()).isEqualTo(decided.credit().answer());
     }
 
     @Test
     void aSecondDecisionIsToldWhoDecidedAndWritesNothing() {
         String reference = asked().reference();
-        this.credits.decide(reference, new Decision(true, "asha.k", null));
+        this.credits.decide(reference, new Decision(true, null, null), adviser("asha.k"));
 
-        ResponseEntity<Decided> second = this.credits.decide(reference, new Decision(false, "ravi.m", "The pack was used."));
+        ResponseEntity<?> second = this.credits.decide(reference, new Decision(false, null, "The pack was used."), adviser("ravi.m"));
 
         assertThat(second.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(second.getBody().yours()).isFalse();
-        assertThat(second.getBody().credit().decidedBy()).isEqualTo("asha.k");
+        assertThat(((Decided) second.getBody()).yours()).isFalse();
+        assertThat(((Decided) second.getBody()).credit().decidedBy()).isEqualTo("asha.k");
         assertThat(TOOLS.calls.stream().filter(call -> call.path("name").asString().equals("applyCredit"))).hasSize(1);
     }
 
     @Test
-    void aDecisionNeedsAYesOrANoANameAndForANoASentence() {
+    void aDecisionNeedsAYesOrANoALoginThatFitsAndForANoASentence() {
         String reference = asked().reference();
 
         // "approved" is not "approve": the request says neither yes nor no, and must not count as a no.
-        assertThat(this.credits.decide(reference, new Decision(null, "asha.k", "fine")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(this.credits.decide(reference, new Decision(true, " ", null)).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(this.credits.decide(reference, new Decision(true, "a".repeat(61), null)).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(this.credits.decide(reference, new Decision(true, "asha.k\nDECIDED", null)).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(this.credits.decide(reference, new Decision(false, "asha.k", null)).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(this.credits.decide("no-such-reference", new Decision(true, "asha.k", null)).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(this.credits.decide(reference, new Decision(null, null, "fine"), adviser("asha.k")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(this.credits.decide(reference, new Decision(true, null, null), adviser(" ")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(this.credits.decide(reference, new Decision(true, null, null), adviser("a".repeat(61))).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(this.credits.decide(reference, new Decision(true, null, null), adviser("asha.k\nDECIDED")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(this.credits.decide(reference, new Decision(false, null, null), adviser("asha.k")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(this.credits.decide("no-such-reference", new Decision(true, null, null), adviser("asha.k")).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         // After all of that the proposal still waits, and nothing was written.
         assertThat(this.credits.waiting()).hasSize(1);
         assertThat(lastCallOf("applyCredit")).isNull();
@@ -143,7 +158,7 @@ class CreditFlowTest {
     @Test
     void theStoryOfACreditHasEveryStepInOrderAndFits() {
         String reference = asked().reference();
-        this.credits.decide(reference, new Decision(true, "asha.k", null));
+        this.credits.decide(reference, new Decision(true, null, null), adviser("asha.k"));
 
         Story story = this.credits.story(reference).getBody();
 

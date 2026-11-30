@@ -2,6 +2,7 @@ package mobile.nimbus.assistant.credit;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import mobile.nimbus.assistant.credit.CreditAgent.Handled;
@@ -10,8 +11,11 @@ import mobile.nimbus.assistant.replay.ReplayServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -109,8 +113,8 @@ public class CreditController {
      * What an adviser decided.
      *
      * @param approve yes or no. It must be there: a request that leaves it out, or spells it another way, decides nothing.
-     * @param by who decides. The advisers' screen sends it, and this service has no way to check it:
-     *        no person logs in anywhere in this course. It is written down as what the screen said.
+     * @param by must be left out. Who decides is the adviser whose token came with the request; a
+     *        request that names somebody is refused, so that no screen believes it chose the name.
      * @param note with a no, the sentence for the customer; with a yes, anything worth keeping, or nothing
      */
     public record Decision(Boolean approve, String by, String note) {
@@ -124,12 +128,24 @@ public class CreditController {
     public record Decided(boolean yours, Credits.Credit credit) {
     }
 
-    /** An adviser's yes or no to one proposal. One request decides. Every other request learns what was decided. */
+    /**
+     * An adviser's yes or no to one proposal. One request decides. Every other request learns what was decided.
+     * Only a request with an adviser's token gets this far (see {@link Advisers}): without one it was answered 401,
+     * with a token that lacks the scope 403.
+     */
     @PostMapping("/internal/credits/{reference}/decision")
-    public ResponseEntity<Decided> decide(@PathVariable String reference, @RequestBody Decision decision) {
-        // A name is one line of at most 60 characters: it is written into billing's row beside the name of our client.
-        boolean named = decision.by() != null && !decision.by().isBlank() && decision.by().length() <= 60
-                && decision.by().chars().noneMatch(Character::isISOControl);
+    public ResponseEntity<?> decide(@PathVariable String reference, @RequestBody Decision decision, @AuthenticationPrincipal Jwt adviser) {
+        if (adviser == null) {
+            // Reached only if somebody changes the filter chain so that it lets this address through.
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        if (decision.by() != null) {
+            return ResponseEntity.unprocessableEntity().body(ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Who decides is the adviser who logged in. Leave out \"by\"."));
+        }
+        // The login is written into billing's row beside the name of our client: one line of at most 60 characters.
+        String by = adviser.getSubject();
+        boolean named = by != null && !by.isBlank() && by.length() <= 60 && by.chars().noneMatch(Character::isISOControl);
         boolean noted = decision.note() != null && !decision.note().isBlank();
         if (decision.approve() == null || !named || (!decision.approve() && !noted) || (noted && decision.note().length() > 300)) {
             // Nobody decides without a name, and nobody says no without a sentence for the customer.
@@ -141,7 +157,10 @@ public class CreditController {
         Instant now = Instant.now();
         // First the proposals whose time is up, so that an old one answers "expired" and not "still waiting".
         this.credits.expire(now);
-        boolean yours = this.credits.decide(reference, decision.approve(), decision.by().strip(),
+        // The trail says where the name came from, so that nobody reads more or less into it later.
+        String identity = "the login in a token from " + adviser.getIssuer() + ", scope "
+                + String.join(" ", Objects.requireNonNullElse(adviser.getClaimAsStringList("scope"), List.of()));
+        boolean yours = this.credits.decide(reference, decision.approve(), by, identity,
                 noted ? decision.note().strip() : null, now);
         Credits.Credit after = this.credits.find(reference).orElseThrow();
         if (!yours) {
