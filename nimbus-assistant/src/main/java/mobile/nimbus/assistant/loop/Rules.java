@@ -1,5 +1,6 @@
 package mobile.nimbus.assistant.loop;
 
+import java.util.List;
 import java.util.Optional;
 
 import tools.jackson.databind.JsonNode;
@@ -7,7 +8,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * Rules of the company that a loop checks in code, beside its budgets. The loop asks before it runs
  * a tool call the model asked for. A rule that says no is told to the model in place of a result,
- * like a refusal of the tool itself, and the model may try again within its budget.
+ * like a refusal of the tool itself, and the model may try again within its budget. And the loop
+ * asks again before an answer goes to the customer.
  */
 public interface Rules {
 
@@ -32,6 +34,15 @@ public interface Rules {
      */
     default Optional<Refused> beforeCall(String tool, JsonNode arguments, int customerId) {
         return Optional.empty();
+    }
+
+    /**
+     * @param toolResults what the tools returned in this run, as the model was told, and a decision on a proposal
+     * @return one sentence for each rule the answer breaks; empty when it may go to the customer. The model
+     *         reads these sentences when it is asked to write the answer again.
+     */
+    default List<String> doubts(String answer, List<String> toolResults) {
+        return List.of();
     }
 
 }

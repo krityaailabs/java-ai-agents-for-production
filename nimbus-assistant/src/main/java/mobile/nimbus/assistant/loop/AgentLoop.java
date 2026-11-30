@@ -22,6 +22,7 @@ import mobile.nimbus.assistant.loop.Move.RunTools;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -128,11 +129,17 @@ public class AgentLoop {
         this(model, tools, budget, ourHosts, true);
     }
 
+    public AgentLoop(Model model, List<Tool> tools, Budget budget, Set<String> ourHosts, boolean parallelTools) {
+        this(model, tools, budget, ourHosts, parallelTools, SYSTEM, null);
+    }
+
+    /** The self-service assistant, with the company's rules for its answers. */
     @Autowired
     public AgentLoop(Model model, List<Tool> tools, Budget budget,
             @Value("${nimbus.loop.our-hosts:}") Set<String> ourHosts,
-            @Value("${nimbus.loop.parallel-tools:true}") boolean parallelTools) {
-        this(model, tools, budget, ourHosts, parallelTools, SYSTEM, null);
+            @Value("${nimbus.loop.parallel-tools:true}") boolean parallelTools,
+            @Qualifier("selfServiceRules") Rules rules) {
+        this(model, tools, budget, ourHosts, parallelTools, SYSTEM, null, rules);
     }
 
     /**
@@ -415,16 +422,20 @@ public class AgentLoop {
 
     /** Writes into the state what this service will not vouch for in the model's answer. */
     private void checkAnswer(RunState state, String text) {
-        if (!this.budget.checkAnswers()) {
-            state.doubts = List.of();
-            return;
+        var doubts = new ArrayList<String>();
+        boolean repairable = true;
+        if (this.budget.checkAnswers()) {
+            // Two kinds of doubt: amounts that no tool returned, and addresses that are not ours.
+            List<String> strangers = AnswerCheck.strangers(text, this.ourHosts);
+            doubts.addAll(AnswerCheck.doubts(text, state.toolResults));
+            doubts.addAll(strangers);
+            repairable = strangers.isEmpty();
         }
-        // Two kinds of doubt: amounts that no tool returned, and addresses that are not ours.
-        List<String> strangers = AnswerCheck.strangers(text, this.ourHosts);
-        var doubts = new ArrayList<String>(AnswerCheck.doubts(text, state.toolResults));
-        doubts.addAll(strangers);
+        // And the company's rules for what an answer may say, whether or not the amount check is on: switching off a
+        // noisy check must not switch off these. Breaking one may be repaired, like a wrong amount.
+        doubts.addAll(this.rules.doubts(text, state.toolResults));
         state.doubts = List.copyOf(doubts);
-        state.repairable = strangers.isEmpty();
+        state.repairable = repairable;
         if (!state.doubts.isEmpty()) {
             log.warn("LOOP answer withheld for customer {}: {}", state.customerId, state.doubts);
             state.heldBack(state.doubts);

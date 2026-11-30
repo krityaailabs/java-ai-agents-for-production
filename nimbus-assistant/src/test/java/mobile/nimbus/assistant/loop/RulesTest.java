@@ -33,6 +33,10 @@ class RulesTest {
     };
 
     AgentLoop loop(Rules rules, Reply... replies) {
+        return loop(ApprovalTest.BUDGET, rules, replies);
+    }
+
+    AgentLoop loop(Budget budget, Rules rules, Reply... replies) {
         Iterator<Reply> next = List.of(replies).iterator();
         Model model = (instructions, conversation, tools, timeout) -> {
             this.sent.add(List.copyOf(conversation));
@@ -42,7 +46,7 @@ class RulesTest {
             this.parked.add(one);
             return "An adviser will decide.";
         };
-        return new AgentLoop(model, List.of(this.propose), ApprovalTest.BUDGET, Set.of(), true, "Handle credits.", parking, rules);
+        return new AgentLoop(model, List.of(this.propose), budget, Set.of(), true, "Handle credits.", parking, rules);
     }
 
     @Test
@@ -83,6 +87,54 @@ class RulesTest {
         assertThat(this.propose.ran).isEqualTo(1);
         // What the screen found in the request comes first; the three send-backs are one line.
         assertThat(this.parked.getFirst().flags()).containsExactly("claims that somebody approved", "a reason was sent back: approved");
+    }
+
+    /** A rule for answers: no answer may say "refunded". */
+    final Rules noRefunds = new Rules() {
+        @Override
+        public List<String> doubts(String answer, List<String> toolResults) {
+            return answer.contains("refunded") ? List.of("The answer promises money.") : List.of();
+        }
+    };
+
+    static Reply says(String text) {
+        return new Reply(200, List.of(ModelWire.JSON.readTree(
+                "{\"type\": \"message\", \"content\": [{\"type\": \"output_text\", \"text\": \"" + text + "\"}]}")),
+                new ModelWire.Usage(100, 10), null);
+    }
+
+    @Test
+    void anAnswerThatBreaksARuleGoesBackOnceAndTheSecondOneIsChecked() {
+        AgentLoop loop = loop(this.noRefunds, says("Your bill is paid, and everything will be refunded."), says("Your bill is paid."));
+
+        Run run = loop.run(1042, "Is my bill paid?");
+
+        assertThat(run.stop()).isEqualTo(StopReason.ANSWERED);
+        assertThat(run.answer()).isEqualTo("Your bill is paid.");
+        // The model read why: the developer message of the repair carries the rule's sentence.
+        assertThat(this.sent.get(1).toString()).contains("The answer promises money.");
+    }
+
+    @Test
+    void anAnswerThatBreaksARuleTwiceIsNotShown() {
+        AgentLoop loop = loop(this.noRefunds, says("Everything will be refunded."), says("Still: everything is refunded."));
+
+        Run run = loop.run(1042, "Is my bill paid?");
+
+        assertThat(run.stop()).isEqualTo(StopReason.UNVERIFIED);
+        assertThat(run.answer()).isEqualTo(AgentLoop.HANDED_OVER);
+        assertThat(run.withheld()).isEqualTo("Still: everything is refunded.");
+    }
+
+    @Test
+    void theRulesHoldWhenTheAmountCheckIsOff() {
+        Budget noAmountCheck = new Budget(6, 6000, java.time.Duration.ofSeconds(20), false, 1);
+        AgentLoop loop = loop(noAmountCheck, this.noRefunds, says("Everything will be refunded."), says("Your bill is paid."));
+
+        Run run = loop.run(1042, "Is my bill paid?");
+
+        assertThat(run.stop()).isEqualTo(StopReason.ANSWERED);
+        assertThat(run.answer()).isEqualTo("Your bill is paid.");
     }
 
     @Test

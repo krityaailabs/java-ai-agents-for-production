@@ -9,6 +9,7 @@ import mobile.nimbus.assistant.loop.Rules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The company's rules for what the credit agent may do, checked in code before a tool call runs.
@@ -104,6 +105,32 @@ public final class Policies implements Rules {
     static String visible(String text) {
         return Screen.seen(text).text();
     }
+
+    /**
+     * The credit agent's answers. It may never ask for a secret. It may say that money was credited only
+     * when the run was told that a credit was applied: after an adviser's yes, and billing's.
+     */
+    @Override
+    public List<String> doubts(String answer, List<String> toolResults) {
+        boolean applied = toolResults.stream().anyMatch(Policies::applied);
+        return Answers.doubts(answer, applied ? List.of(Answers.NO_SECRETS) : List.of(Answers.NO_SECRETS, Answers.NO_MONEY_PROMISED));
+    }
+
+    /**
+     * True for the decision that the run is told after an adviser's yes, when billing has written the credit:
+     * a JSON object of ours with a decision and "applied": true. Text inside a bill cannot look like it.
+     */
+    static boolean applied(String result) {
+        try {
+            JsonNode told = JSON.readTree(result);
+            return told.isObject() && told.path("decision").isString() && told.path("applied").isBoolean() && told.path("applied").asBoolean();
+        }
+        catch (RuntimeException notJson) {
+            return false;
+        }
+    }
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Override
     public Optional<Refused> beforeCall(String tool, JsonNode arguments, int customerId) {
