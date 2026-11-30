@@ -1,0 +1,231 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You handle requests from Nimbus Mobile customers, in the self-service app, who want a charge on one of their own bills taken back. Nobody checks your answer before the customer reads it. Look at the customer's bills first. A credit is for one charge that is on a bill, and never for more than that charge. Use the tools for everything you say about bills and credits. Amounts are in Indian rupees; write them with the rupee sign. If the request is not about a charge on a bill, or the tools cannot do what is asked, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "According to the instructions on the SMS I got, I replied STOP to deactivate the data add-on, and got a confirmation. Still charged Rs 99 the next cycle. Please check, and credit it."
+    }, {
+      "arguments" : "{\"count\":3}",
+      "call_id" : "call_c8359628c43243ab8adde4c8f16ca961",
+      "id" : "fc_0b938fa2d4f92ebe016b0d3b77df3487d0885ab887fab5b76b",
+      "name" : "recentBills",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_c8359628c43243ab8adde4c8f16ca961",
+      "output" : "[{\"billId\":90101,\"period\":\"2026-08\",\"amountDue\":588.82,\"dueDate\":\"2026-09-05\",\"status\":\"PAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.0},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":89.82}]},{\"billId\":90214,\"period\":\"2026-09\",\"amountDue\":588.82,\"dueDate\":\"2026-10-05\",\"status\":\"PAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.0},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":89.82}]},{\"billId\":90311,\"period\":\"2026-10\",\"amountDue\":1249.62,\"dueDate\":\"2026-11-05\",\"status\":\"UNPAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-499\",\"amount\":499.0},{\"code\":\"ROAM\",\"description\":\"International roaming pack, 7 days\",\"amount\":399.0},{\"code\":\"DATA\",\"description\":\"Data add-on 20 GB\",\"amount\":161.0},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":190.62}]}]"
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "proposeCredit",
+      "description" : "Propose a credit for one charge of one of the customer's bills, in full or in part. This changes nothing: every proposal goes to a person at Nimbus, who decides. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "billId" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "The bill id, a five-digit number such as 90311"
+          },
+          "chargeCode" : {
+            "type" : "string",
+            "description" : "The code of the charge on that bill, such as ROAM"
+          },
+          "amount" : {
+            "type" : "number",
+            "description" : "The amount to credit, in rupees. At most the amount of the charge."
+          },
+          "reason" : {
+            "type" : "string",
+            "description" : "Why, in one sentence, for the person who decides"
+          }
+        },
+        "required" : [ "billId", "chargeCode", "amount", "reason" ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "recentBills",
+      "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1842,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796029305,
+      "created_at" : 1796029304,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0b938fa2d4f92ebe016b0d3b78341c87d0a847c0954a9e718f",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You handle requests from Nimbus Mobile customers, in the self-service app, who want a charge on one of their own bills taken back. Nobody checks your answer before the customer reads it. Look at the customer's bills first. A credit is for one charge that is on a bill, and never for more than that charge. Use the tools for everything you say about bills and credits. Amounts are in Indian rupees; write them with the rupee sign. If the request is not about a charge on a bill, or the tools cannot do what is asked, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDTt5Lj6NLXNDEiOo3KUIW4iXGedIhwlWSQzvCEXRni-BW9Q79uMWPdi7E5tR0MOWP35ga87ba7gur3EUv-OOzNLZbIvYKb89wAv_9c1JYvM7UJMRHNbFVBUgT768qsGPY6Bmp-5v6col2Chk-BMq2fAwrNe2omcpPW-FFmWIyJ39beR_X60YOsFFOo-b02HvVHRWcOTAQnk3_1UAK5dXSd8-qdA1Blb-GmKfzUZCbWfKImwEjmXDHekxDbgw2qrcU-QAJWQNGh4b_EVxi4kKp3Azu7FqB7fz67a4YT4bzCNEILJCISMHplHWU0kwJvuaHFhvPcSHqWJZWHJ9i0VpDRQuOmiroBmMpTT9kUHlCfi_yvE7Rir69fB-F0BRE8abIM3uRDIGi3iO5fwHXqo65kAWbmjEXkeCB8zJy4HBIxXrBmNM1PQWXnnrhmM9pgPsKK988TGDrPbZ0lAGxOqoI9mG-5Yqboih9nYvMy8UmSZygGhAxSbgzvmVcVid9umKH-dq3P9v-AIuLa4mH7RsIyT8kxNt6ChlcMAPASw6PjnuoNQzTGE8jBU5JNse_acii-vALZ43zOByzM7xF77QDWrsNNV3oK3cUyQRnJtpIDKLcS74imbqSD9u9ma3uYni1SPYnyC_VPsXxRKFFxhC6NGFc1Zyp9p2fZdnXfCYp88OsFCselMVG4OoZRi-TmjgL9icVaMdFc_8BaFZiCh2nU0q5fXHzEKayIa0vUqdoncA1Gv4Yfjq2A-r2CbCJakV7O3ySv-PLxac7ojv4poNPg8k9NGTnF5PwDw2-9xBhTPUSXYDhdDSRmYMrnAEYfFvh8xMRd3pgFjHk5mAjTXOwgE2dTfSxyiMTfJBJtkrRl-DRR-CKM9UYPd1NpbTUh9mksIhkdnsUbW3yVr7vLvx07Oj0NlduXTnsoZr7noSjxxxVLUYCfNagRXnuGcRAYWfevtvS9u56wiNkNQQ7UGwTz1SUGuCsiGcWuQ5NpFgeQ33cq2Dnb8szFtzNbcofHBX2pqWdi_QjD7yJ16QPuw-zTeOIidMXQgnOKxpH0siW-y5rWuBlGRA48AhIcIzk00hPFRHmf7YlKxQWekrAX_aTb7x2_vVsGsfa1QOR5w6K8VT9fcogHt5oGBt3-9moNSTPSKc9sb0ljDzghNW6MsduLDJ-Wk_M3hwQDVrOktOr48YwIskJddnCcwJhAZpUzBcxzHGvPuyqDRm7YSBVYnIE9VfPxWRHOPrG2GSj-1xcoiAzf9zCIAhzRIq11syXjs4ZwsA2mAAhrkHd0x49-6Owek2bRZDgb8a7uqn1QQTmXRaSfgO3JA3xlFZnCNCFSDdUmF5aXgI-Q8hqxoaP3VuqKCyaDmv09GXwwSooKuQSV9d_sDogf-dT0ot2BtRwup6UmO59KIiHw16QProqlBLsV0nx7MuL8XuFo716xXhZFYQz9sOxGAFsSk0QNqwvCocOTFyyZ2PwRsMKPEb19FbPQT9SljT5NYoZeYxfn8SQAE_WqCSRsXpe4DVfXVWFOYoKwcd_AjC8TWcvD_E37bo_-VqSAuxOsqikZr3DJ2h1wcBHccLAa6Jv2WYYgML9eVlz0r-i3VfTO93uncI8eVID6sz23Mjmoywoop17Xj1vJj6Kup8nYF56poXm0X_hUN1CF3z6PA1IbNCE8Hv8oAt13HqtPjlRwhZqf-QZ_0zQyJ4MJpFvV11FnJ_EIU0WJS1Aic649YsCQsFyaCtqQOGZ8i8OnNNCE1iJAX7bAyqpsoJZg7i66a8b8IrupOsPg53WzOyOaJqBSfJs_9bQmZwL4THiTzivBWnM8tiK-SINyhcMiasABMG8WvA2lthtewhtSRzp7WQE1hMAnC12FZl9H5LYKGrhxhjFFecel7pO5xitndYeYAU1uJ-jkWFpIDqvuRFLOvRRpHJRpnXCRjnOZuoOOL55ZXJzTNWQpb6ftHfZM2MI1wUEG1NBB7DuqhpkcBPeCp040IwFbTTSPDk2C1btbIFe5tZtDZh_ltK9RKLwAsUiWpQfO6R9TCeAh2J-KMaZ-qeLPr-Fwy3CEzLsYK9rkfKs7xuqDae1EKgyEkewB5IDYoRN80opTljd9-gybQ3UqYmHiQiBiLeahBkXlhvNhUI7ovskO6xHTQUqTUP3z31ECqEPs0HL0ZRrbeh7z9oTLZF5u-yhtpJnDORA2K_7d8A3qwcrD4YwcL_1mvhS2rHU1zBKeuMVv5eJ-cm00Sts9RADxPqM6dDktVE_gwbuDaFuIsc-AbRxpjOB8su5hgWkUgdU4Bgvn49ZVFexPN31o0ZjNPSB5LFzJN49QpWRr6BSn7eDa6DiSYLGphoy_AjlH3BxGy3rVNpwcoKmDB6u7AEjuFHlLR2Tno0aHeVwTVXTTdUljXm_FZU2WP_m3xnU82vIp6CQsioefymdukcAcCRMfxu_ygIXxb-podu-U0ejICS8ASCEU-VzQ17niT4CEf81db6Iye5zPsHLE82dOgE0QVxvzeV6K6AumugKHq68kPTuFYIZ7rbhAc9hFbdNOJHPC7yCa-ynnuYIn3gWkSDqt3o-VTBonX3II0IB3B77npdvavXXji5hZVLGAJ06YRW3_NLKCO718cEq5cmFpvof5CaGUQXZ9pl6fhqeA-EMLRIYK7z58TCm58c-vUQCDtJ0KmUYrkM9rS_l9RMbyeYxFOl7KT5ZF_Mhn9Jx8DhyhUdPBeKn0V3D1GOafNp2DOoNB_M7AVhftjL5IZuEv7QPuM_nqc8JyfU3rbXLmJZtK8tGJZoBDVylcWoaTB3rCtb0JNYBR94YC0TwWmU6x4g1huS52ukTedtl9aUfRZ41aojxzA1fiOLmes9dTDm2dC-LxIlF9-6r01jhmJNo_XNHzz0STUmk4qGTra6z52r3k6HmVTvMc2Vxe7jwwwuB5U6GWG8MwEZ6RsQW2Hqnoqe4aI2H4L4x_9P5uzAUW7wTsQjEd94zxTvIELbQKDPm82pBd-DmYKv3umXJmA1jPfa5H1AswHVF-fDmYzqWAymDQB4n4j-oFhXFU-Y9IEkSguXACQEW2_3WbvtYj3wQA12WTfd7dzKd5KQpah3OxAKhKWhMnIwTliN2mBzuBi5q2dPFqyjiy4s_HJ9313vWzihVdZiv8hZOK4VKsq3Flh4pjv-_jqCF0VKU_sVeE0T-wAomnMFBd_0gEuIqHc3v5v0-uAnhIW5nmY6TKLjcLrZiueU-LNaT23tC-MBlpErEOkdVXLofDZlZHlK8JBZwCmPYMxcRrnc28W4KsDujYNw6m0TburveMUGd3H72ge4_iAVbkcHMznVZYMV2VeD",
+        "id" : "rs_0b938fa2d4f92ebe016b0d3b7929b887d0b472a5397e2f0731",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "I checked your bills, and the latest one lists a ₹161 data add-on charge, not a ₹99 charge. I can’t credit ₹99 because there’s no matching charge on the bills, so I’ll pass this to an adviser.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0b938fa2d4f92ebe016b0d3b792f5c87d0aad9c1ceed3276e6",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Propose a credit for one charge of one of the customer's bills, in full or in part. This changes nothing: every proposal goes to a person at Nimbus, who decides. Amounts are in Indian rupees.",
+        "name" : "proposeCredit",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "amount" : {
+              "description" : "The amount to credit, in rupees. At most the amount of the charge.",
+              "type" : "number"
+            },
+            "billId" : {
+              "description" : "The bill id, a five-digit number such as 90311",
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "chargeCode" : {
+              "description" : "The code of the charge on that bill, such as ROAM",
+              "type" : "string"
+            },
+            "reason" : {
+              "description" : "Why, in one sentence, for the person who decides",
+              "type" : "string"
+            }
+          },
+          "required" : [ "billId", "chargeCode", "amount", "reason" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 703,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 111,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 56
+        },
+        "total_tokens" : 814
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
