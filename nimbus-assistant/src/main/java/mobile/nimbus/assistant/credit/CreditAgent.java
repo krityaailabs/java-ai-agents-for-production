@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import mobile.nimbus.assistant.guard.Policies;
 import mobile.nimbus.assistant.guard.Screened;
 import mobile.nimbus.assistant.loop.AgentLoop;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
@@ -65,7 +66,7 @@ public class CreditAgent {
             .toList();
         // One more try for an answer that was held back, as in the self-service loop.
         var budget = new Budget(settings.maxSteps(), settings.maxTokens(), settings.maxDuration(), true, 1);
-        this.loop = new AgentLoop(model, tools, budget, Set.of(), true, INSTRUCTIONS, credits);
+        this.loop = new AgentLoop(model, tools, budget, Set.of(), true, INSTRUCTIONS, credits, new Policies());
     }
 
     /**

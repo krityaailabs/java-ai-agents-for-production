@@ -137,6 +137,13 @@ final class RunState {
      */
     final List<String> flags = new ArrayList<>();
 
+    /** Keeps what was found, once: a model that is sent back three times for the same thing leaves one line, not three. */
+    void flag(String found) {
+        if (!this.flags.contains(found)) {
+            this.flags.add(found);
+        }
+    }
+
     RunState(int customerId, String question, long started) {
         this(customerId, question, started, event -> {
         });

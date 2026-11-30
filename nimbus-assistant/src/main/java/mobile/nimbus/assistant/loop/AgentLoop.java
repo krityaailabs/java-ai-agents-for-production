@@ -117,6 +117,9 @@ public class AgentLoop {
     /** Where a run of this loop waits. Null for a loop that has no tool that needs approval. */
     private final Parking parking;
 
+    /** The company's rules that this loop checks in code. */
+    private final Rules rules;
+
     public AgentLoop(Model model, List<Tool> tools, Budget budget) {
         this(model, tools, budget, Set.of());
     }
@@ -138,6 +141,15 @@ public class AgentLoop {
      */
     public AgentLoop(Model model, List<Tool> tools, Budget budget, Set<String> ourHosts, boolean parallelTools,
             String instructions, Parking parking) {
+        this(model, tools, budget, ourHosts, parallelTools, instructions, parking, Rules.NONE);
+    }
+
+    /**
+     * @param rules what this loop checks in code besides its budgets: before a tool call runs
+     */
+    public AgentLoop(Model model, List<Tool> tools, Budget budget, Set<String> ourHosts, boolean parallelTools,
+            String instructions, Parking parking, Rules rules) {
+        this.rules = rules;
         if (parking == null && tools.stream().anyMatch(Tool::needsApproval)) {
             throw new IllegalArgumentException("A loop with a tool that needs approval needs a place where its runs wait");
         }
@@ -274,8 +286,14 @@ public class AgentLoop {
      * What a branch brings back: what the model is told, and when the branch was done. A branch touches nothing else.
      *
      * @param fromTheTool true when the text is what the tool returned; false for a refusal, a failure or a call that did not run
+     * @param found what a rule of ours found in the call, for the person who decides; null for nothing
      */
-    private record Done(String result, long atMillis, boolean fromTheTool) {
+    private record Done(String result, long atMillis, boolean fromTheTool, String found) {
+
+        Done(String result, long atMillis, boolean fromTheTool) {
+            this(result, atMillis, fromTheTool, null);
+        }
+
     }
 
     /**
@@ -310,6 +328,10 @@ public class AgentLoop {
         for (int n = 0; n < planned.size(); n++) {
             Planned one = planned.get(n);
             String result = done.get(n).result();
+            if (done.get(n).found() != null) {
+                // A rule of ours sent this call back. That stays in the run, whatever the model does next.
+                state.flag(done.get(n).found());
+            }
             if (done.get(n).fromTheTool() && needsApproval(one.name())) {
                 if (state.waiting == null) {
                     // The tool checked the proposal and did not refuse. What it returned is for a person to read.
@@ -346,7 +368,7 @@ public class AgentLoop {
             return new Done(one.instead(), state.millis(), false);
         }
         Told told = result(one.call(), state.customerId);
-        return new Done(told.text(), state.millis(), told.fromTheTool());
+        return new Done(told.text(), state.millis(), told.fromTheTool(), told.found());
     }
 
     private List<Done> oneAfterTheOther(List<Planned> planned, RunState state) {
@@ -475,6 +497,11 @@ public class AgentLoop {
         catch (RuntimeException unreadable) {
             return Told.byUs("The arguments were not valid JSON. Send them again as one JSON object.");
         }
+        // A rule of ours that says no is the same, for the model, as a tool that refuses: a sentence to read.
+        var broken = this.rules.beforeCall(name, arguments, customerId);
+        if (broken.isPresent()) {
+            return new Told(broken.get().told(), false, broken.get().found());
+        }
         log.info("LOOP tool {}({}) for customer {}", name, call.path("arguments").asString(), customerId);
         try {
             return new Told(tool.call(arguments, customerId), true);
@@ -494,8 +521,13 @@ public class AgentLoop {
      * What the model is told about one tool call.
      *
      * @param fromTheTool true when the text is the tool's result; false when the tool refused, failed or was never reached
+     * @param found what a rule of ours found in the call, for the person who decides; null for nothing
      */
-    private record Told(String text, boolean fromTheTool) {
+    private record Told(String text, boolean fromTheTool, String found) {
+
+        Told(String text, boolean fromTheTool) {
+            this(text, fromTheTool, null);
+        }
 
         static Told byUs(String sentence) {
             return new Told(sentence, false);
