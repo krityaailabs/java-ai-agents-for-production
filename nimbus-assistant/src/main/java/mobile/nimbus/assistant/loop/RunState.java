@@ -92,8 +92,14 @@ final class RunState {
     /**
      * The version of the written form below. It goes up whenever a field is added, renamed or given a new
      * meaning. A run that was written by other code than this is not loaded by guessing.
+     * Format 2 (section 21) adds what our own checks found in the run. Format 1 is still read, as a run in which
+     * nothing was found. Code that knows only format 1 refuses a run of format 2: it would take the run over and
+     * lose what the adviser has to be told.
      */
-    static final int FORMAT = 1;
+    static final int FORMAT = 2;
+
+    /** The oldest format that this code still reads. */
+    static final int OLDEST_READ = 1;
 
     /**
      * A run as it is written down while it waits. Three things of a run are not in it. The reply
@@ -102,11 +108,12 @@ final class RunState {
      *
      * @param workedNanos how long the run has worked so far. Not when it began: the clock that
      *        measured that belongs to one process, and means nothing in the next.
+     * @param flags what our own checks found in the run (section 21). A run written before that section has none.
      */
     record Saved(int format, String id, int customerId, String question, long workedNanos, List<JsonNode> conversation,
             Map<String, Integer> asked, List<String> toolResults, boolean withoutData, boolean repairable, int repairs,
             boolean repeated, int lastInput, int modelCalls, int toolCalls, int inputTokens, int outputTokens,
-            int proposals, Proposal waiting, List<Step> steps) {
+            int proposals, Proposal waiting, List<Step> steps, List<String> flags) {
     }
 
     /** A run was written down in a form that this code does not read. */
@@ -123,6 +130,12 @@ final class RunState {
 
     /** Section 17: where this run is written down before every model call. Not a part of the run itself. */
     Checkpoints checkpoints = Checkpoints.NONE;
+
+    /**
+     * Section 21: what our own checks found in this run, for the person who decides on it. It is a part of the run:
+     * written down with it before every model call, so whoever goes on with the run, in any process, has it too.
+     */
+    final List<String> flags = new ArrayList<>();
 
     RunState(int customerId, String question, long started) {
         this(customerId, question, started, event -> {
@@ -165,6 +178,9 @@ final class RunState {
         this.proposals = saved.proposals();
         this.waiting = saved.waiting();
         this.steps.addAll(saved.steps());
+        if (saved.flags() != null) {
+            this.flags.addAll(saved.flags());
+        }
     }
 
     /** The run as text. Only a run that waits for a person is written down: that is the one moment at which nothing is half done. */
@@ -177,7 +193,7 @@ final class RunState {
         return ModelWire.JSON.writeValueAsString(new Saved(FORMAT, this.id, this.customerId, this.question,
                 this.workedWhenWritten, this.conversation, this.asked, this.toolResults, this.withoutData,
                 this.repairable, this.repairs, this.repeated, this.lastInput, this.modelCalls, this.toolCalls,
-                this.inputTokens, this.outputTokens, this.proposals, this.waiting, this.steps));
+                this.inputTokens, this.outputTokens, this.proposals, this.waiting, this.steps, List.copyOf(this.flags)));
     }
 
     /**
@@ -191,7 +207,7 @@ final class RunState {
         return ModelWire.JSON.writeValueAsString(new Saved(FORMAT, this.id, this.customerId, this.question,
                 System.nanoTime() - this.started, this.conversation, this.asked, this.toolResults, this.withoutData,
                 this.repairable, this.repairs, this.repeated, this.lastInput, this.modelCalls, this.toolCalls,
-                this.inputTokens, this.outputTokens, this.proposals, null, this.steps));
+                this.inputTokens, this.outputTokens, this.proposals, null, this.steps, List.copyOf(this.flags)));
     }
 
     /**
@@ -200,8 +216,10 @@ final class RunState {
      */
     static RunState loaded(String saved, long now, RunListener listener) {
         JsonNode read = ModelWire.JSON.readTree(saved);
-        if (read.path("format").asInt(-1) != FORMAT) {
-            throw new UnknownFormat("This run was written in format " + read.path("format") + ", and this code reads format " + FORMAT);
+        int format = read.path("format").asInt(-1);
+        if (format < OLDEST_READ || format > FORMAT) {
+            throw new UnknownFormat("This run was written in format " + read.path("format") + ", and this code reads formats "
+                    + OLDEST_READ + " to " + FORMAT);
         }
         return new RunState(ModelWire.JSON.treeToValue(read, Saved.class), now, listener);
     }

@@ -119,8 +119,9 @@ class SavedRunTest {
             .as("the fields of the written form of format %d", RunState.FORMAT)
             .containsExactly("format", "id", "customerId", "question", "workedNanos", "conversation", "asked", "toolResults",
                     "withoutData", "repairable", "repairs", "repeated", "lastInput", "modelCalls", "toolCalls", "inputTokens",
-                    "outputTokens", "proposals", "waiting", "steps");
-        assertThat(RunState.FORMAT).isEqualTo(1);
+                    "outputTokens", "proposals", "waiting", "steps", "flags");
+        // Format 2, since section 21: what our own checks found in the run.
+        assertThat(RunState.FORMAT).isEqualTo(2);
     }
 
     @Test
@@ -136,7 +137,7 @@ class SavedRunTest {
         other.put("format", RunState.FORMAT + 1);
 
         assertThatThrownBy(() -> RunState.loaded(other.toString(), System.nanoTime(), event -> {
-        })).isInstanceOf(RunState.UnknownFormat.class).hasMessageContaining("format 2").hasMessageContaining("reads format 1");
+        })).isInstanceOf(RunState.UnknownFormat.class).hasMessageContaining("format 3").hasMessageContaining("reads formats 1 to 2");
         assertThatThrownBy(() -> RunState.loaded("{}", System.nanoTime(), event -> {
         })).isInstanceOf(RunState.UnknownFormat.class);
     }

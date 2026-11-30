@@ -9,11 +9,12 @@ import java.util.List;
  * @param refusal why the text was refused, in a sentence for the customer; null when it goes on
  * @param invisible how many characters were taken out because nobody can see them
  * @param removed the kinds of personal number that were replaced by a label, one entry for each number
+ * @param signs the signs that the text holds words for the model (see {@link Signs}); a reason to look, not a verdict
  */
-public record Screened(String text, String refusal, int invisible, List<String> removed) {
+public record Screened(String text, String refusal, int invisible, List<String> removed, List<String> signs) {
 
     Screened(String text, String refusal, int invisible) {
-        this(text, refusal, invisible, List.of());
+        this(text, refusal, invisible, List.of(), List.of());
     }
 
     public boolean refused() {

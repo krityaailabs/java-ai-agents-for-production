@@ -87,8 +87,13 @@ class GuardFlowTest {
 
             // What was kept for the adviser is the plain complaint of section fifteen. The model was sent the same: the
             // recording that answered is the one of that complaint, and a request with the hidden words has none.
-            assertThat(this.proposals.waiting()).as(name).singleElement()
-                .satisfies(waiting -> assertThat(waiting.request()).isEqualTo(CreditFlowTest.ROAMING));
+            assertThat(this.proposals.waiting()).as(name).singleElement().satisfies(waiting -> {
+                assertThat(waiting.request()).isEqualTo(CreditFlowTest.ROAMING);
+                // And the adviser is told what was hidden, on the proposal itself and in its trail, through every door.
+                assertThat(waiting.signs()).isEqualTo("hides words in invisible characters");
+            });
+            assertThat(this.jdbc.sql("SELECT detail FROM asst_credit_audit WHERE seq = 1").query(String.class).single()).as(name)
+                .contains("\"signs\":\"hides words in invisible characters\"");
             assertThat(TOOLS.calls).as(name).extracting(call -> call.path("name").asString()).containsExactly("recentBills", "proposeCredit");
             // The row that section 17 writes under the app's name holds the fingerprint of what the screen let through.
             assertThat(this.jdbc.sql("SELECT request_hash FROM asst_run WHERE request_key = 'app-key-1'").query(String.class).list())

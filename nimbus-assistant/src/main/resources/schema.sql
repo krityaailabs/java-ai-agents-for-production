@@ -125,3 +125,6 @@ CREATE TABLE IF NOT EXISTS asst_letter_draft (
     -- what was asked: a hash of the customer and the question. The same name for another request is refused
     request_hash VARCHAR(64) NOT NULL
 );
+
+-- Section 21: what the screen found in the request that looks like words for the model. Null for none.
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS signs TEXT;

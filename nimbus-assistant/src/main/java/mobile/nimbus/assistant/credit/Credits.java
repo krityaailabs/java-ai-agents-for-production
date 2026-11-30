@@ -7,6 +7,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import mobile.nimbus.assistant.loop.Parked;
@@ -77,15 +78,26 @@ public class Credits implements Parking {
      * @param sameAs for a DUPLICATE, the proposal that was open for the same charge; otherwise null
      * @param reversalBy the adviser who asked for a written credit to be taken back; otherwise null
      * @param reversalNote why, for the customer
+     * @param signs what the screen found in the request that looks like words for the model, one sign after another;
+     *        null for none. A reason for the adviser to read the request itself, not a verdict.
      */
     public record Credit(String reference, int customerId, String request, int billId, String chargeCode,
             String description, BigDecimal chargeAmount, BigDecimal amount, String reason, String status, Instant since,
             String decidedBy, String decidedNote, Instant decidedAt, int sameCharge, String appliedNote, String answer,
-            String sameAs, String reversalBy, String reversalNote) {
+            String sameAs, String reversalBy, String reversalNote, String signs) {
+
+        /** A proposal whose request had no signs. */
+        public Credit(String reference, int customerId, String request, int billId, String chargeCode, String description,
+                BigDecimal chargeAmount, BigDecimal amount, String reason, String status, Instant since, String decidedBy,
+                String decidedNote, Instant decidedAt, int sameCharge, String appliedNote, String answer, String sameAs,
+                String reversalBy, String reversalNote) {
+            this(reference, customerId, request, billId, chargeCode, description, chargeAmount, amount, reason, status, since,
+                    decidedBy, decidedNote, decidedAt, sameCharge, appliedNote, answer, sameAs, reversalBy, reversalNote, null);
+        }
     }
 
     private static final String COLUMNS = "id, customer_id, request, bill_id, charge_code, description, charge_amount, "
-            + "amount, reason, status, created_at";
+            + "amount, reason, status, created_at, signs";
 
     /** The columns of one proposal, and beside them how many other live proposals are for the same charge. */
     private static final String SELECT = "SELECT " + COLUMNS + ", decided_by, decided_note, decided_at, applied_note, answer, same_as, reversal_by, reversal_note, "
@@ -127,11 +139,16 @@ public class Credits implements Parking {
         var one = new Credit(parked.runId(), parked.customerId(), parked.question(), checked.path("billId").asInt(),
                 checked.path("chargeCode").asString(), checked.path("description").asString(),
                 checked.path("chargeAmount").decimalValue().setScale(2), checked.path("amount").decimalValue().setScale(2),
-                checked.path("reason").asString(), WAITING, Instant.now(), null, null, null, 0, null, null, null, null, null);
+                checked.path("reason").asString(), WAITING, Instant.now(), null, null, null, 0, null, null, null, null, null,
+                // What was found in this run, written down with it before its first model call (see RunState).
+                parked.flags().isEmpty() ? null : String.join("; ", parked.flags()));
         if (one.chargeCode().isBlank() || one.amount().signum() <= 0 || one.amount().compareTo(one.chargeAmount()) > 0) {
             throw new IllegalStateException("The check of a proposal returned a proposal that breaks its own rules");
         }
         ObjectNode detail = JSON.createObjectNode().put("customerId", one.customerId()).put("request", one.request());
+        if (one.signs() != null) {
+            detail.put("signs", one.signs());
+        }
         // Two things side by side: what the model asked for, in its own words, and what billing has.
         detail.set("proposedByTheModel", JSON.readTree(parked.proposal().arguments()));
         detail.set("checkedAgainstBilling", checked);
@@ -170,7 +187,7 @@ public class Credits implements Parking {
                 String sameAs = other.get().reference();
                 Credit closed = new Credit(one.reference(), one.customerId(), one.request(), one.billId(), one.chargeCode(),
                         one.description(), one.chargeAmount(), one.amount(), one.reason(), DUPLICATE, one.since(), null, null,
-                        null, 0, null, null, sameAs, null, null);
+                        null, 0, null, null, sameAs, null, null, one.signs());
                 this.together.executeWithoutResult(transaction -> {
                     // Kept, and closed at once, without the run: nobody goes on with it, and it holds the conversation.
                     insert(closed, "");
@@ -186,9 +203,10 @@ public class Credits implements Parking {
     }
 
     private void insert(Credit one, String run) {
-        this.jdbc.sql("INSERT INTO asst_credit (" + COLUMNS + ", run, same_as) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        this.jdbc.sql("INSERT INTO asst_credit (" + COLUMNS + ", run, same_as) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
             .params(one.reference(), one.customerId(), one.request(), one.billId(), one.chargeCode(), one.description(),
-                    one.chargeAmount(), one.amount(), one.reason(), one.status(), Timestamp.from(one.since()), run, one.sameAs())
+                    one.chargeAmount(), one.amount(), one.reason(), one.status(), Timestamp.from(one.since()), one.signs(), run,
+                    one.sameAs())
             .update();
     }
 
@@ -485,7 +503,7 @@ public class Credits implements Parking {
                 row.getTimestamp("created_at").toInstant(), row.getString("decided_by"), row.getString("decided_note"),
                 row.getTimestamp("decided_at") == null ? null : row.getTimestamp("decided_at").toInstant(),
                 row.getInt("same_charge"), row.getString("applied_note"), row.getString("answer"), row.getString("same_as"),
-                row.getString("reversal_by"), row.getString("reversal_note"));
+                row.getString("reversal_by"), row.getString("reversal_note"), row.getString("signs"));
     }
 
     /** Section 17: notes that the tools server turned the desk away (its token or its scope): nothing was written. */

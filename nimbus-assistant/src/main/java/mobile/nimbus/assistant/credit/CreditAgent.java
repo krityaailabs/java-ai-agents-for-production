@@ -10,6 +10,7 @@ import mobile.nimbus.assistant.loop.AgentLoop;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.loop.AgentLoop.StopReason;
 import mobile.nimbus.assistant.loop.Budget;
+import mobile.nimbus.assistant.loop.Checkpoints;
 import mobile.nimbus.assistant.loop.McpWire;
 import mobile.nimbus.assistant.loop.Model;
 import mobile.nimbus.assistant.loop.RemoteTool;
@@ -78,18 +79,19 @@ public class CreditAgent {
 
     /**
      * @param request what the customer wrote, as the screen let it through. There is no way in with a text that no
-     *        screen has seen: a door that forgets the screen does not compile.
+     *        screen has seen: a door that forgets the screen does not compile. What the screen found in it that looks
+     *        like words for the model goes into the run, and with a proposal to the adviser.
      */
     public Handled handle(int customerId, Screened request, RunListener listener) {
         // The run gets its name before it starts. If it has to wait, the customer is given that name.
         String runId = UUID.randomUUID().toString();
         if (this.runs == null) {
-            Run run = this.loop.run(runId, customerId, passed(request), listener);
+            Run run = this.loop.run(runId, customerId, passed(request), request.signs(), listener, Checkpoints.NONE);
             return new Handled(run.stop() == StopReason.WAITING ? runId : null, run);
         }
         // Section 17: written down before every model call, under an owner that is this execution.
         String owner = Runs.newOwner();
-        Run run = this.loop.run(runId, customerId, passed(request), listener, this.runs.of(owner));
+        Run run = this.loop.run(runId, customerId, passed(request), request.signs(), listener, this.runs.of(owner));
         if (!this.runs.ended(runId, owner, run)) {
             // Taken over during its last step: the other execution gives the answer, not this one.
             throw new Runs.TakenOver(runId);
@@ -99,7 +101,7 @@ public class CreditAgent {
 
     /** Section 17: a run whose row was written before it began, under the app's name for the request. */
     Handled handle(String runId, String owner, int customerId, Screened request, RunListener listener) {
-        Run run = this.loop.run(runId, customerId, passed(request), listener, this.runs.of(owner));
+        Run run = this.loop.run(runId, customerId, passed(request), request.signs(), listener, this.runs.of(owner));
         if (!this.runs.ended(runId, owner, run)) {
             // Taken over during its last step: the other execution gives the answer, not this one.
             throw new Runs.TakenOver(runId);

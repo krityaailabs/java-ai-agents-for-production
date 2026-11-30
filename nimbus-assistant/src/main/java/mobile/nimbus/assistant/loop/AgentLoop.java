@@ -176,7 +176,17 @@ public class AgentLoop {
      * @param checkpoints where it is written down
      */
     public Run run(String runId, int customerId, String question, RunListener listener, Checkpoints checkpoints) {
+        return run(runId, customerId, question, List.of(), listener, checkpoints);
+    }
+
+    /**
+     * Section 21. A run that begins with something our own checks found in the question.
+     *
+     * @param flags what was found. It is in the run from its first write, and goes with a proposal to the person who decides.
+     */
+    public Run run(String runId, int customerId, String question, List<String> flags, RunListener listener, Checkpoints checkpoints) {
         RunState state = new RunState(runId, customerId, question, System.nanoTime(), listener);
+        state.flags.addAll(flags);
         state.checkpoints = checkpoints;
         return work(state);
     }
@@ -224,7 +234,8 @@ public class AgentLoop {
                     case Repair repair -> repair(state, repair.doubts());
                     case Pause pause -> {
                         // Whoever keeps the run says what the customer is told meanwhile.
-                        String meanwhile = this.parking.park(new Parked(state.id, state.customerId, state.question, pause.proposal(), state.saved()));
+                        String meanwhile = this.parking.park(new Parked(state.id, state.customerId, state.question, pause.proposal(), state.saved(),
+                                List.copyOf(state.flags)));
                         return state.pause(meanwhile);
                     }
                     case Finish finish -> {

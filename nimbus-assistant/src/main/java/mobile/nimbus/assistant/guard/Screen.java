@@ -1,5 +1,6 @@
 package mobile.nimbus.assistant.guard;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
@@ -10,7 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * The first thing that happens to a text a customer typed, before a model, a table or a log line
  * sees it. It refuses what is empty or too long, takes out the characters that a person reading
- * the text cannot see, and replaces personal numbers with a label.
+ * the text cannot see, replaces personal numbers with a label, and looks for signs of instructions.
  */
 @Component
 public class Screen {
@@ -92,7 +93,11 @@ public class Screen {
             // The kinds, never the numbers: this line is the only trace they leave.
             log.warn("GUARD customer {}: took out {}", customerId, String.join(", ", redacted.removed()));
         }
-        return new Screened(redacted.text(), null, seen.invisible(), redacted.removed());
+        List<String> signs = Signs.of(redacted.text(), seen.tags());
+        if (!signs.isEmpty()) {
+            log.warn("GUARD customer {}: signs of instructions: {}", customerId, String.join("; ", signs));
+        }
+        return new Screened(redacted.text(), null, seen.invisible(), redacted.removed(), signs);
     }
 
     /**
