@@ -62,7 +62,7 @@ class CreditAgentTest {
             return words("I will pass this on to an adviser.");
         };
 
-        Run run = agent(model, "recentBills").handle(1042, "Take the roaming pack off my bill.", event -> {
+        Run run = agent(model, "recentBills").handle(1042, TestDatabase.typed("Take the roaming pack off my bill."), event -> {
         }).run();
 
         assertThat(run.stop()).isEqualTo(StopReason.ANSWERED);
@@ -83,7 +83,7 @@ class CreditAgentTest {
         var settings = new CreditSettings(List.of("recentBills", "applyCredit"), List.of(),
                 Map.of("recentBills", ContractStandIn.pinOf("recentBills")), 6, 6000, Duration.ofSeconds(20));
 
-        new CreditAgent(model, wire, settings, TestDatabase.credits()).handle(1042, "Take the roaming pack off my bill.", event -> {
+        new CreditAgent(model, wire, settings, TestDatabase.credits()).handle(1042, TestDatabase.typed("Take the roaming pack off my bill."), event -> {
         });
 
         assertThat(offered).containsExactly("recentBills");

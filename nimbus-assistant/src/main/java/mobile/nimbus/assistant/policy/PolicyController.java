@@ -7,6 +7,8 @@ import java.util.Locale;
 import mobile.nimbus.assistant.policy.Chunker.Chunk;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
 import mobile.nimbus.assistant.policy.PolicyIndex.How;
+import mobile.nimbus.assistant.guard.Screen;
+import mobile.nimbus.assistant.guard.Screened;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,8 +36,12 @@ public class PolicyController {
 
     private final RetrievalCheck check;
 
+    /** Section 21: the screen of the self-service assistant. This door takes a customer's text to a model too. */
+    private final Screen screen;
+
     public PolicyController(@Value("${nimbus.policies.dir}") String folder, PolicyIndex index, PolicyAnswers answers,
-            RetrievalCheck check) {
+            RetrievalCheck check, Screen screen) {
+        this.screen = screen;
         this.folder = Path.of(folder);
         this.index = index;
         this.answers = answers;
@@ -62,7 +68,12 @@ public class PolicyController {
     /** The customer channel: a question about plans, fees and rules. It is answered from the public documents. */
     @PostMapping("/policy/ask")
     public PolicyAnswers.Answer ask(@RequestBody Question question) {
-        return this.answers.answer(checked(question), Reader.CUSTOMER);
+        // Section 21: screened like a question to the self-service assistant. This door knows no customer number: 0.
+        Screened screened = this.screen.question(0, checked(question));
+        if (screened.refused()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, screened.refusal());
+        }
+        return this.answers.answer(screened.text(), Reader.CUSTOMER);
     }
 
     /**

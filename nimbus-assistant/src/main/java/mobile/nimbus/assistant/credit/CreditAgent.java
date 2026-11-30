@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import mobile.nimbus.assistant.guard.Screened;
 import mobile.nimbus.assistant.loop.AgentLoop;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.loop.AgentLoop.StopReason;
@@ -75,16 +76,20 @@ public class CreditAgent {
         return this.loop.resume(run, decision, listener);
     }
 
-    public Handled handle(int customerId, String request, RunListener listener) {
+    /**
+     * @param request what the customer wrote, as the screen let it through. There is no way in with a text that no
+     *        screen has seen: a door that forgets the screen does not compile.
+     */
+    public Handled handle(int customerId, Screened request, RunListener listener) {
         // The run gets its name before it starts. If it has to wait, the customer is given that name.
         String runId = UUID.randomUUID().toString();
         if (this.runs == null) {
-            Run run = this.loop.run(runId, customerId, request, listener);
+            Run run = this.loop.run(runId, customerId, passed(request), listener);
             return new Handled(run.stop() == StopReason.WAITING ? runId : null, run);
         }
         // Section 17: written down before every model call, under an owner that is this execution.
         String owner = Runs.newOwner();
-        Run run = this.loop.run(runId, customerId, request, listener, this.runs.of(owner));
+        Run run = this.loop.run(runId, customerId, passed(request), listener, this.runs.of(owner));
         if (!this.runs.ended(runId, owner, run)) {
             // Taken over during its last step: the other execution gives the answer, not this one.
             throw new Runs.TakenOver(runId);
@@ -93,13 +98,21 @@ public class CreditAgent {
     }
 
     /** Section 17: a run whose row was written before it began, under the app's name for the request. */
-    Handled handle(String runId, String owner, int customerId, String request, RunListener listener) {
-        Run run = this.loop.run(runId, customerId, request, listener, this.runs.of(owner));
+    Handled handle(String runId, String owner, int customerId, Screened request, RunListener listener) {
+        Run run = this.loop.run(runId, customerId, passed(request), listener, this.runs.of(owner));
         if (!this.runs.ended(runId, owner, run)) {
             // Taken over during its last step: the other execution gives the answer, not this one.
             throw new Runs.TakenOver(runId);
         }
         return new Handled(run.stop() == StopReason.WAITING ? runId : null, run);
+    }
+
+    /** The text of a request that the screen let through. A refused one never becomes a run. */
+    private static String passed(Screened request) {
+        if (request.refused()) {
+            throw new IllegalArgumentException("A request that the screen refused cannot be run");
+        }
+        return request.text();
     }
 
     /** Section 17: goes on with a run that another execution wrote down and did not finish, as its new owner. */

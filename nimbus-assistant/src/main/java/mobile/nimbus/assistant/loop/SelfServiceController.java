@@ -6,11 +6,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import mobile.nimbus.assistant.guard.Screen;
+import mobile.nimbus.assistant.guard.Screened;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.replay.ReplayServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -38,7 +41,10 @@ public class SelfServiceController {
 
     private final ExecutorService runs = Executors.newVirtualThreadPerTaskExecutor();
 
-    public SelfServiceController(AgentLoop loop, Optional<ReplayServer> replay, Progress progress) {
+    private final Screen screen;
+
+    public SelfServiceController(AgentLoop loop, Optional<ReplayServer> replay, Progress progress, Screen screen) {
+        this.screen = screen;
         this.progress = progress;
         this.loop = loop;
         this.replay = replay;
@@ -49,8 +55,17 @@ public class SelfServiceController {
     }
 
     @PostMapping("/selfservice")
-    public Answer ask(@RequestBody Question question) {
-        return new Answer(this.loop.run(question.customerId(), question.question()).answer());
+    public ResponseEntity<Answer> ask(@RequestBody Question question) {
+        Screened screened = screened(question);
+        if (screened.refused()) {
+            return ResponseEntity.unprocessableEntity().body(new Answer(screened.refusal()));
+        }
+        return ResponseEntity.ok(new Answer(this.loop.run(question.customerId(), screened.text()).answer()));
+    }
+
+    /** Every door of this assistant passes the same screen. What the customer typed goes no further than this. */
+    private Screened screened(Question question) {
+        return this.screen.question(question.customerId(), question.question());
     }
 
     /**
@@ -58,9 +73,14 @@ public class SelfServiceController {
      * It must not be reachable from the app: it shows what the app must never show.
      */
     @PostMapping("/internal/selfservice")
-    public Run explain(@RequestBody Question question, @RequestParam(defaultValue = "1") int take) {
+    public ResponseEntity<?> explain(@RequestBody Question question, @RequestParam(defaultValue = "1") int take) {
+        Screened screened = screened(question);
+        if (screened.refused()) {
+            return ResponseEntity.unprocessableEntity().body(new Answer(screened.refusal()));
+        }
         // A model need not answer the same question the same way twice. With recordings, ?take=3 is its third answer.
-        return this.replay.map(server -> server.withTake(take, false, () -> run(question))).orElseGet(() -> run(question));
+        return ResponseEntity.ok(this.replay.map(server -> server.withTake(take, false, () -> run(question.customerId(), screened)))
+            .orElseGet(() -> run(question.customerId(), screened)));
     }
 
     /**
@@ -68,22 +88,27 @@ public class SelfServiceController {
      * the answer at the end. The app can show the sentences while the customer waits.
      */
     @PostMapping(path = "/selfservice/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter askAndWatch(@RequestBody Question question) {
+    public ResponseEntity<?> askAndWatch(@RequestBody Question question) {
         return stream(question, false);
     }
 
     /** Every event of a run as it happens, for the people who operate the service. Not for the app. */
     @PostMapping(path = "/internal/selfservice/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter explainAndWatch(@RequestBody Question question) {
+    public ResponseEntity<?> explainAndWatch(@RequestBody Question question) {
         return stream(question, true);
     }
 
-    private SseEmitter stream(Question question, boolean everything) {
+    private ResponseEntity<?> stream(Question question, boolean everything) {
+        Screened screened = screened(question);
+        if (screened.refused()) {
+            // Refused before a stream is opened: an ordinary answer, with no events.
+            return ResponseEntity.unprocessableEntity().contentType(MediaType.APPLICATION_JSON).body(new Answer(screened.refusal()));
+        }
         var emitter = new SseEmitter(60_000L);
         // The run gets a thread of its own. The thread that took the request goes back to the server at once.
         Future<?> running = this.runs.submit(() -> {
             try {
-                this.loop.run(question.customerId(), question.question(), event -> send(emitter, event, everything));
+                this.loop.run(question.customerId(), screened.text(), event -> send(emitter, event, everything));
                 emitter.complete();
             }
             catch (RuntimeException broken) {
@@ -99,7 +124,7 @@ public class SelfServiceController {
         // When the reader is gone or the stream has been open too long, the run is told to stop.
         emitter.onError(gone -> running.cancel(true));
         emitter.onTimeout(() -> running.cancel(true));
-        return emitter;
+        return ResponseEntity.ok(emitter);
     }
 
     private void send(SseEmitter emitter, RunEvent event, boolean everything) {
@@ -128,8 +153,8 @@ public class SelfServiceController {
         }
     }
 
-    private Run run(Question question) {
+    private Run run(int customerId, Screened screened) {
         // With this class's log level at debug, the log has every event of a run at the moment it happens.
-        return this.loop.run(question.customerId(), question.question(), event -> log.debug("EVENT {}", event));
+        return this.loop.run(customerId, screened.text(), event -> log.debug("EVENT {}", event));
     }
 }

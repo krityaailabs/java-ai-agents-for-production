@@ -6,6 +6,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 import mobile.nimbus.assistant.credit.CreditAgent.Handled;
+import mobile.nimbus.assistant.guard.Screen;
+import mobile.nimbus.assistant.guard.Screened;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.replay.ReplayServer;
 import org.slf4j.Logger;
@@ -47,6 +49,9 @@ public class CreditController {
 
     static final String ANSWERED = "ANSWERED";
 
+    /** A request that the screen did not let through. Nothing was run, kept or sent. */
+    static final String REFUSED = "REFUSED";
+
     private final CreditAgent agent;
 
     private final Credits credits;
@@ -61,8 +66,11 @@ public class CreditController {
     @org.springframework.beans.factory.annotation.Autowired
     private Runs runs;
 
+    private final Screen screen;
+
     public CreditController(CreditAgent agent, Credits credits, CreditAudit audit, CreditDesk desk,
-            Optional<ReplayServer> replay) {
+            Optional<ReplayServer> replay, Screen screen) {
+        this.screen = screen;
         this.audit = audit;
         this.agent = agent;
         this.desk = desk;
@@ -72,11 +80,12 @@ public class CreditController {
 
     @PostMapping("/credits")
     public ResponseEntity<Answer> ask(@RequestBody Request request) {
-        if (request.request() == null || request.request().isBlank() || request.request().length() > 2000) {
-            // What the customer wrote is kept, shown to an adviser and sent to the provider. It has an upper limit.
-            return ResponseEntity.unprocessableEntity().build();
+        // What the customer wrote is kept, shown to an adviser and sent to the provider. It is screened first.
+        Screened screened = this.screen.request(request.customerId(), request.request());
+        if (screened.refused()) {
+            return ResponseEntity.unprocessableEntity().body(new Answer(null, REFUSED, screened.refusal()));
         }
-        Handled handled = handle(request);
+        Handled handled = handle(request.customerId(), screened);
         // A request that waits says so, and one that found another proposal open for its charge says that (section 17).
         String status = handled.reference() == null ? ANSWERED
                 : this.credits.find(handled.reference()).map(Credits.Credit::status).orElse(Credits.WAITING);
@@ -285,14 +294,19 @@ public class CreditController {
 
     /** The whole record of the run, for the people who operate the service. Not for the app. */
     @PostMapping("/internal/credits/runs")
-    public Run explain(@RequestBody Request request, @RequestParam(defaultValue = "1") int take) {
+    public ResponseEntity<?> explain(@RequestBody Request request, @RequestParam(defaultValue = "1") int take) {
+        // The same screen as the app's door: a second door without it would be the way round it.
+        Screened screened = this.screen.request(request.customerId(), request.request());
+        if (screened.refused()) {
+            return ResponseEntity.unprocessableEntity().body(new Answer(null, REFUSED, screened.refusal()));
+        }
         // With recordings, ?take=2 is the model's second answer to the same request.
-        return this.replay.map(server -> server.withTake(take, false, () -> handle(request).run()))
-            .orElseGet(() -> handle(request).run());
+        return ResponseEntity.ok(this.replay.map(server -> server.withTake(take, false, () -> handle(request.customerId(), screened).run()))
+            .orElseGet(() -> handle(request.customerId(), screened).run()));
     }
 
-    private Handled handle(Request request) {
-        return this.agent.handle(request.customerId(), request.request(), event -> log.debug("EVENT {}", event));
+    private Handled handle(int customerId, Screened screened) {
+        return this.agent.handle(customerId, screened, event -> log.debug("EVENT {}", event));
     }
 
 }

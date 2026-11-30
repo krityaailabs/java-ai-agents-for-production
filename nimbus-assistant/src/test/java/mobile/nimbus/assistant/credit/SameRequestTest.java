@@ -172,7 +172,7 @@ class SameRequestTest {
         String runId = java.util.UUID.randomUUID().toString();
         String owner = Runs.newOwner();
         this.runs.start(runId, 1042, "app-8", SameRequest.fingerprint(new CreditController.Request(1042, text)), owner);
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> this.agent.handle(runId, owner, 1042, text, event -> {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> this.agent.handle(runId, owner, 1042, TestDatabase.typed(text), event -> {
         })).isInstanceOf(CheckpointTest.Killed.class);
         assertThat(this.jdbc.sql("SELECT state FROM asst_run").query(String.class).single()).contains("recentBills");
         org.mockito.Mockito.reset(this.runs);

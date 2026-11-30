@@ -10,6 +10,8 @@ import java.util.Optional;
 
 import mobile.nimbus.assistant.credit.CreditController.Answer;
 import mobile.nimbus.assistant.credit.CreditController.Request;
+import mobile.nimbus.assistant.guard.Screen;
+import mobile.nimbus.assistant.guard.Screened;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,8 +49,12 @@ public class SameRequest {
     /** How often one run may be taken over, by the job or by a request like this one: one limit for both. */
     private final int maxAttempts;
 
+    /** Section 21: the same screen as the door without the header. This is the door the app uses. */
+    private final Screen screen;
+
     public SameRequest(CreditAgent agent, Runs runs, Credits credits,
-            @org.springframework.beans.factory.annotation.Value("${nimbus.credits.runs.max-attempts}") int maxAttempts) {
+            @org.springframework.beans.factory.annotation.Value("${nimbus.credits.runs.max-attempts}") int maxAttempts, Screen screen) {
+        this.screen = screen;
         this.agent = agent;
         this.runs = runs;
         this.credits = credits;
@@ -57,26 +63,28 @@ public class SameRequest {
 
     @PostMapping(path = "/credits", headers = "Idempotency-Key")
     public ResponseEntity<?> ask(@RequestBody Request request, @RequestHeader("Idempotency-Key") String key) {
-        if (request.request() == null || request.request().isBlank() || request.request().length() > 2000) {
-            return ResponseEntity.unprocessableEntity().build();
+        // Screened before anything is kept under the key: the row, the fingerprint and the run get what the screen let through.
+        Screened screened = this.screen.request(request.customerId(), request.request());
+        if (screened.refused()) {
+            return ResponseEntity.unprocessableEntity().body(new Answer(null, CreditController.REFUSED, screened.refusal()));
         }
         if (key.isBlank() || key.length() > 80 || key.chars().anyMatch(Character::isISOControl)) {
             return ResponseEntity.badRequest().body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
                     "An Idempotency-Key is one line of at most 80 characters."));
         }
-        String hash = fingerprint(request);
+        String hash = fingerprint(new Request(request.customerId(), screened.text()));
         String runId = java.util.UUID.randomUUID().toString();
         String owner = Runs.newOwner();
         try {
             this.runs.start(runId, request.customerId(), key, hash, owner);
         }
         catch (DuplicateKeyException sentBefore) {
-            return again(request, key, hash);
+            return again(request, screened, key, hash);
         }
         log.info("REQUEST {} of customer {} is run {}", key, request.customerId(), runId);
         CreditAgent.Handled handled;
         try {
-            handled = this.agent.handle(runId, owner, request.customerId(), request.request(), event -> log.debug("EVENT {}", event));
+            handled = this.agent.handle(runId, owner, request.customerId(), screened, event -> log.debug("EVENT {}", event));
         }
         catch (mobile.nimbus.assistant.loop.Checkpoints.Lost lost) {
             // This instance was too slow, and another one took the run over. The app asks again with its key.
@@ -91,7 +99,7 @@ public class SameRequest {
     }
 
     /** The same name again. What becomes of it depends on what became of the first request. */
-    private ResponseEntity<?> again(Request request, String key, String hash) {
+    private ResponseEntity<?> again(Request request, Screened screened, String key, String hash) {
         Map.Entry<Runs.Kept, String> first = this.runs.byKey(request.customerId(), key).orElseThrow();
         Runs.Kept kept = first.getKey();
         if (!hash.equals(first.getValue())) {
@@ -127,12 +135,12 @@ public class SameRequest {
             log.warn("REQUEST {} of customer {} again: run {} was taken over {} times; it is ended", key, request.customerId(),
                     kept.id(), mine.get().attempts() - 1);
             this.agent.giveUp(mine.get());
-            return again(request, key, hash);
+            return again(request, screened, key, hash);
         }
         try {
             if (mine.get().state().isEmpty()) {
                 // It died before its first step was written: nothing was done, so the run starts from the beginning.
-                CreditAgent.Handled handled = this.agent.handle(kept.id(), mine.get().owner(), request.customerId(), request.request(),
+                CreditAgent.Handled handled = this.agent.handle(kept.id(), mine.get().owner(), request.customerId(), screened,
                         event -> log.debug("EVENT {}", event));
                 return ResponseEntity.ok(answer(handled.reference(), handled.run().answer()));
             }

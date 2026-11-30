@@ -30,6 +30,11 @@ final class TestDatabase {
     }
 
     /** The proposals and their audit trail on a database of their own, as the service wires them. */
+    /** What the screen of the service makes of a text: the only way to a request that the credit agent takes. */
+    static mobile.nimbus.assistant.guard.Screened typed(String text) {
+        return new mobile.nimbus.assistant.guard.Screen(500, 2000).request(1042, text);
+    }
+
     static Credits credits() {
         return credits(fresh());
     }

@@ -211,7 +211,7 @@ class CreditDeskTest {
     /** A request that has got as far as a proposal that waits. */
     String proposed(String arguments) {
         this.played.looksAndProposes(arguments);
-        String reference = this.agent.handle(1042, "Take the roaming pack off my bill. I did not travel.", event -> {
+        String reference = this.agent.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
         }).reference();
         assertThat(reference).isNotNull();
         return reference;

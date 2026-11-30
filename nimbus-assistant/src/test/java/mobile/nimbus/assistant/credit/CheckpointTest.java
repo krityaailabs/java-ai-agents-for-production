@@ -66,7 +66,7 @@ class CheckpointTest {
         this.played.replies.add(Played.asks("call_1", "recentBills", "{\"count\":1}"));
         this.played.replies.add(Played.words("Your last bill is ₹1,249.62. It has no charge I can take back for you."));
 
-        var handled = this.agent.handle(1042, "Take something off my bill.", event -> {
+        var handled = this.agent.handle(1042, TestDatabase.typed("Take something off my bill."), event -> {
         });
 
         assertThat(handled.run().stop()).isEqualTo(StopReason.ANSWERED);
@@ -101,7 +101,7 @@ class CheckpointTest {
                         6, 6000, Duration.ofSeconds(20)),
                 this.credits, dying);
         this.played.looksAndProposes(Played.ROAMING);
-        assertThatThrownBy(() -> first.handle(1042, "Take the roaming pack off my bill. I did not travel.", event -> {
+        assertThatThrownBy(() -> first.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
         })).isInstanceOf(Killed.class);
         assertThat(this.played.sent).hasSize(1);
         String runId = this.jdbc.sql("SELECT id FROM asst_run").query(String.class).single();
@@ -140,7 +140,7 @@ class CheckpointTest {
                         6, 6000, Duration.ofSeconds(20)),
                 this.credits, dying);
         this.played.replies.add(Played.asks("call_1", "recentBills", "{\"count\":1}"));
-        assertThatThrownBy(() -> first.handle(1042, "Take the roaming pack off my bill. I did not travel.", event -> {
+        assertThatThrownBy(() -> first.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
         })).isInstanceOf(Killed.class);
         int toolCallsBefore = this.server.calls.size();
 
@@ -218,7 +218,7 @@ class CheckpointTest {
         this.played.looksAndProposes(Played.ROAMING);
 
         // Not an answer: the other execution gives that. And the row is still the other one's.
-        assertThatThrownBy(() -> slow.handle(1042, "Take the roaming pack off my bill. I did not travel.", event -> {
+        assertThatThrownBy(() -> slow.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
         })).isInstanceOf(mobile.nimbus.assistant.loop.Checkpoints.Lost.class);
         assertThat(this.jdbc.sql("SELECT owner, status FROM asst_run").query().singleRow()).containsEntry("OWNER", "someone else")
             .containsEntry("STATUS", "RUNNING");
@@ -261,7 +261,7 @@ class CheckpointTest {
         this.played.looksAndProposes(Played.ROAMING);
 
         // The run reaches its end, and still does not answer: its row belongs to the other execution.
-        assertThatThrownBy(() -> slow.handle(1042, "Take the roaming pack off my bill. I did not travel.", event -> {
+        assertThatThrownBy(() -> slow.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
         })).isInstanceOf(Runs.TakenOver.class);
         assertThat(this.jdbc.sql("SELECT status FROM asst_run").query(String.class).single()).isEqualTo("RUNNING");
     }
