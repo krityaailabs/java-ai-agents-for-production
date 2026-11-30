@@ -2,6 +2,7 @@ package mobile.nimbus.assistant.credit;
 
 import java.time.Instant;
 
+import mobile.nimbus.assistant.guard.Switches;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +27,12 @@ public class UnfinishedRuns {
 
     private final int maxAttempts;
 
-    public UnfinishedRuns(Runs runs, CreditAgent agent, @Value("${nimbus.credits.runs.max-attempts}") int maxAttempts) {
+    /** Section 21: the kill switches. The job has no door in front of it, so it asks them itself. */
+    private final Switches switches;
+
+    public UnfinishedRuns(Runs runs, CreditAgent agent, @Value("${nimbus.credits.runs.max-attempts}") int maxAttempts,
+            Switches switches) {
+        this.switches = switches;
         this.runs = runs;
         this.agent = agent;
         this.maxAttempts = maxAttempts;
@@ -34,6 +40,11 @@ public class UnfinishedRuns {
 
     @Scheduled(fixedDelayString = "${nimbus.credits.runs.look-every}", initialDelayString = "${nimbus.credits.runs.look-every}")
     public void pass() {
+        if (!this.switches.on(Switches.MODEL) || !this.switches.on(Switches.CREDITS)) {
+            // Section 21: while the credit agent is switched off, a run that was left half done stays as it is written
+            // down. Taking it over now would only count an attempt against it: its next model call would be refused.
+            return;
+        }
         // One run for each claim, each with a lease of its own, as the job of lecture 17.6 claims credits.
         for (int n = 0; n < 5; n++) {
             java.util.List<Runs.Kept> claimed = this.runs.takeOver(Instant.now(), 1);

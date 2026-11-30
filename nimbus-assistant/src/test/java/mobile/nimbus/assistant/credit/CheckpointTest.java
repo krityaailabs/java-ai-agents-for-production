@@ -47,9 +47,9 @@ class CheckpointTest {
             new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                     Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                     6, 6000, Duration.ofSeconds(20)),
-            this.credits, this.runs, TestDatabase.handOvers());
+            this.credits, this.runs, TestDatabase.handOvers(), TestDatabase.switches());
 
-    final UnfinishedRuns takeover = new UnfinishedRuns(this.runs, this.agent, 3);
+    final UnfinishedRuns takeover = new UnfinishedRuns(this.runs, this.agent, 3, TestDatabase.switches());
 
     @AfterEach
     void stopServer() {
@@ -99,7 +99,7 @@ class CheckpointTest {
                 new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                         Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                         6, 6000, Duration.ofSeconds(20)),
-                this.credits, dying, TestDatabase.handOvers());
+                this.credits, dying, TestDatabase.handOvers(), TestDatabase.switches());
         this.played.looksAndProposes(Played.ROAMING);
         assertThatThrownBy(() -> first.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
         })).isInstanceOf(Killed.class);
@@ -138,7 +138,7 @@ class CheckpointTest {
                 new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                         Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                         6, 6000, Duration.ofSeconds(20)),
-                this.credits, dying, TestDatabase.handOvers());
+                this.credits, dying, TestDatabase.handOvers(), TestDatabase.switches());
         this.played.replies.add(Played.asks("call_1", "recentBills", "{\"count\":1}"));
         assertThatThrownBy(() -> first.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
         })).isInstanceOf(Killed.class);
@@ -214,7 +214,7 @@ class CheckpointTest {
                 new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                         Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                         6, 6000, Duration.ofSeconds(20)),
-                this.credits, overtaken, TestDatabase.handOvers());
+                this.credits, overtaken, TestDatabase.handOvers(), TestDatabase.switches());
         this.played.looksAndProposes(Played.ROAMING);
 
         // Not an answer: the other execution gives that. And the row is still the other one's.
@@ -257,7 +257,7 @@ class CheckpointTest {
                 new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                         Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                         6, 6000, Duration.ofSeconds(20)),
-                this.credits, overtaken, TestDatabase.handOvers());
+                this.credits, overtaken, TestDatabase.handOvers(), TestDatabase.switches());
         this.played.looksAndProposes(Played.ROAMING);
 
         // The run reaches its end, and still does not answer: its row belongs to the other execution.
@@ -292,5 +292,53 @@ class CheckpointTest {
         assertThat(kept.status()).isEqualTo("WAITING");
         assertThat(kept.answer()).isNotEqualTo(CreditAgent.NOT_ANSWERED);
         assertThat(this.played.sent).isEmpty();
+    }
+
+    @Test
+    void whileTheCreditAgentIsSwitchedOffAnUnfinishedRunStaysAsItIsAndNoAttemptIsCounted() {
+        Runs dying = new Runs(this.jdbc, new DataSourceTransactionManager(this.database), Duration.ofMinutes(2)) {
+            int writes;
+
+            @Override
+            void save(String runId, int customerId, String run, String owner) {
+                super.save(runId, customerId, run, owner);
+                if (++this.writes == 2) {
+                    throw new Killed();
+                }
+            }
+        };
+        var switches = TestDatabase.switches();
+        CreditAgent first = new CreditAgent(this.played.model,
+                new McpWire(this.server.url(), Duration.ofSeconds(2), new AccessTokens("a-test-host", "not-used", "bills:read", "http://localhost:9000")),
+                new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
+                        Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
+                        6, 6000, Duration.ofSeconds(20)),
+                this.credits, dying, TestDatabase.handOvers(), switches);
+        var job = new UnfinishedRuns(this.runs, this.agent, 3, switches);
+        this.played.looksAndProposes(Played.ROAMING);
+        assertThatThrownBy(() -> first.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
+        })).isInstanceOf(Killed.class);
+        String runId = this.jdbc.sql("SELECT id FROM asst_run").query(String.class).single();
+        String status = this.runs.find(runId).orElseThrow().status();
+        leasesRunOut();
+
+        switches.press(mobile.nimbus.assistant.guard.Switches.CREDITS, false, "Proposals look wrong.", "ops.lead");
+        job.pass();
+        job.pass();
+        job.pass();
+        job.pass();
+
+        // Four passes, more than the attempts a run has: it was not taken over, not counted, and not given up.
+        assertThat(this.played.sent).hasSize(1);
+        assertThat(this.runs.find(runId).orElseThrow().attempts()).isEqualTo(1);
+        assertThat(this.runs.find(runId).orElseThrow().status()).isEqualTo(status);
+
+        switches.press(mobile.nimbus.assistant.guard.Switches.CREDITS, true, "Looked at; it was nothing.", "ops.lead");
+        job.pass();
+
+        // Switched on again, the run goes on from where it was written down, and proposes once.
+        assertThat(this.played.sent).hasSize(2);
+        assertThat(this.runs.find(runId).orElseThrow().status()).isEqualTo("WAITING");
+        assertThat(this.credits.find(runId).orElseThrow().status()).isEqualTo(Credits.WAITING);
     }
 }

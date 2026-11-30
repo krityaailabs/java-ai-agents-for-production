@@ -65,6 +65,10 @@ public class AgentLoop {
             + "Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool "
             + "returned it. Do not add, subtract or work out amounts.";
 
+    /** What the customer is told when a kill switch stopped the run. Nothing was passed on: it says so. */
+    static final String SWITCHED_OFF = "Our assistant is switched off at the moment, so this was not finished, and nothing was "
+            + "changed. Please try again later.";
+
     /** What a run that was cancelled has for an answer. Nobody reads it: that is why the run was cancelled. */
     static final String NOBODY_WAITING = "This question was not answered. Nobody was waiting for the answer any more.";
 
@@ -75,7 +79,7 @@ public class AgentLoop {
     public enum StopReason {
 
         ANSWERED, ANSWERED_WITHOUT_DATA, STEP_BUDGET, TOKEN_BUDGET, TIME_BUDGET, MODEL_FAILED, REPEATED_CALL, UNVERIFIED,
-        CANCELLED, BROKEN, WAITING
+        CANCELLED, BROKEN, WAITING, SWITCHED_OFF
 
     }
 

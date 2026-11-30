@@ -8,6 +8,7 @@ import java.util.UUID;
 import mobile.nimbus.assistant.guard.HandOvers;
 import mobile.nimbus.assistant.guard.Policies;
 import mobile.nimbus.assistant.guard.Screened;
+import mobile.nimbus.assistant.guard.Switches;
 import mobile.nimbus.assistant.loop.AgentLoop;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.loop.AgentLoop.StopReason;
@@ -50,15 +51,16 @@ public class CreditAgent {
     /** Section 17: where the runs are written down while they work. Null in the tests of section 15. */
     private final Runs runs;
 
-    public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, HandOvers handOvers) {
-        this(model, wire, settings, credits, null, handOvers);
+    public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, HandOvers handOvers, Switches switches) {
+        this(model, wire, settings, credits, null, handOvers, switches);
     }
 
     /** Section 17: the proposals, to see whether a run that is taken over had parked its proposal already. */
     private final Credits credits;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, Runs runs, HandOvers handOvers) {
+    public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, Runs runs, HandOvers handOvers,
+            Switches switches) {
         this.runs = runs;
         this.credits = credits;
         List<Tool> tools = settings.offeredTools()
@@ -67,7 +69,10 @@ public class CreditAgent {
             .toList();
         // One more try for an answer that was held back, as in the self-service loop.
         var budget = new Budget(settings.maxSteps(), settings.maxTokens(), settings.maxDuration(), true, 1);
-        this.loop = new AgentLoop(model, tools, budget, Set.of(), true, INSTRUCTIONS, credits, new Policies(handOvers));
+        // Every model call of this agent asks its own switch too, so that it can be stopped alone.
+        this.loop = new AgentLoop(switches.guarded(Switches.CREDITS, model), tools, budget, Set.of(), true, INSTRUCTIONS, credits,
+                // And so does a proposal: one that the model asked for before the press is not made after it.
+                new Policies(handOvers, () -> switches.on(Switches.MODEL) && switches.on(Switches.CREDITS)));
     }
 
     /**

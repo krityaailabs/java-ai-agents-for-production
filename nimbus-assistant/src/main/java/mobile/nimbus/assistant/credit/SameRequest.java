@@ -13,6 +13,7 @@ import mobile.nimbus.assistant.credit.CreditController.Request;
 import mobile.nimbus.assistant.guard.Screen;
 import mobile.nimbus.assistant.guard.Screened;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
+import mobile.nimbus.assistant.loop.AgentLoop.StopReason;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
@@ -90,7 +91,15 @@ public class SameRequest {
             // This instance was too slow, and another one took the run over. The app asks again with its key.
             return stillRunning();
         }
-        return ResponseEntity.ok(answer(handled.reference(), handled.run().answer()));
+        return answered(handled.reference(), handled.run());
+    }
+
+    /** Section 21: a run that a kill switch stopped is answered like a shut door: 503, and nothing waits. */
+    private ResponseEntity<?> answered(String reference, Run run) {
+        if (run.stop() == StopReason.SWITCHED_OFF) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new Answer(null, CreditController.SWITCHED_OFF, run.answer()));
+        }
+        return ResponseEntity.ok(answer(reference, run.answer()));
     }
 
     private static ResponseEntity<ProblemDetail> stillRunning() {
@@ -119,6 +128,11 @@ public class SameRequest {
                 // The job ended this run without an answer. The app is to send the request again, under a new key.
                 return ResponseEntity.ok(new Answer(null, NOT_ANSWERED, kept.answer()));
             }
+            if (StopReason.SWITCHED_OFF.name().equals(kept.stop())) {
+                // Section 21: a kill switch stopped this run. "Switched off at the moment" was true then, and must not be
+                // this key's answer for ever: it was not answered, nothing was changed, and the app sends it again.
+                return ResponseEntity.ok(new Answer(null, NOT_ANSWERED, CreditAgent.NOT_ANSWERED));
+            }
             return ResponseEntity.ok(answer(null, kept.answer()));
         }
         Optional<Runs.Kept> mine = this.runs.takeOver(kept.id(), Instant.now());
@@ -142,11 +156,10 @@ public class SameRequest {
                 // It died before its first step was written: nothing was done, so the run starts from the beginning.
                 CreditAgent.Handled handled = this.agent.handle(kept.id(), mine.get().owner(), request.customerId(), screened,
                         event -> log.debug("EVENT {}", event));
-                return ResponseEntity.ok(answer(handled.reference(), handled.run().answer()));
+                return answered(handled.reference(), handled.run());
             }
             Run run = this.agent.goOn(mine.get(), event -> log.debug("EVENT {}", event));
-            return ResponseEntity.ok(answer(run.stop() == mobile.nimbus.assistant.loop.AgentLoop.StopReason.WAITING ? kept.id() : null,
-                    run.answer()));
+            return answered(run.stop() == StopReason.WAITING ? kept.id() : null, run);
         }
         catch (mobile.nimbus.assistant.loop.Checkpoints.Lost lost) {
             // Taken over once more, by the job or by another request with this key: that one answers.

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  * closed. Both need an adviser's token (see the advisers' login of section fifteen): the list holds what
  * customers wrote, and the name written down when one is closed is the token's.
  */
+@WorksWithoutAModel
 @RestController
 public class HandOverController {
 

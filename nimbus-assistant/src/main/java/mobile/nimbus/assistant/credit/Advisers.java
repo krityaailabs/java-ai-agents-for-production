@@ -19,7 +19,8 @@ import org.springframework.security.web.SecurityFilterChain;
 public class Advisers {
 
     @Bean
-    SecurityFilterChain whoMayDecide(HttpSecurity http, @Value("${nimbus.credits.decide-scope}") String scope) throws Exception {
+    SecurityFilterChain whoMayDecide(HttpSecurity http, @Value("${nimbus.credits.decide-scope}") String scope,
+            @Value("${nimbus.guard.switches.press-scope}") String press) throws Exception {
         return http
             .authorizeHttpRequests(requests -> requests
                 .requestMatchers(HttpMethod.POST, "/internal/credits/*/decision").hasAuthority("SCOPE_" + scope)
@@ -30,6 +31,9 @@ public class Advisers {
                 // Section 21: the questions that were passed on to an adviser hold what customers wrote, and closing one is
                 // an adviser's act: the list and the closing both need the adviser's token.
                 .requestMatchers("/internal/handovers", "/internal/handovers/**").hasAuthority("SCOPE_" + scope)
+                // Section 21: a kill switch is pressed by a person who logged in, in either direction: switching the agent
+                // back on is the press that an attacker would want. The name kept with the press is the token's.
+                .requestMatchers(HttpMethod.POST, "/internal/switches/*").hasAuthority("SCOPE_" + press)
                 // Every other address of this service is as open as it was before, to a caller that sends no token: reading the list,
                 // settling, the customers' requests. A team that ships this closes the /internal ones too.
                 .anyRequest().permitAll())

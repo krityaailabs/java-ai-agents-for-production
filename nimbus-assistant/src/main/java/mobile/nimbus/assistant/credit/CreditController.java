@@ -7,8 +7,10 @@ import java.util.Optional;
 
 import mobile.nimbus.assistant.credit.CreditAgent.Handled;
 import mobile.nimbus.assistant.guard.Screen;
+import mobile.nimbus.assistant.guard.WorksWithoutAModel;
 import mobile.nimbus.assistant.guard.Screened;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
+import mobile.nimbus.assistant.loop.AgentLoop.StopReason;
 import mobile.nimbus.assistant.replay.ReplayServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +51,9 @@ public class CreditController {
 
     static final String ANSWERED = "ANSWERED";
 
+    /** A request that a kill switch stopped while it ran. Nothing waits for a person. */
+    static final String SWITCHED_OFF = "SWITCHED_OFF";
+
     /** A request that the screen did not let through. Nothing was run, kept or sent. */
     static final String REFUSED = "REFUSED";
 
@@ -86,6 +91,10 @@ public class CreditController {
             return ResponseEntity.unprocessableEntity().body(new Answer(null, REFUSED, screened.refusal()));
         }
         Handled handled = handle(request.customerId(), screened);
+        if (handled.run().stop() == StopReason.SWITCHED_OFF) {
+            // A switch stopped the run half way: nothing waits, and the app is told so, like at a shut door.
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(new Answer(null, SWITCHED_OFF, handled.run().answer()));
+        }
         // A request that waits says so, and one that found another proposal open for its charge says that (section 17).
         String status = handled.reference() == null ? ANSWERED
                 : this.credits.find(handled.reference()).map(Credits.Credit::status).orElse(Credits.WAITING);
@@ -93,6 +102,7 @@ public class CreditController {
     }
 
     /** What has become of a request that waits. Asked by the app, with the reference the customer was given. */
+    @WorksWithoutAModel
     @GetMapping("/credits/{reference}")
     public ResponseEntity<Answer> status(@PathVariable String reference, @RequestParam int customerId) {
         // A reference of another customer gets the same answer as a reference that does not exist.
@@ -105,6 +115,7 @@ public class CreditController {
     }
 
     /** Everything that waits for a decision, oldest first. For the advisers' screen, not for the app. */
+    @WorksWithoutAModel
     @GetMapping("/internal/credits")
     public List<Credits.Credit> waiting() {
         return this.credits.waiting();
@@ -119,6 +130,7 @@ public class CreditController {
     }
 
     /** The story of one proposal, for whoever has to answer for it later. Not for the app. */
+    @WorksWithoutAModel
     @GetMapping("/internal/credits/{reference}")
     public ResponseEntity<Story> story(@PathVariable String reference) {
         return this.credits.find(reference)
@@ -151,6 +163,7 @@ public class CreditController {
      * Only a request with an adviser's token gets this far (see {@link Advisers}): without one it was answered 401,
      * with a token that lacks the scope 403.
      */
+    @WorksWithoutAModel
     @PostMapping("/internal/credits/{reference}/decision")
     public ResponseEntity<?> decide(@PathVariable String reference, @RequestBody Decision decision, @AuthenticationPrincipal Jwt adviser) {
         if (adviser == null) {
@@ -200,6 +213,7 @@ public class CreditController {
      * Does whatever is still to be done for a proposal that has been decided: write the credit,
      * answer the customer. It may be called any number of times, by anybody who operates the service.
      */
+    @WorksWithoutAModel
     @PostMapping("/internal/credits/{reference}/settle")
     public ResponseEntity<Credits.Credit> settle(@PathVariable String reference) {
         if (this.credits.find(reference).isEmpty()) {
@@ -232,6 +246,7 @@ public class CreditController {
     }
 
     /** Section 17: a run of the credit agent as it is kept while it works, and what it came to. For operators. */
+    @WorksWithoutAModel
     @GetMapping("/internal/credits/runs/{id}")
     public ResponseEntity<Runs.Kept> run(@PathVariable String id) {
         return this.runs.find(id)
@@ -250,6 +265,7 @@ public class CreditController {
      * Section 17. An adviser takes back a credit that was written: the way back after the step that cannot be undone. Only
      * an adviser who logged in, with the scope for deciding (see {@link Advisers}). One request decides; the others get 409.
      */
+    @WorksWithoutAModel
     @PostMapping("/internal/credits/{reference}/reversal")
     public ResponseEntity<?> reverse(@PathVariable String reference, @RequestBody Reversal reversal, @AuthenticationPrincipal Jwt adviser) {
         if (adviser == null) {
@@ -287,6 +303,7 @@ public class CreditController {
     }
 
     /** Section 17: approved credits that the job tried as often as it may, and that a person must now look at. */
+    @WorksWithoutAModel
     @GetMapping("/internal/credits/stuck")
     public List<Credits.Credit> leftForAPerson(@org.springframework.beans.factory.annotation.Value("${nimbus.credits.stuck.max-tries}") int maxTries) {
         return this.credits.leftForAPerson(maxTries);

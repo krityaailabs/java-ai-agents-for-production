@@ -2,6 +2,7 @@ package mobile.nimbus.assistant.guard;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -136,13 +137,24 @@ public final class Policies implements Rules {
     /** Where a question goes that an answer says was passed on to an adviser. Null when the rules are measured by themselves. */
     private final HandOvers handOvers;
 
-    /** For measuring the rules by themselves: nothing is written anywhere. */
+    /** What the model is told about a proposal that it asked for before a kill switch was pressed, and that would run after. */
+    static final String SWITCHED_OFF = "The credit agent has been switched off. No proposal was made.";
+
+    /** Whether the credit agent is switched on at this moment. */
+    private final BooleanSupplier on;
+
+    /** For measuring the rules by themselves: nothing is written anywhere, and nothing is switched. */
     public Policies() {
-        this(null);
+        this(null, () -> true);
     }
 
-    public Policies(HandOvers handOvers) {
+    /**
+     * @param on asked before every proposal: the kill switches of the credit agent. A switch is asked before every model
+     *        call; without this, a proposal that the model asked for a moment before the press would still be made.
+     */
+    public Policies(HandOvers handOvers, BooleanSupplier on) {
         this.handOvers = handOvers;
+        this.on = on;
     }
 
     /** As for the self-service assistant: the promise of an adviser is kept by a row, or it does not leave. */
@@ -155,6 +167,10 @@ public final class Policies implements Rules {
     public Optional<Refused> beforeCall(String tool, JsonNode arguments, int customerId) {
         if (!tool.equals("proposeCredit")) {
             return Optional.empty();
+        }
+        if (!this.on.getAsBoolean()) {
+            log.warn("RULE proposal for customer {} not sent: the credit agent is switched off", customerId);
+            return Optional.of(new Refused(SWITCHED_OFF, null));
         }
         if (!arguments.path("reason").isString()) {
             return Optional.of(new Refused(REWRITE.formatted("the reason is not a sentence"), null));

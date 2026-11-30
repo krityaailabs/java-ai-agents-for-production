@@ -51,6 +51,7 @@ public class Forgetting {
     }
 
     /** Deletes everything the assistant remembers about one customer. */
+    @mobile.nimbus.assistant.guard.WorksWithoutAModel
     @DeleteMapping("/customers/{customerId}/conversations")
     public Forgotten forget(@PathVariable int customerId) {
         int gone = this.conversations.forgetCustomer(customerId);

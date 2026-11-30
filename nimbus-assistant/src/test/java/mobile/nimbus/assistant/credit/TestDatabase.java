@@ -44,6 +44,11 @@ final class TestDatabase {
         return credits(fresh());
     }
 
+    /** The kill switches on a database of their own: all on, until a test presses one. */
+    static mobile.nimbus.assistant.guard.Switches switches() {
+        return new mobile.nimbus.assistant.guard.Switches(client(), Duration.ofSeconds(30), Duration.ofMillis(500));
+    }
+
     static Credits credits(DriverManagerDataSource source) {
         JdbcClient jdbc = JdbcClient.create(source);
         return new Credits(jdbc, new DataSourceTransactionManager(source), new CreditAudit(jdbc), Duration.ofHours(72));

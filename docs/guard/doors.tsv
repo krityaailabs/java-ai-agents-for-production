@@ -1,0 +1,67 @@
+# Every address of nimbus-assistant, and what stands in front of the model behind it.
+# text: whose words reach a model through this address (nobody: the service writes the whole request itself).
+# screen: the screen and the redactor of section 21 read the text before anything else does.
+# rules: the answer is checked against the rules for answers before it leaves.
+# model off: what the address does while the switch `model` is off. shut = 503 with our sentence; open = it works
+#   without a model (marked @WorksWithoutAModel). An address that reaches no model and is not marked is shut too.
+# DoorsTest holds this table against the running service: every address is a row, and the last column is what happens.
+# The screen column is held by GuardFlowTest, TheCustomerChannelIsScreenedTest and the self-service tests.
+method	path	text	screen	rules	model off
+POST	/selfservice	customer	yes	yes	shut
+POST	/selfservice/stream	customer	yes	yes	shut
+POST	/internal/selfservice	customer	yes	yes	shut
+POST	/internal/selfservice/stream	customer	yes	yes	shut
+POST	/credits	customer	yes	yes	shut
+POST	/internal/credits/runs	customer	yes	yes	shut
+POST	/policy/ask	customer	yes	no	shut
+POST	/internal/letters/draft	customer	no	yes	shut
+POST	/internal/letters/triage	customer	no	no	shut
+POST	/internal/team/ask	customer	no	no	shut
+POST	/ask	adviser	no	no	shut
+POST	/assist	adviser	no	no	shut
+POST	/assist/decisions/{id}	adviser	no	no	shut
+POST	/desk	adviser	no	no	shut
+POST	/internal/policy/ask	adviser	no	no	shut
+POST	/internal/policy/ingest	operator	no	no	shut
+GET	/internal/policy/chunks	operator	no	no	shut
+GET	/internal/policy/evaluate	operator	no	no	shut
+GET	/internal/policy/search	operator	no	no	shut
+GET	/internal/eval/case	operator	no	no	shut
+GET	/internal/eval/compare	operator	no	no	shut
+GET	/internal/eval/judge	operator	no	no	shut
+GET	/internal/eval/run	operator	no	no	shut
+GET	/internal/eval/scores	operator	no	no	shut
+GET	/internal/team/compare	operator	no	no	shut
+GET	/desk/compare	operator	no	no	shut
+GET	/customers/{customerId}/bill-rise	nobody	no	no	shut
+GET	/customers/{customerId}/bill-rise/explained	nobody	no	no	shut
+GET	/customers/{customerId}/bill-summary	nobody	no	no	shut
+GET	/customers/{customerId}/bill-summary/stream	nobody	no	no	shut
+GET	/customers/{customerId}/bill-summary/text	nobody	no	no	shut
+POST	/internal/outage/assess	nobody	no	no	shut
+GET	/byhand/outcomes	nobody	no	no	shut
+GET	/byhand/raw	nobody	no	no	shut
+GET	/byhand/reminders	nobody	no	no	shut
+GET	/byhand/typed	nobody	no	no	shut
+GET	/experiments/context	operator	no	no	shut
+GET	/experiments/cost	operator	no	no	shut
+GET	/experiments/effort	operator	no	no	shut
+GET	/experiments/latency	operator	no	no	shut
+GET	/experiments/limit	operator	no	no	shut
+GET	/experiments/repeat	operator	no	no	shut
+GET	/experiments/shape	operator	no	no	shut
+GET	/experiments/temperature	operator	no	no	shut
+GET	/experiments/tokens	operator	no	no	shut
+GET	/credits/{reference}	-	-	-	open
+GET	/internal/credits	-	-	-	open
+GET	/internal/credits/stuck	-	-	-	open
+GET	/internal/credits/runs/{id}	-	-	-	open
+GET	/internal/credits/{reference}	-	-	-	open
+POST	/internal/credits/{reference}/decision	-	-	-	open
+POST	/internal/credits/{reference}/reversal	-	-	-	open
+POST	/internal/credits/{reference}/settle	-	-	-	open
+GET	/internal/handovers	-	-	-	open
+POST	/internal/handovers/{id}/closure	-	-	-	open
+GET	/internal/switches	-	-	-	open
+POST	/internal/switches/{name}	-	-	-	open
+DELETE	/customers/{customerId}/conversations	-	-	-	open

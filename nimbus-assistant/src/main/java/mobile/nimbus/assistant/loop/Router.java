@@ -50,6 +50,10 @@ final class Router {
             }
             return new CallModel();
         }
+        if (reply.switchedOff()) {
+            // Not the provider and not our budget: somebody pressed a switch. The customer is told that, and not more.
+            return new Finish(AgentLoop.SWITCHED_OFF, StopReason.SWITCHED_OFF, null);
+        }
         if (reply.failed()) {
             // A call that our own time limit cut off is the time budget speaking, not the provider.
             return handOver(left.isPositive() ? StopReason.MODEL_FAILED : StopReason.TIME_BUDGET);

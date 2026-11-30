@@ -38,6 +38,18 @@ public class ModelWire implements Model {
      */
     public record Reply(int status, List<JsonNode> items, Usage usage, String error) {
 
+        /** The status of a call that was never made, because a kill switch is off. No provider has this status. */
+        static final int SWITCHED_OFF = -1;
+
+        /** The reply to a call that a kill switch stopped before it was sent. */
+        public static Reply offBySwitch() {
+            return new Reply(SWITCHED_OFF, List.of(), new Usage(0, 0), "switched off");
+        }
+
+        public boolean switchedOff() {
+            return this.status == SWITCHED_OFF;
+        }
+
         public boolean failed() {
             return this.error != null;
         }

@@ -68,7 +68,7 @@ class CreditDeskTest {
             new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                     Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                     6, 6000, Duration.ofSeconds(20)),
-            this.credits, TestDatabase.handOvers());
+            this.credits, TestDatabase.handOvers(), TestDatabase.switches());
 
     // Section 17: the tools server said that it did not start the write.
     @Test
