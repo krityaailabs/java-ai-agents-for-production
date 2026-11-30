@@ -61,7 +61,7 @@ class CreditsOnPostgresTest {
                 for (String adviser : List.of("asha.k", "ravi.m")) {
                     both.add(advisers.submit(() -> {
                         together.await();
-                        return credits.decide(reference, adviser.equals("asha.k"), adviser, "Decided by " + adviser, Instant.now());
+                        return credits.decide(reference, adviser.equals("asha.k"), adviser, TestLogins.IDENTITY, "Decided by " + adviser, Instant.now());
                     }));
                 }
                 together.countDown();
@@ -86,7 +86,7 @@ class CreditsOnPostgresTest {
             for (int n = 0; n < 40; n++) {
                 String reference = "answer-" + n;
                 credits.park(CreditsTest.parked(reference, 1042));
-                credits.decide(reference, false, "asha.k", "The pack was used.", Instant.now());
+                credits.decide(reference, false, "asha.k", TestLogins.IDENTITY, "The pack was used.", Instant.now());
                 var together = new CountDownLatch(1);
                 List<Future<Boolean>> both = new ArrayList<>();
                 for (String answer : List.of("the first answer", "the second answer")) {
@@ -119,7 +119,7 @@ class CreditsOnPostgresTest {
                 var together = new CountDownLatch(1);
                 Future<Boolean> decided = callers.submit(() -> {
                     together.await();
-                    return credits.decide(reference, true, "asha.k", null, justInTime);
+                    return credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, justInTime);
                 });
                 Future<Integer> expired = callers.submit(() -> {
                     together.await();

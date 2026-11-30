@@ -30,7 +30,7 @@ class CreditAuditTest {
     /** A proposal that was approved, written into billing and answered: the whole way. */
     String approvedAndAnswered() {
         this.credits.park(CreditsTest.parked("run-1", 1042));
-        this.credits.decide("run-1", true, "asha.k", "Roaming log shows no use.", Instant.now());
+        this.credits.decide("run-1", true, "asha.k", TestLogins.IDENTITY, "Roaming log shows no use.", Instant.now());
         this.credits.settled("run-1", Credits.APPLIED, null, Instant.now());
         this.credits.answered("run-1", "Your credit of ₹399.00 has been approved.", true, Instant.now());
         return "run-1";
@@ -47,7 +47,7 @@ class CreditAuditTest {
         assertThat(trail.get(0).detail()).contains("\"proposedByTheModel\"", "\"checkedAgainstBilling\"",
                 "\"request\":\"Take the roaming pack off my bill.\"");
         // The decision: the name, and what kind of name it is.
-        assertThat(trail.get(1).detail()).contains("\"decision\":\"APPROVED\"", "Roaming log shows no use.", "checked no login");
+        assertThat(trail.get(1).detail()).contains("\"decision\":\"APPROVED\"", "Roaming log shows no use.", TestLogins.IDENTITY);
         // The credit: what went to billing, under which reference, and on whose yes.
         assertThat(trail.get(2).detail()).contains("\"amount\":399.00", "\"approvedBy\":\"asha.k\"", "\"referenceSentToBilling\":\"run-1\"");
         assertThat(trail.get(3).detail()).contains("Your credit of ₹399.00 has been approved.", "the model, and checked");
@@ -118,9 +118,9 @@ class CreditAuditTest {
     @Test
     void aDecisionThatLostLeavesNoEntry() {
         this.credits.park(CreditsTest.parked("run-1", 1042));
-        this.credits.decide("run-1", false, "asha.k", "Used on 14 October.", Instant.now());
+        this.credits.decide("run-1", false, "asha.k", TestLogins.IDENTITY, "Used on 14 October.", Instant.now());
 
-        this.credits.decide("run-1", true, "ravi.m", null, Instant.now());
+        this.credits.decide("run-1", true, "ravi.m", TestLogins.IDENTITY, null, Instant.now());
 
         assertThat(this.audit.of("run-1")).extracting(Entry::event).containsExactly("PROPOSED", "DECIDED");
         assertThat(this.audit.of("run-1").getLast().actor()).isEqualTo("asha.k");
@@ -129,7 +129,7 @@ class CreditAuditTest {
     @Test
     void anAttemptThatBillingDidNotConfirmIsInTheTrailWithoutItsMessage() {
         this.credits.park(CreditsTest.parked("run-1", 1042));
-        this.credits.decide("run-1", true, "asha.k", null, Instant.now());
+        this.credits.decide("run-1", true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
 
         this.credits.notConfirmed("run-1", "IllegalStateException", Instant.now());
         this.credits.notConfirmed("run-1", "IllegalStateException", Instant.now());
@@ -179,7 +179,7 @@ class CreditAuditTest {
         var withFailingTrail = new Credits(this.jdbc, new DataSourceTransactionManager(this.database), failing, Duration.ofHours(72));
         withFailingTrail.park(CreditsTest.parked("run-1", 1042));
 
-        assertThatThrownBy(() -> withFailingTrail.decide("run-1", true, "asha.k", null, Instant.now()))
+        assertThatThrownBy(() -> withFailingTrail.decide("run-1", true, "asha.k", TestLogins.IDENTITY, null, Instant.now()))
             .isInstanceOf(IllegalStateException.class);
 
         // No decision without its entry: the proposal still waits, and somebody can decide it later.

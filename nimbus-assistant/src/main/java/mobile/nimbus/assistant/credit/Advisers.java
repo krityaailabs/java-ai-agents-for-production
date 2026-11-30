@@ -1,0 +1,36 @@
+package mobile.nimbus.assistant.credit;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+
+/**
+ * Who may decide on a credit: an adviser who logged in at our authorization server. The request
+ * carries the adviser's token, issued for this service, with the scope for deciding. The name that
+ * is written down is the token's subject, the adviser's login.
+ */
+@Configuration
+public class Advisers {
+
+    @Bean
+    SecurityFilterChain whoMayDecide(HttpSecurity http, @Value("${nimbus.credits.decide-scope}") String scope) throws Exception {
+        return http
+            .authorizeHttpRequests(requests -> requests
+                .requestMatchers(HttpMethod.POST, "/internal/credits/*/decision").hasAuthority("SCOPE_" + scope)
+                // Every other address of this service is as open as it was before, to a caller that sends no token: reading the list,
+                // settling, the customers' requests. A team that ships this closes the /internal ones too.
+                .anyRequest().permitAll())
+            // A token is checked on every request that carries one: nothing to remember, and no cookie.
+            .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // A browser never sends a bearer token by itself, so a request forged on another page carries none.
+            .csrf(csrf -> csrf.disable())
+            .oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()))
+            .build();
+    }
+
+}

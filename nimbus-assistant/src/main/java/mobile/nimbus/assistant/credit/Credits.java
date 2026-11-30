@@ -52,7 +52,7 @@ public class Credits implements Parking {
      * @param reason the model's sentence for the person who decides. It is the model's, and nobody has checked it.
      * @param chargeAmount the whole charge, as billing has it
      * @param amount what is proposed
-     * @param decidedBy who decided, as the advisers' screen said. Null while nobody has.
+     * @param decidedBy who decided: the login of the adviser's token. Null while nobody has.
      * @param decidedNote the sentence that came with the decision
      * @param sameCharge how many other proposals for the same charge of the same bill are waiting or were approved
      * @param appliedNote why the tools server turned an approved proposal down; otherwise null
@@ -164,11 +164,12 @@ public class Credits implements Parking {
      * caller, however many advisers press a button at the same moment, and on however many
      * instances of the service. A proposal whose time is up cannot be decided any more.
      *
-     * @param by who decides, as the advisers' screen says
+     * @param by who decides: the adviser's login
+     * @param identity where the name comes from, for the trail
      * @param note the sentence that goes with the decision
      * @return true for the one caller whose decision it now is
      */
-    public boolean decide(String reference, boolean approve, String by, String note, Instant now) {
+    public boolean decide(String reference, boolean approve, String by, String identity, String note, Instant now) {
         return this.together.execute(transaction -> {
             boolean mine = this.jdbc.sql("""
                     UPDATE asst_credit SET status = ?, decided_by = ?, decided_note = ?, decided_at = ?
@@ -178,8 +179,7 @@ public class Credits implements Parking {
                 .update() == 1;
             if (mine) {
                 ObjectNode detail = JSON.createObjectNode().put("decision", approve ? APPROVED : REJECTED).put("note", note);
-                // The trail says what kind of name this is, so that nobody reads more into it later.
-                detail.put("identity", "as named by the advisers' screen; this service checked no login");
+                detail.put("identity", identity);
                 this.audit.append(reference, "DECIDED", by, detail.toString(), now);
             }
             return mine;

@@ -81,7 +81,7 @@ class CreditsTest {
         this.credits.park(parked("run-1", 1042));
         Instant now = Instant.now();
 
-        assertThat(this.credits.decide("run-1", true, "asha.k", null, now)).isTrue();
+        assertThat(this.credits.decide("run-1", true, "asha.k", TestLogins.IDENTITY, null, now)).isTrue();
 
         Credit one = this.credits.find("run-1").orElseThrow();
         assertThat(one.status()).isEqualTo(Credits.APPROVED);
@@ -93,9 +93,9 @@ class CreditsTest {
     @Test
     void theSecondDecisionChangesNothingWhateverItSays() {
         this.credits.park(parked("run-1", 1042));
-        this.credits.decide("run-1", false, "asha.k", "The pack was used on 14 October.", Instant.now());
+        this.credits.decide("run-1", false, "asha.k", TestLogins.IDENTITY, "The pack was used on 14 October.", Instant.now());
 
-        assertThat(this.credits.decide("run-1", true, "ravi.m", null, Instant.now())).isFalse();
+        assertThat(this.credits.decide("run-1", true, "ravi.m", TestLogins.IDENTITY, null, Instant.now())).isFalse();
 
         Credit one = this.credits.find("run-1").orElseThrow();
         assertThat(one.status()).isEqualTo(Credits.REJECTED);
@@ -117,7 +117,7 @@ class CreditsTest {
                 for (String adviser : List.of("asha.k", "ravi.m")) {
                     both.add(advisers.submit(() -> {
                         together.await();
-                        return this.credits.decide(reference, adviser.equals("asha.k"), adviser, "Decided by " + adviser, Instant.now());
+                        return this.credits.decide(reference, adviser.equals("asha.k"), adviser, TestLogins.IDENTITY, "Decided by " + adviser, Instant.now());
                     }));
                 }
                 together.countDown();
@@ -140,7 +140,7 @@ class CreditsTest {
         Instant threeDaysOn = Instant.now().plus(Duration.ofHours(72)).plusSeconds(1);
 
         // Too late, also when the sweep has not run yet.
-        assertThat(this.credits.decide("run-1", true, "asha.k", null, threeDaysOn)).isFalse();
+        assertThat(this.credits.decide("run-1", true, "asha.k", TestLogins.IDENTITY, null, threeDaysOn)).isFalse();
         assertThat(this.credits.find("run-1").orElseThrow().status()).isEqualTo(Credits.WAITING);
 
         assertThat(this.credits.expire(threeDaysOn)).isEqualTo(1);
@@ -153,7 +153,7 @@ class CreditsTest {
         this.credits.park(parked("run-1", 1042));
 
         assertThat(this.credits.expire(Instant.now().plus(Duration.ofHours(71)))).isZero();
-        assertThat(this.credits.decide("run-1", true, "asha.k", null, Instant.now().plus(Duration.ofHours(71)))).isTrue();
+        assertThat(this.credits.decide("run-1", true, "asha.k", TestLogins.IDENTITY, null, Instant.now().plus(Duration.ofHours(71)))).isTrue();
     }
 
     @Test
@@ -161,7 +161,7 @@ class CreditsTest {
         this.credits.park(parked("run-1", 1042));
         this.credits.park(parked("run-2", 1042));
         this.credits.park(parked("run-3", 1042));
-        this.credits.decide("run-3", false, "asha.k", "Asked twice.", Instant.now());
+        this.credits.decide("run-3", false, "asha.k", TestLogins.IDENTITY, "Asked twice.", Instant.now());
 
         // The customer asked three times. One was turned down. Each of the other two shows that there is one more.
         assertThat(this.credits.waiting()).extracting(Credit::sameCharge).containsExactly(1, 1);
@@ -173,8 +173,8 @@ class CreditsTest {
         this.credits.park(parked("run-1", 1042));
         this.credits.park(parked("run-2", 1042));
         this.credits.park(parked("run-3", 1042));
-        this.credits.decide("run-1", true, "asha.k", null, Instant.now());
-        this.credits.decide("run-2", false, "asha.k", "The pack was used on 14 October.", Instant.now());
+        this.credits.decide("run-1", true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
+        this.credits.decide("run-2", false, "asha.k", TestLogins.IDENTITY, "The pack was used on 14 October.", Instant.now());
         this.credits.expire(Instant.now().plus(Duration.ofHours(73)));
 
         assertThat(Credits.sentence(this.credits.find("run-1").orElseThrow())).contains("approved", "₹399.00", "It is being applied");
