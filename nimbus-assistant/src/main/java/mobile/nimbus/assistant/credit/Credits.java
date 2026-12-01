@@ -283,6 +283,12 @@ public class Credits implements Parking {
                 JSON.createObjectNode().put("what", "not enough time left to write; nothing was written").toString(), now));
     }
 
+    /** Notes that an approved credit was not tried, because writes had failed too often of late (the breaker was open). */
+    public void notTried(String reference, Instant now) {
+        this.together.executeWithoutResult(transaction -> this.audit.append(reference, "NOT_TRIED", DESK,
+                JSON.createObjectNode().put("what", "writes had failed too often of late; billing was not asked").toString(), now));
+    }
+
     /**
      * Writes down what the customer is told in the end, once. The run is deleted in the same
      * statement: it holds the customer's whole conversation, and from here on nobody needs it.
