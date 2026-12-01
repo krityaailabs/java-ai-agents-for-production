@@ -349,4 +349,9 @@ public class Credits implements Parking {
                 row.getInt("same_charge"), row.getString("applied_note"), row.getString("answer"), row.getString("same_as"));
     }
 
+    /** Section 17: notes that the tools server turned the desk away (its token or its scope): nothing was written. */
+    public void notAllowed(String reference, Instant now) {
+        this.together.executeWithoutResult(transaction -> this.audit.append(reference, "NOT_ALLOWED", DESK,
+                JSON.createObjectNode().put("what", "the tools server turned the desk away; nothing was written").toString(), now));
+    }
 }

@@ -169,3 +169,20 @@ Pinned on 2026-11-27. LangChain4j is used in section 16 only, in `nimbus-assista
 Sources: https://docs.langchain4j.dev/tutorials/agents, https://docs.langchain4j.dev/integrations/language-models/open-ai,
 https://docs.langchain4j.dev/tutorials/spring-boot-integration, https://docs.langchain4j.dev/tutorials/mcp,
 https://github.com/langchain4j/langchain4j/releases, Maven Central `dev.langchain4j:langchain4j-bom`.
+
+## Reliability engineering (s17)
+
+Checked on 2026-12-01. Two modules added to the assistant's POM, with their version: Resilience4j is not
+managed by Spring Boot 4.2.0.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| Resilience4j | 2.4.0 (2026-03-14), the modules `resilience4j-retry` and `resilience4j-circuitbreaker`, used in plain code | Maven Central (`resilience4j-bom`, latest 2.4.0); the release notes of v2.4.0 ("Add support for Spring Boot 4"); the reference pages "Retry" and "CircuitBreaker" |
+| Why not its Spring Boot 4 starter | 2.4.0 ships `resilience4j-spring-boot4` (built against Boot 4.0.0), but the reference has guides for Spring Boot 2 and 3 only, and says that an order of aspects other than its own needs the functional style | The reference's index, checked on the date above |
+| Order of retry and circuit breaker | The retry outside, the breaker inside, written in code (`PatientWriter`) | Lecture 17.5; `BreakerTest` |
+| Defaults of a circuit breaker | A window of 100 calls, at least 100 calls before it judges, 50 %, 60 s open; open becomes half open on the next call unless the automatic transition is on | The reference page "CircuitBreaker"; the builder in the 2.4.0 jar has `clock(Clock)` |
+| Retry in the Spring Framework | `@Retryable` and `RetryTemplate` in the core since 7.0; no circuit breaker | The reference of 7.1.0, "Resilience Features" |
+| Publisher confirms | `spring.rabbitmq.publisher-confirm-type=simple`, `RabbitTemplate.invoke(...)` with `waitForConfirmsOrDie(timeout)` | Spring AMQP 4.2.0 reference, "Scoped Operations"; Spring Boot 4.2.0 properties |
+| A partial unique index | PostgreSQL 17 only. H2 2.5.252 has none (a syntax error), so it lives in `schema-postgresql.sql`, named after `schema.sql` in `spring.sql.init.schema-locations`: Spring Boot's default runs the platform's file first | Tried in H2; `SettingsCreator` in the spring-boot-sql 4.2.0 jar |
+| `FOR UPDATE SKIP LOCKED` | PostgreSQL 17 and H2 2.5.252 both accept it | Run in both |
+| Idempotency-Key | An IETF draft, `draft-ietf-httpapi-idempotency-key-header-09` (2026-11-21): 409 for a request that is still running, 422 for a key used with another request | The draft's text |

@@ -36,6 +36,15 @@ public class McpWire {
 
     }
 
+    /** Section 17: the server refused the caller (HTTP 401 or 403, after one new token). An answer, not a lost one. */
+    public static class Refused extends McpFailure {
+
+        public Refused(String message) {
+            super(message);
+        }
+
+    }
+
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
 
     private final URI url;
@@ -124,7 +133,7 @@ public class McpWire {
                 response = post(method, name, body, this.tokens.heldFor(this.url));
             }
             if (response.statusCode() == 401 || response.statusCode() == 403) {
-                throw new McpFailure(method + " was refused with HTTP " + response.statusCode() + ": "
+                throw new Refused(method + " was refused with HTTP " + response.statusCode() + ": "
                         + response.headers().firstValue("WWW-Authenticate").orElse("no reason given"));
             }
         }
