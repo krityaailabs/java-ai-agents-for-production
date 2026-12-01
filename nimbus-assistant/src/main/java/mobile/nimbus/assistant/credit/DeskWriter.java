@@ -29,12 +29,32 @@ public class DeskWriter implements CreditWriter {
     /** The sentence with which the tools server says that it could not reach billing. See RemoteTool. */
     static final String COULD_NOT_FETCH = "This information cannot be fetched at the moment. Do not guess it.";
 
+    /** The entry of a request's _meta that says how long the desk waits for the answer, in milliseconds (section 17). */
+    static final String BUDGET = "mobile.nimbus/budgetMillis";
+
+    /** The tools server's sentence for a write it did not start because the desk would have stopped waiting. In the contract. */
+    static final String NO_TIME = "There is not enough time left to write this credit. Nothing was written.";
+
+    /** The tools server did not start the write. Unlike a lost answer, this one is sure: nothing was written. */
+    public static class NotStarted extends RuntimeException {
+
+        NotStarted() {
+            super("The tools server did not start the write: not enough time was left");
+        }
+
+    }
+
     private final McpWire wire;
 
+    /** What the desk tells the tools server it will wait: its own wait, less a margin for the way there and back. */
+    private final long budgetMillis;
+
     public DeskWriter(@Value("${nimbus.tools.url:http://localhost:8085/mcp}") String url,
-            @Value("${nimbus.tools.timeout:3s}") Duration timeout, @Qualifier("creditDeskTokens") AccessTokens tokens) {
-        // A wire of the desk's own: the same server as the model's tools, and another token.
+            @Value("${nimbus.credits.desk.timeout}") Duration timeout, @Value("${nimbus.credits.desk.margin}") Duration margin,
+            @Qualifier("creditDeskTokens") AccessTokens tokens) {
+        // A wire of the desk's own: the same server as the model's tools, another token, and a wait of its own (section 17).
         this.wire = new McpWire(url, timeout, tokens, "nimbus-credit-desk");
+        this.budgetMillis = timeout.minus(margin).toMillis();
     }
 
     @Override
@@ -48,10 +68,16 @@ public class DeskWriter implements CreditWriter {
             .put("amount", credit.amount())
             // Billing's own record gets a sentence of ours. The model's reason stays with us, in the trail.
             .put("reason", "Asked for by the customer in the app, checked, and approved by an adviser.");
-        JsonNode result = this.wire.callTool("applyCredit", arguments, credit.customerId(), Map.of(APPROVED_BY, credit.decidedBy(), REFERENCE, credit.reference()));
+        // Beside them, how long the desk waits. The tools server starts no write that could end after that.
+        JsonNode result = this.wire.callTool("applyCredit", arguments, credit.customerId(), Map.of(APPROVED_BY, credit.decidedBy(),
+                REFERENCE, credit.reference(), BUDGET, this.budgetMillis));
         if (result.path("isError").asBoolean(false)) {
             StringBuilder said = new StringBuilder();
             result.path("content").forEach(part -> said.append(part.path("text").asString("")));
+            if (said.toString().strip().equals(NO_TIME)) {
+                // Not a no either, and not unknown: the server says for sure that it wrote nothing.
+                throw new NotStarted();
+            }
             if (said.toString().strip().equals(COULD_NOT_FETCH)) {
                 // Not a no. The server asked billing and got no answer that it could use.
                 throw new IllegalStateException("The tools server could not say whether billing took the credit");

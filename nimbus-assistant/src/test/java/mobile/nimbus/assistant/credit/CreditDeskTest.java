@@ -70,6 +70,22 @@ class CreditDeskTest {
                     6, 6000, Duration.ofSeconds(20)),
             this.credits);
 
+    // Section 17: the tools server said that it did not start the write.
+    @Test
+    void whenTheWriteWasNotStartedTheProposalStaysApprovedAndTheTrailSaysThatNothingWasWritten() {
+        String reference = proposed(Played.ROAMING);
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
+        this.writer = credit -> {
+            throw new DeskWriter.NotStarted();
+        };
+
+        assertThatThrownBy(() -> this.desk.settle(reference)).isInstanceOf(CreditDesk.NotYetApplied.class);
+
+        assertThat(this.credits.find(reference).orElseThrow().status()).isEqualTo(Credits.APPROVED);
+        assertThat(new CreditAudit(org.springframework.jdbc.core.simple.JdbcClient.create(this.database)).of(reference))
+            .extracting(CreditAudit.Entry::event).endsWith("DECIDED", "NOT_STARTED");
+    }
+
     final CreditDesk desk = new CreditDesk(this.credits, credit -> this.writer.write(credit), this.agent);
 
     @AfterEach

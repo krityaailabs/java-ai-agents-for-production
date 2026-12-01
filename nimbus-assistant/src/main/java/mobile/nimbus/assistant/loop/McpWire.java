@@ -84,7 +84,7 @@ public class McpWire {
      * @param alsoBeside more that this host says beside the arguments, by the names the server reads:
      *        for a call that changes data, who approved it
      */
-    public JsonNode callTool(String name, JsonNode arguments, int customerId, Map<String, String> alsoBeside) {
+    public JsonNode callTool(String name, JsonNode arguments, int customerId, Map<String, ?> alsoBeside) {
         ObjectNode params = ModelWire.JSON.createObjectNode().put("name", name);
         params.set("arguments", arguments);
         return request("tools/call", name, params, customerId, alsoBeside);
@@ -94,13 +94,21 @@ public class McpWire {
         return request(method, name, params, customerId, Map.of());
     }
 
-    private JsonNode request(String method, String name, ObjectNode params, Integer customerId, Map<String, String> alsoBeside) {
+    private JsonNode request(String method, String name, ObjectNode params, Integer customerId, Map<String, ?> alsoBeside) {
         // No handshake: every request says which revision it speaks and what this client can do.
         ObjectNode meta = params.putObject("_meta");
         if (customerId != null) {
             meta.put(CUSTOMER, customerId);
         }
-        alsoBeside.forEach(meta::put);
+        alsoBeside.forEach((key, value) -> {
+            // A number goes as a number, as the server reads it (section 17). Everything else is text.
+            if (value instanceof Number number) {
+                meta.put(key, number.longValue());
+            }
+            else {
+                meta.put(key, String.valueOf(value));
+            }
+        });
         meta.put("io.modelcontextprotocol/protocolVersion", VERSION);
         meta.putObject("io.modelcontextprotocol/clientCapabilities");
         meta.putObject("io.modelcontextprotocol/clientInfo").put("name", this.clientName).put("version", "0.1.0");
