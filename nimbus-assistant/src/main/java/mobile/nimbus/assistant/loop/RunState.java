@@ -121,6 +121,9 @@ final class RunState {
     /** Whoever is watching. Replaced by nobody as soon as it throws. */
     private RunListener listener;
 
+    /** Section 17: where this run is written down before every model call. Not a part of the run itself. */
+    Checkpoints checkpoints = Checkpoints.NONE;
+
     RunState(int customerId, String question, long started) {
         this(customerId, question, started, event -> {
         });
@@ -175,6 +178,20 @@ final class RunState {
                 this.workedWhenWritten, this.conversation, this.asked, this.toolResults, this.withoutData,
                 this.repairable, this.repairs, this.repeated, this.lastInput, this.modelCalls, this.toolCalls,
                 this.inputTokens, this.outputTokens, this.proposals, this.waiting, this.steps));
+    }
+
+    /**
+     * Section 17. The run as text while it works, at a moment when nothing is half done: no reply waits to be acted on,
+     * and no answer to be checked. The same format as a run that waits, with no proposal in it.
+     */
+    String checkpoint() {
+        if (this.reply != null || this.doubts != null || this.waiting != null) {
+            throw new IllegalStateException("A run is written down only between two steps");
+        }
+        return ModelWire.JSON.writeValueAsString(new Saved(FORMAT, this.id, this.customerId, this.question,
+                System.nanoTime() - this.started, this.conversation, this.asked, this.toolResults, this.withoutData,
+                this.repairable, this.repairs, this.repeated, this.lastInput, this.modelCalls, this.toolCalls,
+                this.inputTokens, this.outputTokens, this.proposals, null, this.steps));
     }
 
     /**

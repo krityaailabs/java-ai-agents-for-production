@@ -1,0 +1,63 @@
+package mobile.nimbus.assistant.credit;
+
+import java.time.Instant;
+
+import mobile.nimbus.assistant.loop.AgentLoop.Run;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Section 17. Finishes credit runs whose instance died while they worked. Every instance looks, and
+ * each run is taken over by one. A run that has been taken over too often is ended with our sentence
+ * for a run that could not finish: something in it breaks every execution, and trying again forever
+ * would only cost model calls.
+ */
+@Component
+public class UnfinishedRuns {
+
+    private static final Logger log = LoggerFactory.getLogger(UnfinishedRuns.class);
+
+    private final Runs runs;
+
+    private final CreditAgent agent;
+
+    private final int maxAttempts;
+
+    public UnfinishedRuns(Runs runs, CreditAgent agent, @Value("${nimbus.credits.runs.max-attempts}") int maxAttempts) {
+        this.runs = runs;
+        this.agent = agent;
+        this.maxAttempts = maxAttempts;
+    }
+
+    @Scheduled(fixedDelayString = "${nimbus.credits.runs.look-every}", initialDelayString = "${nimbus.credits.runs.look-every}")
+    public void pass() {
+        // One run for each claim, each with a lease of its own, as the job of lecture 17.6 claims credits.
+        for (int n = 0; n < 5; n++) {
+            java.util.List<Runs.Kept> claimed = this.runs.takeOver(Instant.now(), 1);
+            if (claimed.isEmpty()) {
+                return;
+            }
+            Runs.Kept kept = claimed.getFirst();
+            if (kept.attempts() > this.maxAttempts) {
+                log.warn("RUN {} for customer {} was taken over {} times; it is ended without an answer", kept.id(),
+                        kept.customerId(), kept.attempts() - 1);
+                this.agent.giveUp(kept);
+                continue;
+            }
+            log.info("RUN {} for customer {} taken over (execution {}), going on from where it was written down", kept.id(),
+                    kept.customerId(), kept.attempts());
+            try {
+                Run run = this.agent.goOn(kept, event -> log.debug("EVENT {}", event));
+                log.info("RUN {} for customer {} finished after the takeover: {}", kept.id(), kept.customerId(), run.stop());
+            }
+            catch (RuntimeException broken) {
+                // Its lease runs out, and it is taken over again, up to the limit.
+                log.error("RUN {} broke again after the takeover", kept.id(), broken);
+            }
+        }
+    }
+
+}

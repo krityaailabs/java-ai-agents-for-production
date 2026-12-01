@@ -57,6 +57,10 @@ public class CreditController {
 
     private final Optional<ReplayServer> replay;
 
+    /** Section 17: the runs while they work. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private Runs runs;
+
     public CreditController(CreditAgent agent, Credits credits, CreditAudit audit, CreditDesk desk,
             Optional<ReplayServer> replay) {
         this.audit = audit;
@@ -207,6 +211,26 @@ public class CreditController {
         if (closed > 0) {
             log.info("CREDIT {} proposals expired: nobody decided in time", closed);
         }
+    }
+
+    /** Section 17: this request's run was taken over by another execution, which will give the answer. */
+    @org.springframework.web.bind.annotation.ExceptionHandler(mobile.nimbus.assistant.loop.Checkpoints.Lost.class)
+    public ResponseEntity<ProblemDetail> lost(mobile.nimbus.assistant.loop.Checkpoints.Lost lost) {
+        // No Retry-After: without a key, asking again is a new request, the very thing a takeover is there to avoid.
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "This request is being finished by another part of the service. Without an Idempotency-Key it cannot be "
+                        + "asked for again: sent again, it is a new request."));
+    }
+
+    /** Section 17: a run of the credit agent as it is kept while it works, and what it came to. For operators. */
+    @GetMapping("/internal/credits/runs/{id}")
+    public ResponseEntity<Runs.Kept> run(@PathVariable String id) {
+        return this.runs.find(id)
+            // The text of a run that still works is the customer's conversation: its length is enough here.
+            .map(kept -> new Runs.Kept(kept.id(), kept.customerId(), kept.status(), kept.state().length() + " characters",
+                    kept.owner(), kept.attempts(), kept.stop(), kept.answer()))
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /** Section 17. Why an adviser takes a credit back: a sentence for the customer. */
