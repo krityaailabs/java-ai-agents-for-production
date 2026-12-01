@@ -104,3 +104,9 @@ CREATE TABLE IF NOT EXISTS asst_run (
     created_at  TIMESTAMP    NOT NULL,
     updated_at  TIMESTAMP    NOT NULL
 );
+
+-- Section 17. The app's own name for a request, and a fingerprint of what the request said. The same
+-- name from the same customer is the same request: one run, whatever the network did to the first.
+ALTER TABLE asst_run ADD COLUMN IF NOT EXISTS request_key  VARCHAR(80);
+ALTER TABLE asst_run ADD COLUMN IF NOT EXISTS request_hash VARCHAR(64);
+CREATE UNIQUE INDEX IF NOT EXISTS asst_run_request_key_ux ON asst_run (customer_id, request_key);

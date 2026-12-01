@@ -92,6 +92,16 @@ public class CreditAgent {
         return new Handled(run.stop() == StopReason.WAITING ? runId : null, run);
     }
 
+    /** Section 17: a run whose row was written before it began, under the app's name for the request. */
+    Handled handle(String runId, String owner, int customerId, String request, RunListener listener) {
+        Run run = this.loop.run(runId, customerId, request, listener, this.runs.of(owner));
+        if (!this.runs.ended(runId, owner, run)) {
+            // Taken over during its last step: the other execution gives the answer, not this one.
+            throw new Runs.TakenOver(runId);
+        }
+        return new Handled(run.stop() == StopReason.WAITING ? runId : null, run);
+    }
+
     /** Section 17: goes on with a run that another execution wrote down and did not finish, as its new owner. */
     Run goOn(Runs.Kept kept, RunListener listener) {
         Optional<Credits.Credit> parked = this.credits == null ? Optional.empty() : this.credits.find(kept.id());

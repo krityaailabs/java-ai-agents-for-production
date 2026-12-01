@@ -225,6 +225,20 @@ class CheckpointTest {
     }
 
     @Test
+    void aRunThatDiedBeforeItsFirstWriteIsEndedWithASentenceThatSaysSo() {
+        // Started under an app's key, as lecture 17.10 does, and never written down.
+        this.runs.start("run-6", 1042, "app-1", "a-fingerprint", Runs.newOwner());
+        leasesRunOut();
+
+        this.takeover.pass();
+
+        Runs.Kept kept = this.runs.find("run-6").orElseThrow();
+        assertThat(kept.status()).isEqualTo("ENDED");
+        assertThat(kept.answer()).isEqualTo(CreditAgent.NOT_ANSWERED);
+        assertThat(this.played.sent).isEmpty();
+    }
+
+    @Test
     void anExecutionThatWasTakenOverDuringItsLastStepGivesNoAnswerEither() {
         Runs overtaken = new Runs(this.jdbc, new DataSourceTransactionManager(this.database), Duration.ofMinutes(2)) {
             int writes;

@@ -143,3 +143,17 @@ The designs, by name:
 - `springai` (the same team on Spring AI's tool loop)
 - `langchain4j` (the same team on LangChain4j's supervisor)
 - `router` (the two specialists behind one sorting call)
+
+From section 17 the credit flow is built to survive failure. Programs for breaking it on purpose are in
+`labs/s17`, each with its use at its top: `Unsteady.java` (a billing that is slow or never answers),
+`Cable.java` and `billing-via-cable.yml` (a broker that billing can lose), `crash.sh` (ends whatever listens
+on a port, at once), `queue.sh` (shows the messages billing sent), and `drill.sh` with `invariants.sql`
+(breaks everything, then checks what must still be true). A request for a credit may carry an
+`Idempotency-Key` header: the same key again gets the first outcome. A credit that was written can be
+taken back by an adviser at `POST /internal/credits/<reference>/reversal`, and what a job gave up on is
+listed at `GET /internal/credits/stuck`. Billing's table `bl_outbox`, and the assistant's `asst_run`, are
+emptied with the rest:
+
+```
+docker compose exec -T postgres psql -U nimbus -d nimbus -c "DELETE FROM bl_adj" -c "DELETE FROM bl_outbox" -c "DELETE FROM asst_credit_audit" -c "DELETE FROM asst_credit" -c "DELETE FROM asst_run"
+```
