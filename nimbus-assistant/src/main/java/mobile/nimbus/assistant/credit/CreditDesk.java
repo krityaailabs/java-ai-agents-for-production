@@ -80,6 +80,12 @@ public class CreditDesk {
             this.credits.notStarted(one.reference(), Instant.now());
             throw new NotYetApplied("The credit " + one.reference() + " was not started", notStarted);
         }
+        catch (DeskWriter.NotAllowed turnedAway) {
+            // Sure, and not billing: the tools server turned the desk away. Nothing was written; a later try may have a new token.
+            log.warn("CREDIT {} was not written: the tools server turned the desk away", one.reference());
+            this.credits.notAllowed(one.reference(), Instant.now());
+            throw new NotYetApplied("The tools server turned the desk away for " + one.reference(), turnedAway);
+        }
         catch (RuntimeException unknown) {
             log.warn("CREDIT {} is approved and not known to be written: {}", one.reference(), unknown.toString());
             // The kind of failure goes into the trail. Its message stays in the log: it may name machines of ours.

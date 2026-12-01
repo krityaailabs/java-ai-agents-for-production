@@ -361,4 +361,19 @@ class CreditDeskTest {
         assertThat(this.played.sent).hasSize(2);
     }
 
+    // Section 17: the desk turned away is sure, and not "not known".
+    @Test
+    void whenTheDeskIsTurnedAwayTheTrailSaysSoAndTheProposalStaysApproved() {
+        String reference = proposed(Played.ROAMING);
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
+        this.writer = credit -> {
+            throw new DeskWriter.NotAllowed("The tools server turned the desk away: HTTP 403", null);
+        };
+
+        assertThatThrownBy(() -> this.desk.settle(reference)).isInstanceOf(CreditDesk.NotYetApplied.class);
+
+        assertThat(this.credits.find(reference).orElseThrow().status()).isEqualTo(Credits.APPROVED);
+        assertThat(new CreditAudit(org.springframework.jdbc.core.simple.JdbcClient.create(this.database)).of(reference))
+            .extracting(CreditAudit.Entry::event).endsWith("DECIDED", "NOT_ALLOWED");
+    }
 }

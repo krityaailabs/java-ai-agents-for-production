@@ -143,6 +143,17 @@ public class Billing {
         }
     }
 
+    /**
+     * Section 17. The answers that are billing's no: no such bill or credit (404), the reference stands for another credit
+     * (409), the request cannot be taken (422). Any other 4xx may come from something on the way, a gateway that timed
+     * out (408) or that limits callers (429), or be about this server's token (401, 403): billing said nothing, and the
+     * credit may still be written later. Those are no answer, as a 5xx is.
+     */
+    static boolean saysNo(org.springframework.http.HttpStatusCode status) {
+        int code = status.value();
+        return code == 404 || code == 409 || code == 422;
+    }
+
     /** Billing looked at a credit and did not take it: the line is gone, or the reference stands for another credit. */
     public static class NotTaken extends RuntimeException {
 
@@ -168,8 +179,8 @@ public class Billing {
             .uri("/bills/{blId}/credits", billId)
             .body(new RawCredit(lineNo, amount.movePointRight(2).intValueExact(), reason, by, reference))
             .retrieve()
-            // A 4xx is an answer: billing read the request and said no. Everything else is no answer at all.
-            .onStatus(status -> status.is4xxClientError(), (request, response) -> {
+            // Billing's own no: it read the request and will not take it. Everything else is no answer at all.
+            .onStatus(Billing::saysNo, (request, response) -> {
                 throw new NotTaken(response.getStatusCode().value());
             })
             .toBodilessEntity();

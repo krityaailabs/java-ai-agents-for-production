@@ -35,6 +35,35 @@ public class DeskWriter implements CreditWriter {
     /** The tools server's sentence for a write it did not start because the desk would have stopped waiting. In the contract. */
     static final String NO_TIME = "There is not enough time left to write this credit. Nothing was written.";
 
+    /**
+     * Section 17: the tools server turned the desk away (its token, or its scope). Sure, and nothing was written; not a no
+     * about the credit, and not billing's fault. Neither asked again nor counted against billing: a person must look.
+     */
+    public static class NotAllowed extends RuntimeException {
+
+        public NotAllowed(String message, Throwable cause) {
+            super(message, cause);
+        }
+
+    }
+
+    /**
+     * Section 17: the tools server gave no answer that says whether billing wrote the change. The one failure that the
+     * desk asks again for, and that counts against billing. A type of its own, so that an IllegalStateException from a
+     * bug of ours is neither asked again nor counted.
+     */
+    public static class OutcomeUnknown extends IllegalStateException {
+
+        public OutcomeUnknown(String message) {
+            super(message);
+        }
+
+        public OutcomeUnknown(String message, Throwable cause) {
+            super(message, cause);
+        }
+
+    }
+
     /** The tools server did not start the write. Unlike a lost answer, this one is sure: nothing was written. */
     public static class NotStarted extends RuntimeException {
 
@@ -69,8 +98,19 @@ public class DeskWriter implements CreditWriter {
             // Billing's own record gets a sentence of ours. The model's reason stays with us, in the trail.
             .put("reason", "Asked for by the customer in the app, checked, and approved by an adviser.");
         // Beside them, how long the desk waits. The tools server starts no write that could end after that.
-        JsonNode result = this.wire.callTool("applyCredit", arguments, credit.customerId(), Map.of(APPROVED_BY, credit.decidedBy(),
-                REFERENCE, credit.reference(), BUDGET, this.budgetMillis));
+        JsonNode result;
+        try {
+            result = this.wire.callTool("applyCredit", arguments, credit.customerId(), Map.of(APPROVED_BY, credit.decidedBy(),
+                    REFERENCE, credit.reference(), BUDGET, this.budgetMillis));
+        }
+        catch (McpWire.Refused refused) {
+            throw new NotAllowed("The tools server turned the desk away: " + refused.getMessage(), refused);
+        }
+        catch (RuntimeException noAnswer) {
+            // Section 17: no answer that says what happened. A timeout, a refused connection, an error of the protocol, a
+            // page from a proxy in between: whether the credit was written is not known, and asking again is safe.
+            throw new OutcomeUnknown("The tools server gave no answer that says whether the credit was written", noAnswer);
+        }
         if (result.path("isError").asBoolean(false)) {
             StringBuilder said = new StringBuilder();
             result.path("content").forEach(part -> said.append(part.path("text").asString("")));
@@ -80,7 +120,7 @@ public class DeskWriter implements CreditWriter {
             }
             if (said.toString().strip().equals(COULD_NOT_FETCH)) {
                 // Not a no. The server asked billing and got no answer that it could use.
-                throw new IllegalStateException("The tools server could not say whether billing took the credit");
+                throw new OutcomeUnknown("The tools server could not say whether billing took the credit");
             }
             throw new ToolRefusal(said.toString().strip());
         }
