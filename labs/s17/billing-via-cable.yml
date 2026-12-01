@@ -1,0 +1,12 @@
+# Section 17: billing reaches the broker only through labs/s17/Cable.java on the host, port 5673.
+# Start the cable first, then:
+#   docker compose -f docker-compose.yml -f labs/s17/billing-via-cable.yml up -d --no-deps billing
+# Back to the direct line:
+#   docker compose up -d --no-deps billing
+services:
+  billing:
+    environment:
+      SPRING_RABBITMQ_HOST: host.docker.internal
+      SPRING_RABBITMQ_PORT: "5673"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

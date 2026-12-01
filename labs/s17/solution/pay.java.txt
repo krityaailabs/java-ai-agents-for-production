@@ -1,0 +1,21 @@
+    // One solution for lab s17, part 4: the method pay of BillingController, in place of the one there.
+    // The update and the message are one transaction, and the message is a row of the outbox.
+
+    /** Marks the bill paid and tells the rest of Nimbus, through the outbox, once the payment is committed. */
+    @PostMapping("/bills/{blId}/payments")
+    @Transactional
+    public ResponseEntity<Void> pay(@PathVariable int blId) {
+        int updated = this.jdbc.sql("UPDATE bl_hdr SET stat = 'P' WHERE bl_id = ? AND stat <> 'P'")
+            .param(blId)
+            .update();
+        if (updated == 0) {
+            return ResponseEntity.status(409).build();
+        }
+        this.outbox.add("bill.paid", "{\"blId\":" + blId + "}");
+        return ResponseEntity.accepted().build();
+    }
+
+    // And in BillingControllerTest, the test of the payment checked the old way: a message straight to the broker.
+    // Its last check becomes a check of the outbox, for example:
+    //     assertThat(this.jdbc.sql("SELECT count(*) FROM bl_outbox WHERE topic = 'bill.paid' AND body = '{\"blId\":90314}'")
+    //         .query(Integer.class).single()).isEqualTo(1);
