@@ -36,7 +36,7 @@ class DeskWriterTest {
 
     static Credit approved(int billId, String code, String amount) {
         return new Credit("ref-1", 1042, "Take it off.", billId, code, "a charge", new BigDecimal(amount), new BigDecimal(amount),
-                "The model's reason.", Credits.APPROVED, Instant.now(), "asha.k", null, Instant.now(), 0, null, null);
+                "The model's reason.", Credits.APPROVED, Instant.now(), "asha.k", null, Instant.now(), 0, null, null, null);
     }
 
     @Test

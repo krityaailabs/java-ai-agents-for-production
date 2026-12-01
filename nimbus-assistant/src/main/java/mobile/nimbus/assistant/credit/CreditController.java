@@ -39,7 +39,8 @@ public class CreditController {
      * What the app shows.
      *
      * @param reference what to ask again with while a person decides; null when nothing is waiting
-     * @param status WAITING while a person decides, and then what was decided; ANSWERED for a request that needed nobody
+     * @param status WAITING while a person decides, and then what was decided; ANSWERED for a request that needed nobody;
+     *        DUPLICATE for a request that found another proposal open for the same charge
      */
     public record Answer(String reference, String status, String answer) {
     }
@@ -72,7 +73,10 @@ public class CreditController {
             return ResponseEntity.unprocessableEntity().build();
         }
         Handled handled = handle(request);
-        return ResponseEntity.ok(new Answer(handled.reference(), handled.reference() == null ? ANSWERED : Credits.WAITING, handled.run().answer()));
+        // A request that waits says so, and one that found another proposal open for its charge says that (section 17).
+        String status = handled.reference() == null ? ANSWERED
+                : this.credits.find(handled.reference()).map(Credits.Credit::status).orElse(Credits.WAITING);
+        return ResponseEntity.ok(new Answer(handled.reference(), status, handled.run().answer()));
     }
 
     /** What has become of a request that waits. Asked by the app, with the reference the customer was given. */

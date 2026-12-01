@@ -70,3 +70,7 @@ CREATE TABLE IF NOT EXISTS asst_credit_audit (
 -- proposal itself and written with every entry. A trail that was cut short no longer agrees with it.
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS trail_entries INT;
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS trail_hash    VARCHAR(64);
+
+-- Section 17. A request that found another proposal open for the same charge is kept as a row of
+-- its own, closed at once, with the reference of the proposal that was open.
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS same_as VARCHAR(64);

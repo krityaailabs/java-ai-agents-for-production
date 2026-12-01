@@ -12,6 +12,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import mobile.nimbus.assistant.credit.Credits.Credit;
+import mobile.nimbus.assistant.loop.Parked;
+import mobile.nimbus.assistant.loop.Proposal;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -42,7 +44,8 @@ class CreditsOnPostgresTest {
     @BeforeAll
     static void theTablesOfTheAssistant() {
         var source = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
-        var schema = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
+        // The two files in the order that the service runs them (section 17 added the second).
+        var schema = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"), new ClassPathResource("schema-postgresql.sql"));
         schema.execute(source);
         // A second start of the service runs the same file again. Nothing in it may fail then.
         schema.execute(source);
@@ -55,7 +58,7 @@ class CreditsOnPostgresTest {
         try (ExecutorService advisers = Executors.newFixedThreadPool(2)) {
             for (int n = 0; n < 40; n++) {
                 String reference = "decide-" + n;
-                credits.park(CreditsTest.parked(reference, 1042));
+                credits.park(onBill(reference, 91000 + n));
                 var together = new CountDownLatch(1);
                 List<Future<Boolean>> both = new ArrayList<>();
                 for (String adviser : List.of("asha.k", "ravi.m")) {
@@ -85,7 +88,7 @@ class CreditsOnPostgresTest {
         try (ExecutorService callers = Executors.newFixedThreadPool(2)) {
             for (int n = 0; n < 40; n++) {
                 String reference = "answer-" + n;
-                credits.park(CreditsTest.parked(reference, 1042));
+                credits.park(onBill(reference, 96000 + n));
                 credits.decide(reference, false, "asha.k", TestLogins.IDENTITY, "The pack was used.", Instant.now());
                 var together = new CountDownLatch(1);
                 List<Future<Boolean>> both = new ArrayList<>();
@@ -111,7 +114,7 @@ class CreditsOnPostgresTest {
         try (ExecutorService callers = Executors.newFixedThreadPool(2)) {
             for (int n = 0; n < 40; n++) {
                 String reference = "late-" + n;
-                credits.park(CreditsTest.parked(reference, 1042));
+                credits.park(onBill(reference, 97000 + n));
                 Instant since = credits.find(reference).orElseThrow().since();
                 // One of the two is a hair before the limit, the other a hair after: both statements are true for their caller.
                 Instant justInTime = since.plus(Duration.ofHours(72)).minusMillis(1);
@@ -138,4 +141,104 @@ class CreditsOnPostgresTest {
         }
     }
 
+    // Section 17: one open proposal for one charge.
+
+    /** A proposal for the roaming pack of the bill given. Each bill is a charge of its own. */
+    static Parked onBill(String runId, int billId) {
+        String checked = CreditsTest.CHECKED.replace("\"billId\":90311", "\"billId\":" + billId);
+        return new Parked(runId, 1042, "Take the roaming pack off my bill.",
+                new Proposal("call_2", "proposeCredit", "{\"billId\":" + billId + ",\"chargeCode\":\"ROAM\",\"amount\":399}", checked),
+                "{\"format\":1,\"id\":\"" + runId + "\"}");
+    }
+
+    @Test
+    void twentyRequestsForOneChargeAtTheSameMomentOpenOneProposal() throws Exception {
+        List<String> said = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var together = new CountDownLatch(1);
+        try (ExecutorService customers = Executors.newFixedThreadPool(20)) {
+            for (int n = 0; n < 20; n++) {
+                String reference = "twenty-" + n;
+                customers.submit(() -> {
+                    together.await();
+                    said.add(credits.park(onBill(reference, 92000)));
+                    return null;
+                });
+            }
+            together.countDown();
+        }
+
+        List<Credit> all = new ArrayList<>();
+        for (int n = 0; n < 20; n++) {
+            all.add(credits.find("twenty-" + n).orElseThrow());
+        }
+        List<Credit> open = all.stream().filter(one -> one.status().equals(Credits.WAITING)).toList();
+        assertThat(open).hasSize(1);
+        String theOne = open.getFirst().reference();
+        // The other nineteen are kept, closed, and each names the one that is open. None of them holds a run.
+        assertThat(all.stream().filter(one -> one.status().equals(Credits.DUPLICATE))).hasSize(19)
+            .allSatisfy(one -> assertThat(one.sameAs()).isEqualTo(theOne));
+        assertThat(said).hasSize(20).filteredOn(text -> text.contains("Nothing new was added")).hasSize(19)
+            .allSatisfy(text -> assertThat(text).contains(theOne));
+        for (Credit one : all) {
+            assertThat(audit.firstBroken(one.reference())).isEmpty();
+            if (one.status().equals(Credits.DUPLICATE)) {
+                assertThat(credits.runOf(one.reference())).contains("");
+                assertThat(audit.of(one.reference())).extracting(CreditAudit.Entry::event).containsExactly("PROPOSED", "DUPLICATE");
+            }
+        }
+        // The adviser's list shows one proposal for the charge, and counts no other.
+        assertThat(credits.waiting()).filteredOn(one -> one.billId() == 92000).singleElement()
+            .satisfies(one -> assertThat(one.sameCharge()).isZero());
+        credits.decide(theOne, false, "asha.k", TestLogins.IDENTITY, "Done with.", Instant.now());
+    }
+
+    @Test
+    void aProposalThatIsApprovedAndNotWrittenYetIsStillOpen() {
+        credits.park(onBill("approved-1", 93000));
+        credits.decide("approved-1", true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
+
+        credits.park(onBill("approved-2", 93000));
+
+        assertThat(credits.find("approved-2").orElseThrow().status()).isEqualTo(Credits.DUPLICATE);
+        assertThat(credits.find("approved-2").orElseThrow().sameAs()).isEqualTo("approved-1");
+    }
+
+    @Test
+    void onceAProposalIsClosedTheSameChargeCanBeAskedAboutAgain() {
+        credits.park(onBill("closed-1", 94000));
+        credits.decide("closed-1", false, "asha.k", TestLogins.IDENTITY, "The pack was used.", Instant.now());
+        credits.park(onBill("closed-2", 94000));
+        credits.decide("closed-2", true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
+        credits.settled("closed-2", Credits.APPLIED, null, Instant.now());
+
+        credits.park(onBill("closed-3", 94000));
+
+        // A charge that was turned down, or credited, can be asked about again. Whether a second credit is right is the
+        // adviser's question, and the rule that all credits on a charge are at most the charge is the tools server's.
+        assertThat(credits.find("closed-3").orElseThrow().status()).isEqualTo(Credits.WAITING);
+        assertThat(credits.find("closed-3").orElseThrow().sameCharge()).isEqualTo(1);        credits.decide("closed-3", false, "asha.k", TestLogins.IDENTITY, "Done with.", Instant.now());
+    }
+
+    @Test
+    void aDatabaseWithTwoOpenProposalsForOneChargeIsRepairedWhenTheServiceStartsAgain() {
+        // A database from before section 17: the index is not there, and two proposals for one charge wait.
+        JdbcClient.create(source()).sql("DROP INDEX asst_credit_open_charge_ux").update();
+        credits.park(onBill("old-1", 97500));
+        credits.park(onBill("old-2", 97500));
+
+        // The service starts again: the two files run.
+        new ResourceDatabasePopulator(new ClassPathResource("schema.sql"), new ClassPathResource("schema-postgresql.sql")).execute(source());
+
+        assertThat(credits.find("old-1").orElseThrow().status()).isEqualTo(Credits.WAITING);
+        assertThat(credits.find("old-2").orElseThrow().status()).isEqualTo(Credits.DUPLICATE);
+        assertThat(credits.find("old-2").orElseThrow().sameAs()).isEqualTo("old-1");
+        // And the index is there again: a third request is a duplicate as well.
+        credits.park(onBill("old-3", 97500));
+        assertThat(credits.find("old-3").orElseThrow().status()).isEqualTo(Credits.DUPLICATE);
+        credits.decide("old-1", false, "asha.k", TestLogins.IDENTITY, "Done with.", Instant.now());
+    }
+
+    static DriverManagerDataSource source() {
+        return new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+    }
 }

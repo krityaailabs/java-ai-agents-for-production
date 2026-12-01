@@ -180,6 +180,13 @@ class CreditsTest {
         assertThat(Credits.sentence(this.credits.find("run-1").orElseThrow())).contains("approved", "₹399.00", "It is being applied");
         assertThat(Credits.sentence(this.credits.find("run-2").orElseThrow())).contains("decided against it", "The pack was used on 14 October.");
         assertThat(Credits.sentence(this.credits.find("run-3").orElseThrow())).contains("Nobody decided in time", "ask again");
+        // Section 17: a request that found another proposal open for its charge.
+        Credit run3 = this.credits.find("run-3").orElseThrow();
+        Credit duplicate = new Credit("run-4", 1042, run3.request(), run3.billId(), run3.chargeCode(), run3.description(),
+                run3.chargeAmount(), run3.amount(), run3.reason(), Credits.DUPLICATE, run3.since(), null, null, null, 0, null,
+                null, "run-1");
+        assertThat(Credits.sentence(duplicate)).isEqualTo("You have asked about this charge already. Your request for a credit "
+                + "for the charge \"International roaming pack, 7 days\" on bill 90311 is open under reference run-1. Nothing new was added.");
     }
 
 }
