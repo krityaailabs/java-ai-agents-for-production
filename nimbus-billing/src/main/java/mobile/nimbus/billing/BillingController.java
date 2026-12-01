@@ -6,8 +6,6 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,9 +31,12 @@ public class BillingController {
 
     private final RabbitTemplate rabbit;
 
-    public BillingController(JdbcClient jdbc, RabbitTemplate rabbit) {
+    private final Outbox outbox;
+
+    public BillingController(JdbcClient jdbc, RabbitTemplate rabbit, Outbox outbox) {
         this.jdbc = jdbc;
         this.rabbit = rabbit;
+        this.outbox = outbox;
     }
 
     /** Newest billing period first. */
@@ -140,14 +141,8 @@ public class BillingController {
             return same ? ResponseEntity.ok(earlier) : ResponseEntity.status(409).build();
         }
         Credit written = now.get();
-        // The message goes out once the row is committed, never before: a credit that is rolled back is not announced.
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                BillingController.this.rabbit.convertAndSend(BillingApplication.EXCHANGE, "bill.credited",
-                        "{\"blId\":" + blId + ",\"adjId\":" + written.adjId() + "}");
-            }
-        });
+        // Section 17: the message is a row in the same transaction as the credit. The relay sends it once both are committed.
+        this.outbox.add("bill.credited", "{\"blId\":" + blId + ",\"adjId\":" + written.adjId() + "}");
         return ResponseEntity.status(201).body(written);
     }
 

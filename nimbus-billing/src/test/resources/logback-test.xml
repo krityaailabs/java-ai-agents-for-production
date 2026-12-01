@@ -4,6 +4,10 @@
       <pattern>%d{HH:mm:ss} %-5level %logger{20} - %msg%n</pattern>
     </encoder>
   </appender>
+  <!-- Section 17: tests of the outbox make the broker fail on purpose. Their warnings are expected. -->
+  <logger name="mobile.nimbus.billing.OutboxRelay" level="OFF"/>
+  <!-- And one of them sends to an exchange that is not there: the broker closes the channel, as it should. -->
+  <logger name="org.springframework.amqp.rabbit.connection.CachingConnectionFactory" level="OFF"/>
   <root level="WARN">
     <appender-ref ref="CONSOLE"/>
   </root>
