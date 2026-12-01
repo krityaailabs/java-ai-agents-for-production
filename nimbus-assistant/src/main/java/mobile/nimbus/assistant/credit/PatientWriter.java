@@ -68,6 +68,9 @@ public class PatientWriter implements CreditWriter {
             .failureRateThreshold(failureRate)
             .waitDurationInOpenState(openFor)
             .permittedNumberOfCallsInHalfOpenState(1)
+            // Section 17, the job: open becomes half open when the time is up, not only when a call comes. The job makes no
+            // call while the breaker is open, so without this the two would wait for each other for ever.
+            .automaticTransitionFromOpenToHalfOpenEnabled(true)
             // Failures of billing: an outcome nobody knows, and a write that was not started in time.
             .recordExceptions(DeskWriter.OutcomeUnknown.class, DeskWriter.NotStarted.class)
             // Everything else is not billing failing: a no (billing at work), the desk turned away, a bug of ours. With a list of

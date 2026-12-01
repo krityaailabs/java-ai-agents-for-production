@@ -193,6 +193,59 @@ class CreditsOnPostgresTest {
     }
 
     @Test
+    void twoInstancesThatLookForStuckCreditsAtTheSameMomentNeverClaimTheSameOne() throws Exception {
+        for (int n = 0; n < 30; n++) {
+            credits.park(onBill("stuck-" + n, 95000 + n));
+            credits.decide("stuck-" + n, true, "asha.k", TestLogins.IDENTITY, null, Instant.now().minusSeconds(120));
+        }
+        List<String> claimed = new java.util.concurrent.CopyOnWriteArrayList<>();
+        var together = new CountDownLatch(1);
+        try (ExecutorService instances = Executors.newFixedThreadPool(2)) {
+            for (int i = 0; i < 2; i++) {
+                instances.submit(() -> {
+                    together.await();
+                    // Small passes, many of them, so that the two meet on the same rows.
+                    for (int pass = 0; pass < 10; pass++) {
+                        claimed.addAll(credits.claimStuck(Instant.now(), Duration.ofMinutes(1), Duration.ofMinutes(5), 8, 3));
+                    }
+                    return null;
+                });
+            }
+            together.countDown();
+        }
+
+        // All thirty, each once: a row that one instance had locked was passed over by the other, and then held by its lease.
+        assertThat(claimed).filteredOn(reference -> reference.startsWith("stuck-")).hasSize(30).doesNotHaveDuplicates();
+    }
+
+    // Section 17: two instances of the service in two time zones, or one on each side of a change to summer time.
+    @Test
+    void aTimeWrittenInOneZoneIsTheSameInstantInAnotherAndForTheDatabase() {
+        java.util.TimeZone before = java.util.TimeZone.getDefault();
+        try {
+            // An instance west of UTC approves a credit, thirty seconds ago.
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Los_Angeles"));
+            credits.park(onBill("zone-1", 96800));
+            credits.decide("zone-1", true, "asha.k", TestLogins.IDENTITY, null, Instant.now().minusSeconds(30));
+
+            // An instance east of UTC looks for credits decided over a minute ago. For it, too, this one is not.
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
+            assertThat(credits.claimStuck(Instant.now(), Duration.ofMinutes(1), Duration.ofMinutes(5), 8, 50)).doesNotContain("zone-1");
+            // A minute later it is, and it claims it: the next try is due when the lease ends, in five minutes.
+            assertThat(credits.claimStuck(Instant.now().plusSeconds(60), Duration.ofMinutes(1), Duration.ofMinutes(5), 8, 50)).contains("zone-1");
+
+            // Back in the west, the lease holds; and by the database's own clock it ends about six minutes from now.
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Los_Angeles"));
+            assertThat(credits.claimStuck(Instant.now(), Duration.ofMinutes(1), Duration.ofMinutes(5), 8, 50)).doesNotContain("zone-1");
+            assertThat(JdbcClient.create(source()).sql("SELECT EXTRACT(EPOCH FROM next_try_at - now()) FROM asst_credit WHERE id = 'zone-1'")
+                .query(Double.class).single()).isBetween(300.0, 360.0);
+        }
+        finally {
+            java.util.TimeZone.setDefault(before);
+        }
+    }
+
+    @Test
     void aProposalThatIsApprovedAndNotWrittenYetIsStillOpen() {
         credits.park(onBill("approved-1", 93000));
         credits.decide("approved-1", true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
@@ -241,5 +294,26 @@ class CreditsOnPostgresTest {
 
     static DriverManagerDataSource source() {
         return new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+    }
+
+    @Test
+    void aCreditThatAnotherInstanceHasLockedIsPassedOverAndNotWaitedFor() throws Exception {
+        credits.park(onBill("locked-1", 96500));
+        credits.decide("locked-1", true, "asha.k", TestLogins.IDENTITY, null, Instant.now().minusSeconds(120));
+        credits.park(onBill("locked-2", 96501));
+        credits.decide("locked-2", true, "asha.k", TestLogins.IDENTITY, null, Instant.now().minusSeconds(120));
+        try (java.sql.Connection other = java.sql.DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())) {
+            // Another instance holds the first credit's row, in a transaction that is still open.
+            other.setAutoCommit(false);
+            other.createStatement().executeQuery("SELECT id FROM asst_credit WHERE id = 'locked-1' FOR UPDATE");
+            long started = System.nanoTime();
+
+            List<String> claimed = credits.claimStuck(Instant.now(), Duration.ofMinutes(1), Duration.ofMinutes(5), 8, 50);
+
+            // Without SKIP LOCKED this claim would wait for the other transaction, here for ever.
+            assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
+            assertThat(claimed).contains("locked-2").doesNotContain("locked-1");
+            other.rollback();
+        }
     }
 }

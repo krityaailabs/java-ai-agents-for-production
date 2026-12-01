@@ -341,6 +341,79 @@ public class Credits implements Parking {
         return closed;
     }
 
+    /**
+     * Claims approved credits that are not written, for one pass of the job of section 17: those decided at least
+     * {@code after} ago that have never been tried by the job, and those whose next try is due. Each claimed row gets its
+     * next try set to the end of a lease, in the same transaction, and its count of tries goes up. Rows that another
+     * instance has locked at this moment are passed over, not waited for (SKIP LOCKED). The work itself is done after
+     * the commit, outside any transaction: if the instance dies while it works, the lease ends and somebody else claims
+     * the row again.
+     *
+     * @return the references claimed, oldest decision first
+     */
+    public List<String> claimStuck(Instant now, java.time.Duration after, java.time.Duration lease, int maxTries, int batch) {
+        return this.together.execute(transaction -> {
+            List<String> claimed = this.jdbc.sql("""
+                    SELECT id FROM asst_credit
+                    WHERE status = 'APPROVED' AND COALESCE(tries, 0) < ?
+                      AND ((next_try_at IS NULL AND decided_at <= ?) OR next_try_at <= ?)
+                    ORDER BY decided_at, id LIMIT ? FOR UPDATE SKIP LOCKED""")
+                .params(maxTries, Timestamp.from(now.minus(after)), Timestamp.from(now), batch)
+                .query(String.class)
+                .list();
+            for (String reference : claimed) {
+                this.jdbc.sql("UPDATE asst_credit SET tries = COALESCE(tries, 0) + 1, next_try_at = ? WHERE id = ?")
+                    .params(Timestamp.from(now.plus(lease)), reference)
+                    .update();
+            }
+            return claimed;
+        });
+    }
+
+    /** How often the job has tried this credit. */
+    public int triesOf(String reference) {
+        return this.jdbc.sql("SELECT COALESCE(tries, 0) FROM asst_credit WHERE id = ?").param(reference).query(Integer.class).single();
+    }
+
+    /**
+     * After a pass that did not write it: the next try of an approved credit, or none, when it has been tried as often as
+     * it may be. Then it is a person's, and the trail says so once. Only while the lease of this claim holds: a worker whose
+     * lease ran out, and whose credit another instance claimed meanwhile, changes nothing.
+     *
+     * @param leaseEnds the end of the lease that this worker's claim set
+     * @return false when the claim was no longer this worker's
+     */
+    public boolean tryAgainAt(String reference, Instant leaseEnds, Instant next, int maxTries, Instant now) {
+        return this.together.execute(transaction -> {
+            int changed = this.jdbc.sql("UPDATE asst_credit SET next_try_at = ? WHERE id = ? AND status = 'APPROVED' AND next_try_at = ?")
+                .params(Timestamp.from(next), reference, Timestamp.from(leaseEnds))
+                .update();
+            if (changed == 1 && triesOf(reference) >= maxTries) {
+                this.audit.append(reference, "LEFT_FOR_A_PERSON", SWEEP,
+                        JSON.createObjectNode().put("tries", maxTries).put("what", "tried as often as it may be; a person must look").toString(), now);
+            }
+            return changed == 1;
+        });
+    }
+
+    /**
+     * A claim that was not used: the breaker opened before this credit was tried. Its try is given back, and it is due again
+     * at once. Only while the lease of the claim holds.
+     */
+    public void giveBack(String reference, Instant leaseEnds) {
+        this.jdbc.sql("UPDATE asst_credit SET tries = tries - 1, next_try_at = NULL WHERE id = ? AND next_try_at = ? AND tries > 0")
+            .params(reference, Timestamp.from(leaseEnds))
+            .update();
+    }
+
+    /** Approved credits that the job has given up on: a person's work. */
+    public List<Credit> leftForAPerson(int maxTries) {
+        return this.jdbc.sql(SELECT + "WHERE one.status = 'APPROVED' AND COALESCE(one.tries, 0) >= ? ORDER BY one.decided_at, one.id")
+            .param(maxTries)
+            .query(Credits::credit)
+            .list();
+    }
+
     /** The run of a proposal as it stopped: the text that the loop wrote when it handed the run over. */
     public Optional<String> runOf(String reference) {
         return this.jdbc.sql("SELECT run FROM asst_credit WHERE id = ?").param(reference).query(String.class).optional();

@@ -20,3 +20,15 @@ WHERE one.status = 'WAITING' AND EXISTS (SELECT 1 FROM asst_credit other WHERE o
     AND (other.status = 'APPROVED' OR (other.status = 'WAITING' AND (other.created_at, other.id) < (one.created_at, one.id))));
 CREATE UNIQUE INDEX IF NOT EXISTS asst_credit_open_charge_ux ON asst_credit (bill_id, charge_code)
     WHERE status IN ('WAITING', 'APPROVED');
+
+-- Section 17. From here on, one instance compares times that another instance wrote: when a credit was decided, and
+-- when its next try is due. A TIMESTAMP is a time on a wall clock with no zone, and the driver writes it in the zone
+-- of the JVM that writes it: two instances in two zones, or one write on each side of a change to summer time, read
+-- each other's times hours off, and a comparison with the database's own now() reads them in the zone of whichever session asks. A TIMESTAMP WITH TIME ZONE holds an
+-- instant, the same one for every reader. The times of section 15 are changed here, once: what is in them is read in
+-- the zone of the instance that starts first, which is the zone that wrote them on one machine. Run again, it changes no
+-- data, but each statement still locks the whole table for a moment: on a real system this is a migration that runs once.
+ALTER TABLE asst_credit ALTER COLUMN created_at  TYPE TIMESTAMP WITH TIME ZONE;
+ALTER TABLE asst_credit ALTER COLUMN decided_at  TYPE TIMESTAMP WITH TIME ZONE;
+ALTER TABLE asst_credit ALTER COLUMN applied_at  TYPE TIMESTAMP WITH TIME ZONE;
+ALTER TABLE asst_credit ALTER COLUMN answered_at TYPE TIMESTAMP WITH TIME ZONE;
