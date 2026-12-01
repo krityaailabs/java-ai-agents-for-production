@@ -17,3 +17,19 @@ CREATE TABLE IF NOT EXISTS bl_adj (
 -- The table may be there already from an earlier start, so the column is added.
 ALTER TABLE bl_adj ADD COLUMN IF NOT EXISTS ref VARCHAR(64);
 CREATE UNIQUE INDEX IF NOT EXISTS bl_adj_ref_ux ON bl_adj (ref);
+
+-- Section 17. The outbox: a message that billing owes the rest of Nimbus, written in the same
+-- transaction as the change it is about. A relay sends it to the broker and notes when the broker
+-- confirmed it. A message that was sent and not noted is sent again: whoever reads these messages
+-- must take the same message id twice as one message.
+CREATE TABLE IF NOT EXISTS bl_outbox (
+    id         SERIAL       PRIMARY KEY,
+    -- the routing key, such as bill.credited
+    topic      VARCHAR(40)  NOT NULL,
+    body       VARCHAR(400) NOT NULL,
+    created_at TIMESTAMP    NOT NULL,
+    -- when the broker confirmed it; NULL while it waits to be sent
+    sent_at    TIMESTAMP
+);
+-- The relay looks only for what is not sent yet.
+CREATE INDEX IF NOT EXISTS bl_outbox_unsent_ix ON bl_outbox (id) WHERE sent_at IS NULL;
