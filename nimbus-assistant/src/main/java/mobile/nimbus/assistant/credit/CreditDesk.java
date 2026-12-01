@@ -2,6 +2,7 @@ package mobile.nimbus.assistant.credit;
 
 import java.time.Instant;
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import mobile.nimbus.assistant.assist.ToolRefusal;
 import mobile.nimbus.assistant.credit.Credits.Credit;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
@@ -73,6 +74,12 @@ public class CreditDesk {
             log.warn("CREDIT {} was approved and then refused: {}", one.reference(), no.getMessage());
             this.credits.settled(one.reference(), Credits.REFUSED, no.getMessage(), Instant.now());
             return;
+        }
+        catch (CallNotPermittedException open) {
+            // Writes have failed too often of late. This one was not tried at all, so nothing was written.
+            log.warn("CREDIT {} is approved and was not tried: the breaker is open", one.reference());
+            this.credits.notTried(one.reference(), Instant.now());
+            throw new NotYetApplied("The credit " + one.reference() + " was not tried: the breaker is open", open);
         }
         catch (DeskWriter.NotStarted notStarted) {
             // Sure, and not a no: billing was not asked to write. The proposal stays approved, to be written later.

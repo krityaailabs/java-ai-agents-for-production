@@ -86,6 +86,23 @@ class CreditDeskTest {
             .extracting(CreditAudit.Entry::event).endsWith("DECIDED", "NOT_STARTED");
     }
 
+    // Section 17: the breaker was open, so the write was not tried.
+    @Test
+    void whenTheBreakerIsOpenTheWriteIsNotTriedAndTheTrailSaysSo() {
+        String reference = proposed(Played.ROAMING);
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
+        this.writer = credit -> {
+            throw io.github.resilience4j.circuitbreaker.CallNotPermittedException.createCallNotPermittedException(
+                    io.github.resilience4j.circuitbreaker.CircuitBreaker.ofDefaults("credit-write"));
+        };
+
+        assertThatThrownBy(() -> this.desk.settle(reference)).isInstanceOf(CreditDesk.NotYetApplied.class);
+
+        assertThat(this.credits.find(reference).orElseThrow().status()).isEqualTo(Credits.APPROVED);
+        assertThat(new CreditAudit(org.springframework.jdbc.core.simple.JdbcClient.create(this.database)).of(reference))
+            .extracting(CreditAudit.Entry::event).endsWith("DECIDED", "NOT_TRIED");
+    }
+
     final CreditDesk desk = new CreditDesk(this.credits, credit -> this.writer.write(credit), this.agent);
 
     @AfterEach
