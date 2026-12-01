@@ -208,6 +208,12 @@ public class CreditController {
         }
     }
 
+    /** Section 17: approved credits that the job tried as often as it may, and that a person must now look at. */
+    @GetMapping("/internal/credits/stuck")
+    public List<Credits.Credit> leftForAPerson(@org.springframework.beans.factory.annotation.Value("${nimbus.credits.stuck.max-tries}") int maxTries) {
+        return this.credits.leftForAPerson(maxTries);
+    }
+
     /** The whole record of the run, for the people who operate the service. Not for the app. */
     @PostMapping("/internal/credits/runs")
     public Run explain(@RequestBody Request request, @RequestParam(defaultValue = "1") int take) {
