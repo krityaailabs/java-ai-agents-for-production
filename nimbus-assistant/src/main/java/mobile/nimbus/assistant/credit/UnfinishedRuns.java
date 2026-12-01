@@ -47,6 +47,14 @@ public class UnfinishedRuns {
                 this.agent.giveUp(kept);
                 continue;
             }
+            if (kept.state().isEmpty()) {
+                // Started under the app's key, and never written down: there is nothing to go on from, and this row does not
+                // hold the request. The app's next request with its key finds this sentence (lecture 17.10).
+                log.warn("RUN {} for customer {} died before its first step; it is ended, and the app is told to send it again",
+                        kept.id(), kept.customerId());
+                this.agent.giveUp(kept);
+                continue;
+            }
             log.info("RUN {} for customer {} taken over (execution {}), going on from where it was written down", kept.id(),
                     kept.customerId(), kept.attempts());
             try {

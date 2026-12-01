@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -122,6 +123,53 @@ public class Runs {
                     .update();
             }
             return late.stream().map(id -> find(id).orElseThrow()).toList();
+        });
+    }
+
+    /**
+     * Section 17. Starts a run under the app's name for its request: the row is written before the run begins, so that
+     * a second request with the same name finds it. The index on the customer and the name lets one row in.
+     *
+     * @throws org.springframework.dao.DuplicateKeyException when this customer already sent a request under this name
+     */
+    public void start(String runId, int customerId, String key, String hash, String owner) {
+        Timestamp now = Timestamp.from(Instant.now());
+        this.jdbc.sql("""
+                INSERT INTO asst_run (id, customer_id, status, state, owner, lease_until, attempts, created_at, updated_at,
+                    request_key, request_hash)
+                VALUES (?, ?, 'RUNNING', '', ?, ?, 1, ?, ?, ?, ?)""")
+            .params(runId, customerId, owner, Timestamp.from(Instant.now().plus(this.lease)), now, now, key, hash)
+            .update();
+    }
+
+    /**
+     * The run that a customer's request under this name became, with the fingerprint of that request.
+     *
+     * @return the run, and the fingerprint as the second element
+     */
+    public Optional<Map.Entry<Kept, String>> byKey(int customerId, String key) {
+        return this.jdbc.sql("SELECT id, request_hash FROM asst_run WHERE customer_id = ? AND request_key = ?")
+            .params(customerId, key)
+            .query((row, n) -> Map.entry(find(row.getString("id")).orElseThrow(), row.getString("request_hash")))
+            .optional();
+    }
+
+    /**
+     * Takes over one run whose owner has not written it for longer than its lease. For a request that asks again: it
+     * finishes the run itself instead of waiting for the job.
+     *
+     * @return the run with its new owner; empty when its lease is not over, or another instance took it a moment ago
+     */
+    public Optional<Kept> takeOver(String runId, Instant now) {
+        return this.together.execute(transaction -> {
+            Optional<String> late = this.jdbc.sql("SELECT id FROM asst_run WHERE id = ? AND status = 'RUNNING' AND lease_until < ? FOR UPDATE SKIP LOCKED")
+                .params(runId, Timestamp.from(now))
+                .query(String.class)
+                .optional();
+            late.ifPresent(id -> this.jdbc.sql("UPDATE asst_run SET owner = ?, lease_until = ?, attempts = attempts + 1, updated_at = ? WHERE id = ?")
+                .params(newOwner(), Timestamp.from(now.plus(this.lease)), Timestamp.from(now), id)
+                .update());
+            return late.map(id -> find(id).orElseThrow());
         });
     }
 

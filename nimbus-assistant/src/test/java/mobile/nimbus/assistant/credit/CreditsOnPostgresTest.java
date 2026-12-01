@@ -337,4 +337,40 @@ class CreditsOnPostgresTest {
             other.rollback();
         }
     }
+
+    // Section 17: two requests under one key, on two instances, at the same moment.
+    @Test
+    void twentyRequestsUnderOneKeyAtTheSameMomentStartOneRun() throws Exception {
+        var source = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        Runs runs = new Runs(JdbcClient.create(source), new org.springframework.jdbc.datasource.DataSourceTransactionManager(source),
+                Duration.ofMinutes(2));
+        var together = new CountDownLatch(1);
+        List<Future<Boolean>> started = new ArrayList<>();
+        int won = 0;
+        try (ExecutorService apps = Executors.newFixedThreadPool(20)) {
+            for (int n = 0; n < 20; n++) {
+                String runId = java.util.UUID.randomUUID().toString();
+                started.add(apps.submit(() -> {
+                    together.await();
+                    try {
+                        runs.start(runId, 1042, "app-same-moment", "a-fingerprint", Runs.newOwner());
+                        return true;
+                    }
+                    catch (org.springframework.dao.DuplicateKeyException another) {
+                        // This request reads the row that won, as SameRequest does.
+                        return false;
+                    }
+                }));
+            }
+            together.countDown();
+            for (Future<Boolean> one : started) {
+                won += one.get() ? 1 : 0;
+            }
+        }
+
+        assertThat(won).isEqualTo(1);
+        assertThat(JdbcClient.create(source).sql("SELECT count(*) FROM asst_run WHERE request_key = 'app-same-moment'")
+            .query(Integer.class).single()).isEqualTo(1);
+        assertThat(runs.byKey(1042, "app-same-moment")).isPresent();
+    }
 }
