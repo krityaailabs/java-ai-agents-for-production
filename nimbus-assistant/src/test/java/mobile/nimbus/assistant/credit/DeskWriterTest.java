@@ -26,7 +26,7 @@ class DeskWriterTest {
 
     final ContractStandIn server = ContractStandIn.start();
 
-    final DeskWriter writer = new DeskWriter(this.server.url(), Duration.ofSeconds(2),
+    final DeskWriter writer = new DeskWriter(this.server.url(), Duration.ofSeconds(10), Duration.ofSeconds(1),
             new AccessTokens("credit-desk", "not-used", "credits:apply", "http://localhost:9000"));
 
     @AfterEach
@@ -47,6 +47,9 @@ class DeskWriterTest {
         var call = this.server.calls.getLast();
         assertThat(call.path("_meta").path("mobile.nimbus/approvedBy").asString()).isEqualTo("asha.k");
         assertThat(call.path("_meta").path("mobile.nimbus/reference").asString()).isEqualTo("ref-1");
+        // And, from section 17, how long the desk waits: its 10 seconds less the margin of 1, as a number.
+        assertThat(call.path("_meta").path("mobile.nimbus/budgetMillis").isNumber()).isTrue();
+        assertThat(call.path("_meta").path("mobile.nimbus/budgetMillis").asLong()).isEqualTo(9_000);
         // Billing's reason is ours, not the model's.
         assertThat(call.path("arguments").path("reason").asString()).isEqualTo("Asked for by the customer in the app, checked, and approved by an adviser.");
     }
@@ -56,6 +59,13 @@ class DeskWriterTest {
         assertThatThrownBy(() -> this.writer.write(approved(90311, "TAX", "190.62")))
             .isInstanceOf(ToolRefusal.class)
             .hasMessage("Tax is not credited by itself. Billing works it out again on the next bill.");
+    }
+
+    @Test
+    void whenTheServerHadNotEnoughTimeLeftNothingWasWrittenAndItIsNeitherARefusalNorUnknown() {
+        assertThatThrownBy(() -> this.writer.write(approved(90311, "ROAM", "199.50")))
+            .isInstanceOf(DeskWriter.NotStarted.class)
+            .isNotInstanceOf(ToolRefusal.class);
     }
 
     @Test

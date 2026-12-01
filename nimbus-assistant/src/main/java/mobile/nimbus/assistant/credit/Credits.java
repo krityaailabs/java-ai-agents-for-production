@@ -277,6 +277,12 @@ public class Credits implements Parking {
                 JSON.createObjectNode().put("what", what).toString(), now));
     }
 
+    /** Notes that the tools server did not start an approved credit, because the desk would have stopped waiting first. */
+    public void notStarted(String reference, Instant now) {
+        this.together.executeWithoutResult(transaction -> this.audit.append(reference, "NOT_STARTED", DESK,
+                JSON.createObjectNode().put("what", "not enough time left to write; nothing was written").toString(), now));
+    }
+
     /**
      * Writes down what the customer is told in the end, once. The run is deleted in the same
      * statement: it holds the customer's whole conversation, and from here on nobody needs it.

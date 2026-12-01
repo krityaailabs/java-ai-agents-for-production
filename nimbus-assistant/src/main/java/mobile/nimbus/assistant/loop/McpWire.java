@@ -84,7 +84,7 @@ public class McpWire {
      * @param alsoBeside more that this host says beside the arguments, by the names the server reads:
      *        for a call that changes data, who approved it
      */
-    public JsonNode callTool(String name, JsonNode arguments, int customerId, Map<String, String> alsoBeside) {
+    public JsonNode callTool(String name, JsonNode arguments, int customerId, Map<String, ?> alsoBeside) {
         ObjectNode params = ModelWire.JSON.createObjectNode().put("name", name);
         params.set("arguments", arguments);
         return request("tools/call", name, params, customerId, alsoBeside);
@@ -94,13 +94,21 @@ public class McpWire {
         return request(method, name, params, customerId, Map.of());
     }
 
-    private JsonNode request(String method, String name, ObjectNode params, Integer customerId, Map<String, String> alsoBeside) {
+    private JsonNode request(String method, String name, ObjectNode params, Integer customerId, Map<String, ?> alsoBeside) {
         // No handshake: every request says which revision it speaks and what this client can do.
         ObjectNode meta = params.putObject("_meta");
         if (customerId != null) {
             meta.put(CUSTOMER, customerId);
         }
-        alsoBeside.forEach(meta::put);
+        alsoBeside.forEach((key, value) -> {
+            // A number goes as a number, as the server reads it (section 17). Everything else is text.
+            if (value instanceof Number number) {
+                meta.put(key, number.longValue());
+            }
+            else {
+                meta.put(key, String.valueOf(value));
+            }
+        });
         meta.put("io.modelcontextprotocol/protocolVersion", VERSION);
         meta.putObject("io.modelcontextprotocol/clientCapabilities");
         meta.putObject("io.modelcontextprotocol/clientInfo").put("name", this.clientName).put("version", "0.1.0");
@@ -141,15 +149,27 @@ public class McpWire {
         if (token != null) {
             post.header("Authorization", "Bearer " + token);
         }
+        // The request's own timeout ends when the response's headers arrive: a body that stalls after them would hold
+        // this thread for as long as it stalls. So the whole call, body and all, is bounded by the same time (section 17).
+        java.util.concurrent.CompletableFuture<HttpResponse<String>> call = this.http.sendAsync(post.build(),
+                HttpResponse.BodyHandlers.ofString());
         try {
-            return this.http.send(post.build(), HttpResponse.BodyHandlers.ofString());
+            return call.get(this.timeout.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+        }
+        catch (java.util.concurrent.TimeoutException late) {
+            call.cancel(true);
+            throw new IllegalStateException("The tools server at " + this.url + " did not answer within " + this.timeout.toMillis() + " ms", late);
         }
         catch (InterruptedException interrupted) {
+            call.cancel(true);
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while waiting for the tools server", interrupted);
         }
-        catch (java.io.IOException unreachable) {
-            throw new IllegalStateException("The tools server at " + this.url + " did not answer: " + unreachable, unreachable);
+        catch (java.util.concurrent.ExecutionException failed) {
+            if (failed.getCause() instanceof RuntimeException thrown) {
+                throw thrown;
+            }
+            throw new IllegalStateException("The tools server at " + this.url + " did not answer: " + failed.getCause(), failed.getCause());
         }
     }
 

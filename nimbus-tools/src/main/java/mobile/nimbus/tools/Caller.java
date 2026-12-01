@@ -51,6 +51,24 @@ final class Caller {
         throw new Refusal("This request has no reference of its own.");
     }
 
+    /** The entry in a request's _meta that says how long the host will wait for the answer, in milliseconds (section 17). */
+    static final String BUDGET = "mobile.nimbus/budgetMillis";
+
+    /**
+     * When the host stops waiting, on this process's nanosecond clock: the moment the request arrived plus the
+     * budget it brought. A time on the host's clock would mean nothing here, so the host sends a length, not a
+     * moment. A request without a budget has no end that this server knows of.
+     *
+     * @param arrived System.nanoTime() when the request arrived
+     */
+    static long waitsUntil(McpMeta meta, long arrived) {
+        if (meta.get(BUDGET) instanceof Number millis && millis.longValue() >= 0) {
+            // At most an hour: a longer wait is no deadline that this server needs, and the sum cannot overflow.
+            return arrived + Math.min(millis.longValue(), 3_600_000) * 1_000_000;
+        }
+        return Long.MAX_VALUE;
+    }
+
     static int customer(McpMeta meta) {
         Object value = meta.get(CUSTOMER);
         if (value instanceof Number number) {

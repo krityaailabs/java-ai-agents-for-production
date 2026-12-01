@@ -1,6 +1,7 @@
 package mobile.nimbus.tools;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 
 import mobile.nimbus.tools.Billing.Charge;
@@ -28,9 +29,37 @@ public class CreditTools {
     /** The largest credit that can be given through this server, in rupees. Anything above is a person's work from the start. */
     private final BigDecimal maxAmount;
 
-    public CreditTools(Billing billing, @Value("${nimbus.tools.credits.max-amount}") BigDecimal maxAmount) {
+    /**
+     * The longest that one write to billing can take: the time to connect and the time to wait for an answer. A
+     * write is not started with less time than this left before the host stops waiting (section 17).
+     */
+    private final Duration writeTakes;
+
+    public CreditTools(Billing billing, @Value("${nimbus.tools.credits.max-amount}") BigDecimal maxAmount,
+            @Value("${nimbus.tools.credits.write-takes-at-most}") Duration writeTakes) {
         this.billing = billing;
         this.maxAmount = maxAmount;
+        this.writeTakes = writeTakes;
+    }
+
+    /** What a host is told when there is not enough of its time left to write. It is a no that is sure of itself. */
+    static final String NO_TIME = "There is not enough time left to write this credit. Nothing was written.";
+
+    /**
+     * Refuses to go on when the host will have stopped waiting before a write could end. Billing then has
+     * nothing: the host is told so for sure, instead of hearing nothing while a write lands behind its back.
+     */
+    private void inTime(long waitsUntil, String reference, String before) {
+        if (waitsUntil == Long.MAX_VALUE) {
+            // The host said nothing about its wait.
+            return;
+        }
+        long left = waitsUntil - System.nanoTime();
+        if (left < this.writeTakes.toNanos()) {
+            log.warn("TOOL applyCredit not started ({}): {} ms left of the host's wait, a write can take {} ms, reference {}",
+                    before, left / 1_000_000, this.writeTakes.toMillis(), reference);
+            throw new Refusal(NO_TIME);
+        }
     }
 
     /** What was credited. It has no number of billing's in it: the caller's model reads this, and needs none. */
@@ -47,6 +76,9 @@ public class CreditTools {
             @McpToolParam(description = "The code of the charge on that bill, such as ROAM") String chargeCode,
             @McpToolParam(description = "The amount to credit, in rupees. At most the amount of the charge.") BigDecimal amount,
             @McpToolParam(description = "Why, in one sentence, for the record") String reason, McpMeta meta) {
+        // The host's wait began before this line, so this is a little later than the host's own end. The margin that
+        // the host keeps for the way back covers that.
+        long waitsUntil = Caller.waitsUntil(meta, System.nanoTime());
         int customerId = Caller.customer(meta);
         // A token says which host asks. Who agreed to the credit is a person, and the host has to name them.
         String approvedBy = Caller.approver(meta);
@@ -55,6 +87,7 @@ public class CreditTools {
                 billId, chargeCode, amount, customerId, Caller.host(), approvedBy, reference);
         // First: is this the second try for a credit that billing already has? Then it is answered as it was the first
         // time. The rules were asked when it was written, and a bill that has changed since cannot make it unwritten.
+        inTime(waitsUntil, reference, "before asking billing");
         Charge had = had(customerId, billId, reference);
         if (had != null) {
             log.info("CREDIT of {} on bill {} line {} ({}) for customer {} was in billing already, reference {}", had.amount(),
@@ -64,6 +97,8 @@ public class CreditTools {
         Charge charge = allowed(customerId, billId, chargeCode, amount, reason, reference);
         // 399, 399.0 and 399.00 are one amount. From here on it is written one way.
         BigDecimal rupees = amount.setScale(2);
+        // The reads before the write took time. The write starts only if it can end before the host stops waiting.
+        inTime(waitsUntil, reference, "before writing");
         try {
             this.billing.credit(billId, charge.lineNo(), rupees, reason.strip(), Caller.host() + " for " + approvedBy, reference);
         }

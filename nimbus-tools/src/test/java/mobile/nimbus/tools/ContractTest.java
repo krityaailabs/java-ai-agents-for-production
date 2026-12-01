@@ -130,6 +130,10 @@ class ContractTest {
                 params.putObject("_meta").put(Caller.APPROVED_BY, example.path("approvedBy").asString())
                     .put(Caller.REFERENCE, "an-example");
             }
+            // And how long its host waits, from section 17.
+            if (example.has("budgetMillis")) {
+                ((ObjectNode) params.path("_meta")).put(Caller.BUDGET, example.path("budgetMillis").asLong());
+            }
             JsonNode answered = withoutWhatVaries(post("tools/call", example.path("customer"), params));
             if (WRITE) {
                 ((ObjectNode) example).set("result", answered);

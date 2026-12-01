@@ -74,6 +74,12 @@ public class CreditDesk {
             this.credits.settled(one.reference(), Credits.REFUSED, no.getMessage(), Instant.now());
             return;
         }
+        catch (DeskWriter.NotStarted notStarted) {
+            // Sure, and not a no: billing was not asked to write. The proposal stays approved, to be written later.
+            log.warn("CREDIT {} is approved and was not written: not enough time was left", one.reference());
+            this.credits.notStarted(one.reference(), Instant.now());
+            throw new NotYetApplied("The credit " + one.reference() + " was not started", notStarted);
+        }
         catch (RuntimeException unknown) {
             log.warn("CREDIT {} is approved and not known to be written: {}", one.reference(), unknown.toString());
             // The kind of failure goes into the trail. Its message stays in the log: it may name machines of ours.
