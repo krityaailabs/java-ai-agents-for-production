@@ -11,7 +11,10 @@ import java.util.Optional;
 
 import mobile.nimbus.assistant.loop.Parked;
 import mobile.nimbus.assistant.loop.Parking;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -27,6 +30,8 @@ import tools.jackson.databind.node.ObjectNode;
  */
 @Component
 public class Credits implements Parking {
+
+    private static final Logger log = LoggerFactory.getLogger(Credits.class);
 
     static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -45,6 +50,12 @@ public class Credits implements Parking {
     public static final String REFUSED = "REFUSED";
 
     /**
+     * Never a proposal: the request found another proposal open for the same charge, and was closed at once. The
+     * row keeps the request and says which proposal was open (section 17).
+     */
+    public static final String DUPLICATE = "DUPLICATE";
+
+    /**
      * One proposal.
      *
      * @param reference what the customer is given to ask again with. It is the name of the run.
@@ -57,19 +68,21 @@ public class Credits implements Parking {
      * @param sameCharge how many other proposals for the same charge of the same bill are waiting or were approved
      * @param appliedNote why the tools server turned an approved proposal down; otherwise null
      * @param answer what the customer was told in the end; null until then
+     * @param sameAs for a DUPLICATE, the proposal that was open for the same charge; otherwise null
      */
     public record Credit(String reference, int customerId, String request, int billId, String chargeCode,
             String description, BigDecimal chargeAmount, BigDecimal amount, String reason, String status, Instant since,
-            String decidedBy, String decidedNote, Instant decidedAt, int sameCharge, String appliedNote, String answer) {
+            String decidedBy, String decidedNote, Instant decidedAt, int sameCharge, String appliedNote, String answer,
+            String sameAs) {
     }
 
     private static final String COLUMNS = "id, customer_id, request, bill_id, charge_code, description, charge_amount, "
             + "amount, reason, status, created_at";
 
     /** The columns of one proposal, and beside them how many other live proposals are for the same charge. */
-    private static final String SELECT = "SELECT " + COLUMNS + ", decided_by, decided_note, decided_at, applied_note, answer, "
+    private static final String SELECT = "SELECT " + COLUMNS + ", decided_by, decided_note, decided_at, applied_note, answer, same_as, "
             + "(SELECT COUNT(*) FROM asst_credit other WHERE other.bill_id = one.bill_id AND other.charge_code = one.charge_code "
-            + "AND other.id <> one.id AND other.status NOT IN ('REJECTED', 'EXPIRED')) AS same_charge FROM asst_credit one ";
+            + "AND other.id <> one.id AND other.status NOT IN ('REJECTED', 'EXPIRED', 'DUPLICATE')) AS same_charge FROM asst_credit one ";
 
     private final JdbcClient jdbc;
 
@@ -106,7 +119,7 @@ public class Credits implements Parking {
         var one = new Credit(parked.runId(), parked.customerId(), parked.question(), checked.path("billId").asInt(),
                 checked.path("chargeCode").asString(), checked.path("description").asString(),
                 checked.path("chargeAmount").decimalValue().setScale(2), checked.path("amount").decimalValue().setScale(2),
-                checked.path("reason").asString(), WAITING, Instant.now(), null, null, null, 0, null, null);
+                checked.path("reason").asString(), WAITING, Instant.now(), null, null, null, 0, null, null, null);
         if (one.chargeCode().isBlank() || one.amount().signum() <= 0 || one.amount().compareTo(one.chargeAmount()) > 0) {
             throw new IllegalStateException("The check of a proposal returned a proposal that breaks its own rules");
         }
@@ -114,14 +127,60 @@ public class Credits implements Parking {
         // Two things side by side: what the model asked for, in its own words, and what billing has.
         detail.set("proposedByTheModel", JSON.readTree(parked.proposal().arguments()));
         detail.set("checkedAgainstBilling", checked);
-        this.together.executeWithoutResult(transaction -> {
-            this.jdbc.sql("INSERT INTO asst_credit (" + COLUMNS + ", run) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-                .params(one.reference(), one.customerId(), one.request(), one.billId(), one.chargeCode(), one.description(),
-                        one.chargeAmount(), one.amount(), one.reason(), one.status(), Timestamp.from(one.since()), parked.run())
-                .update();
-            this.audit.append(one.reference(), "PROPOSED", AGENT, detail.toString(), one.since());
-        });
-        return meanwhile(one);
+        // Two requests for one charge can be here at the same moment, on two instances. The database lets one
+        // proposal for a charge be open (schema-postgresql.sql). The other request learns which one, and is closed.
+        for (int tries = 1; ; tries++) {
+            try {
+                this.together.executeWithoutResult(transaction -> {
+                    insert(one, parked.run());
+                    this.audit.append(one.reference(), "PROPOSED", AGENT, detail.toString(), one.since());
+                });
+                return meanwhile(one);
+            }
+            catch (DuplicateKeyException open) {
+                Optional<Credit> other = openFor(one.billId(), one.chargeCode());
+                if (other.isEmpty()) {
+                    if (tries < 5) {
+                        // The open one was closed a moment ago. Then this request may be the proposal after all.
+                        continue;
+                    }
+                    // Refused as a second proposal five times, and never an open one to name: not a state this code knows.
+                    throw new IllegalStateException("The proposal " + one.reference() + " conflicts with an open one that cannot be found");
+                }
+                String sameAs = other.get().reference();
+                Credit closed = new Credit(one.reference(), one.customerId(), one.request(), one.billId(), one.chargeCode(),
+                        one.description(), one.chargeAmount(), one.amount(), one.reason(), DUPLICATE, one.since(), null, null,
+                        null, 0, null, null, sameAs);
+                this.together.executeWithoutResult(transaction -> {
+                    // Kept, and closed at once, without the run: nobody goes on with it, and it holds the conversation.
+                    insert(closed, "");
+                    this.audit.append(one.reference(), "PROPOSED", AGENT, detail.toString(), one.since());
+                    this.audit.append(one.reference(), DUPLICATE, AGENT,
+                            JSON.createObjectNode().put("openProposal", sameAs).toString(), one.since());
+                });
+                log.info("CREDIT {} not opened: proposal {} is open for the charge {} of bill {}", one.reference(), sameAs,
+                        one.chargeCode(), one.billId());
+                return sentence(closed);
+            }
+        }
+    }
+
+    private void insert(Credit one, String run) {
+        this.jdbc.sql("INSERT INTO asst_credit (" + COLUMNS + ", run, same_as) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .params(one.reference(), one.customerId(), one.request(), one.billId(), one.chargeCode(), one.description(),
+                    one.chargeAmount(), one.amount(), one.reason(), one.status(), Timestamp.from(one.since()), run, one.sameAs())
+            .update();
+    }
+
+    /** The proposal for this charge that is still open: waiting for a person, or approved and not written yet. */
+    Optional<Credit> openFor(int billId, String chargeCode) {
+        return this.jdbc.sql(SELECT + "WHERE one.bill_id = ? AND one.charge_code = ? AND one.status IN ('WAITING', 'APPROVED') "
+                + "ORDER BY one.created_at, one.id")
+            .params(billId, chargeCode)
+            .query(Credits::credit)
+            .list()
+            .stream()
+            .findFirst();
     }
 
     /** What the customer is told while a proposal waits. Written by us, from what billing has, and not by the model. */
@@ -146,6 +205,8 @@ public class Credits implements Parking {
             case REFUSED -> "An adviser approved " + what + ", but it could not be applied. An adviser will get back to you.";
             case REJECTED -> "An adviser has looked at your request for " + what + " and decided against it: " + one.decidedNote();
             case EXPIRED -> "Nobody decided in time on your request for " + what + ". Nothing was changed. Please ask again.";
+            case DUPLICATE -> ("You have asked about this charge already. Your request for a credit for the charge \"%s\" on bill %d "
+                    + "is open under reference %s. Nothing new was added.").formatted(one.description(), one.billId(), one.sameAs());
             default -> throw new IllegalStateException("A proposal with the status " + one.status());
         };
     }
@@ -279,7 +340,7 @@ public class Credits implements Parking {
                 row.getBigDecimal("amount"), row.getString("reason"), row.getString("status"),
                 row.getTimestamp("created_at").toInstant(), row.getString("decided_by"), row.getString("decided_note"),
                 row.getTimestamp("decided_at") == null ? null : row.getTimestamp("decided_at").toInstant(),
-                row.getInt("same_charge"), row.getString("applied_note"), row.getString("answer"));
+                row.getInt("same_charge"), row.getString("applied_note"), row.getString("answer"), row.getString("same_as"));
     }
 
 }
