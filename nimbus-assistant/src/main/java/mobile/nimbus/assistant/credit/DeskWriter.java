@@ -126,4 +126,34 @@ public class DeskWriter implements CreditWriter {
         }
     }
 
+    /** Section 17: takes back a credit that was written under the proposal's reference. The same answers as a write. */
+    @Override
+    public void reverse(Credit credit) {
+        ObjectNode arguments = Credits.JSON.createObjectNode()
+            .put("billId", credit.billId())
+            .put("reason", "Taken back by an adviser: the credit should not have been given.");
+        JsonNode result;
+        try {
+            result = this.wire.callTool("reverseCredit", arguments, credit.customerId(), Map.of(APPROVED_BY, credit.reversalBy(),
+                    REFERENCE, credit.reference(), BUDGET, this.budgetMillis));
+        }
+        catch (McpWire.Refused refused) {
+            throw new NotAllowed("The tools server turned the desk away: " + refused.getMessage(), refused);
+        }
+        catch (RuntimeException noAnswer) {
+            throw new OutcomeUnknown("The tools server gave no answer that says whether the credit was taken back", noAnswer);
+        }
+        if (result.path("isError").asBoolean(false)) {
+            StringBuilder said = new StringBuilder();
+            result.path("content").forEach(part -> said.append(part.path("text").asString("")));
+            if (said.toString().strip().equals(NO_TIME)) {
+                throw new NotStarted();
+            }
+            if (said.toString().strip().equals(COULD_NOT_FETCH)) {
+                throw new OutcomeUnknown("The tools server could not say whether billing took the credit back");
+            }
+            throw new ToolRefusal(said.toString().strip());
+        }
+    }
+
 }

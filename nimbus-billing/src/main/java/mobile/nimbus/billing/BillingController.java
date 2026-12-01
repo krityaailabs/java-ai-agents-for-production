@@ -146,6 +146,57 @@ public class BillingController {
         return ResponseEntity.status(201).body(written);
     }
 
+    /**
+     * Section 17. What a caller sends to take back a credit.
+     *
+     * @param ref the caller's own name for the reversal. The same name twice is the same reversal, and is written once.
+     */
+    public record Reversal(String rsn, String crtBy, String ref) {
+    }
+
+    /**
+     * Takes back the credit that the caller wrote under {@code creditRef}: a row of the opposite amount, on the same line,
+     * which says which credit it takes back. Nothing is deleted. 201 when it was written now; 200 with the reversal as it
+     * is when the same reversal reference was written before; 404 when this bill has no credit under that reference;
+     * 409 when that credit was taken back already under another reference, or the reversal reference names something else.
+     */
+    @PostMapping("/bills/{blId}/credits/{creditRef}/reversal")
+    @Transactional
+    public ResponseEntity<Credit> reverse(@PathVariable int blId, @PathVariable String creditRef, @RequestBody Reversal reversal) {
+        if (reversal.rsn() == null || reversal.rsn().isBlank() || reversal.rsn().length() > 200 || reversal.crtBy() == null
+                || reversal.crtBy().isBlank() || reversal.crtBy().length() > 80 || reversal.ref() == null || reversal.ref().isBlank()
+                || reversal.ref().length() > 64) {
+            return ResponseEntity.unprocessableEntity().build();
+        }
+        var credit = this.jdbc.sql("SELECT " + CREDIT_COLUMNS + " FROM bl_adj WHERE bl_id = ? AND ref = ? AND amt > 0")
+            .params(blId, creditRef)
+            .query(BillingController::toCredit)
+            .optional();
+        if (credit.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        // The line is locked, as for a credit: what is credited on it changes, and is added up by the next credit.
+        this.jdbc.sql("SELECT amt FROM bl_ln WHERE bl_id = ? AND ln_no = ? FOR UPDATE").params(blId, credit.get().lnNo())
+            .query(Integer.class).single();
+        // One statement. A second try under the same reference, or a second reversal of the same credit, inserts nothing.
+        var now = this.jdbc
+            .sql("INSERT INTO bl_adj (bl_id, ln_no, amt, rsn, crt_by, crt_ts, ref, rev_of) VALUES (?, ?, ?, ?, ?, now(), ?, ?) "
+                    + "ON CONFLICT DO NOTHING RETURNING " + CREDIT_COLUMNS)
+            .params(blId, credit.get().lnNo(), -credit.get().amt(), reversal.rsn(), reversal.crtBy(), reversal.ref(), credit.get().adjId())
+            .query(BillingController::toCredit)
+            .optional();
+        if (now.isEmpty()) {
+            var earlier = this.jdbc.sql("SELECT " + CREDIT_COLUMNS + ", rev_of FROM bl_adj WHERE ref = ?")
+                .param(reversal.ref())
+                .query((row, n) -> row.getInt("rev_of") == credit.get().adjId() ? toCredit(row, n) : null)
+                .optional();
+            return earlier.isPresent() && earlier.get() != null ? ResponseEntity.ok(earlier.get()) : ResponseEntity.status(409).build();
+        }
+        this.outbox.add("bill.credit-reversed", "{\"blId\":" + blId + ",\"adjId\":" + now.get().adjId() + ",\"reverses\":"
+                + credit.get().adjId() + "}");
+        return ResponseEntity.status(201).body(now.get());
+    }
+
     /** Oldest first. */
     @GetMapping("/bills/{blId}/credits")
     public List<Credit> credits(@PathVariable int blId) {

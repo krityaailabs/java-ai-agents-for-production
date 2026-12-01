@@ -103,7 +103,102 @@ class CreditDeskTest {
             .extracting(CreditAudit.Entry::event).endsWith("DECIDED", "NOT_TRIED");
     }
 
-    final CreditDesk desk = new CreditDesk(this.credits, credit -> this.writer.write(credit), this.agent);
+    // Section 17: the way back after the write.
+    String applied() {
+        String reference = proposed(Played.ROAMING);
+        this.credits.decide(reference, true, "asha.k", TestLogins.IDENTITY, null, Instant.now());
+        this.credits.settled(reference, Credits.APPLIED, null, Instant.now());
+        this.credits.reverse(reference, "ravi.m", TestLogins.IDENTITY, "It was given twice.", Instant.now());
+        return reference;
+    }
+
+    @Test
+    void aCreditToTakeBackIsTakenBackByTheWriterAndTheCustomerReadsWhy() {
+        String reference = applied();
+        List<String> back = new CopyOnWriteArrayList<>();
+        this.writer = new CreditWriter() {
+            @Override
+            public void write(Credit credit) {
+                throw new AssertionError("Nothing is written when a credit is taken back");
+            }
+
+            @Override
+            public void reverse(Credit credit) {
+                back.add(credit.reference() + " for " + credit.reversalBy());
+            }
+        };
+
+        Credit after = this.desk.settle(reference);
+
+        assertThat(back).containsExactly(reference + " for ravi.m");
+        assertThat(after.status()).isEqualTo(Credits.REVERSED);
+        assertThat(Credits.sentence(after)).contains("taken back", "It was given twice.");
+        assertThat(new CreditAudit(org.springframework.jdbc.core.simple.JdbcClient.create(this.database)).of(reference))
+            .extracting(CreditAudit.Entry::event).endsWith("REVERSAL_ASKED", "REVERSED");
+    }
+
+    @Test
+    void whenTakingBackIsNotConfirmedTheCreditStaysToBeTakenBackAndIsAskedForAgain() {
+        String reference = applied();
+        this.writer = new CreditWriter() {
+            @Override
+            public void write(Credit credit) {
+            }
+
+            @Override
+            public void reverse(Credit credit) {
+                throw new IllegalStateException("The tools server could not say whether billing took the credit back");
+            }
+        };
+
+        assertThatThrownBy(() -> this.desk.settle(reference)).isInstanceOf(CreditDesk.NotYetApplied.class);
+
+        assertThat(this.credits.find(reference).orElseThrow().status()).isEqualTo(Credits.REVERSING);
+        assertThat(this.credits.claimStuck(Instant.now().plusSeconds(120), java.time.Duration.ofMinutes(1),
+                java.time.Duration.ofMinutes(2), 8, 10)).containsExactly(reference);
+    }
+
+    @Test
+    void aCreditThatBillingWillNotTakeBackIsWrittenStillAndTheTrailSaysWhy() {
+        String reference = applied();
+        this.writer = new CreditWriter() {
+            @Override
+            public void write(Credit credit) {
+            }
+
+            @Override
+            public void reverse(Credit credit) {
+                throw new ToolRefusal("Billing has no credit under this reference on this bill that can still be taken back. Nothing was changed.");
+            }
+        };
+
+        assertThat(this.desk.settle(reference).status()).isEqualTo(Credits.APPLIED);
+        assertThat(new CreditAudit(org.springframework.jdbc.core.simple.JdbcClient.create(this.database)).of(reference))
+            .extracting(CreditAudit.Entry::event).endsWith("REVERSAL_ASKED", "REVERSAL_REFUSED");
+    }
+
+    @Test
+    void onlyAWrittenCreditCanBeTakenBackAndOnlyOnce() {
+        String waiting = proposed(Played.ROAMING);
+        assertThat(this.credits.reverse(waiting, "ravi.m", TestLogins.IDENTITY, "No.", Instant.now())).isFalse();
+        String reference = applied();
+        assertThat(this.credits.reverse(reference, "asha.k", TestLogins.IDENTITY, "Again.", Instant.now())).isFalse();
+    }
+
+    final CreditDesk desk = new CreditDesk(this.credits, new CreditWriter() {
+
+        @Override
+        public void write(Credit credit) {
+            CreditDeskTest.this.writer.write(credit);
+        }
+
+        // Section 17: taking a credit back goes to the writer of the test too.
+        @Override
+        public void reverse(Credit credit) {
+            CreditDeskTest.this.writer.reverse(credit);
+        }
+
+    }, this.agent);
 
     @AfterEach
     void stopServer() {
@@ -376,6 +471,28 @@ class CreditDeskTest {
         assertThat(after.status()).isEqualTo(Credits.WAITING);
         assertThat(this.written).isEmpty();
         assertThat(this.played.sent).hasSize(2);
+    }
+
+    @Test
+    void aReversalThatTheBreakerDidNotLetThroughIsNotTriedInTheTrailAndStaysToBeTakenBack() {
+        String reference = applied();
+        this.writer = new CreditWriter() {
+            @Override
+            public void write(Credit credit) {
+            }
+
+            @Override
+            public void reverse(Credit credit) {
+                throw io.github.resilience4j.circuitbreaker.CallNotPermittedException.createCallNotPermittedException(
+                        io.github.resilience4j.circuitbreaker.CircuitBreaker.ofDefaults("credit-write"));
+            }
+        };
+
+        assertThatThrownBy(() -> this.desk.settle(reference)).isInstanceOf(CreditDesk.NotYetApplied.class);
+
+        assertThat(this.credits.find(reference).orElseThrow().status()).isEqualTo(Credits.REVERSING);
+        assertThat(new CreditAudit(org.springframework.jdbc.core.simple.JdbcClient.create(this.database)).of(reference))
+            .extracting(CreditAudit.Entry::event).endsWith("REVERSAL_ASKED", "NOT_TRIED");
     }
 
     // Section 17: the desk turned away is sure, and not "not known".

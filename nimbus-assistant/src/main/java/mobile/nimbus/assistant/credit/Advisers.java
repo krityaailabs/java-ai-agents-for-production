@@ -25,6 +25,8 @@ public class Advisers {
                 .requestMatchers(HttpMethod.POST, "/internal/credits/*/decision").hasAuthority("SCOPE_" + scope)
                 // The yes of section 4 carries out a tool call that cannot be undone, such as a payment.
                 .requestMatchers(HttpMethod.POST, "/assist/decisions/*").hasAuthority("SCOPE_" + scope)
+                // Section 17: taking a written credit back is a decision too.
+                .requestMatchers(HttpMethod.POST, "/internal/credits/*/reversal").hasAuthority("SCOPE_" + scope)
                 // Every other address of this service is as open as it was before, to a caller that sends no token: reading the list,
                 // settling, the customers' requests. A team that ships this closes the /internal ones too.
                 .anyRequest().permitAll())

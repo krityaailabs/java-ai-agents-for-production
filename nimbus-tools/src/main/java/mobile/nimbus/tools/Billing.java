@@ -175,6 +175,29 @@ public class Billing {
             .toBodilessEntity();
     }
 
+    /** Section 17: what billing is sent to take a credit back. */
+    record RawReversal(String rsn, String crtBy, String ref) {
+    }
+
+    /**
+     * Takes back the credit that billing has under {@code creditReference}, with a row of the opposite amount under
+     * {@code reversalReference}. Asking again under the same reversal reference changes nothing.
+     *
+     * @return the amount taken back, in rupees, and the line
+     * @throws NotTaken when billing read the request and said no: no such credit, or taken back already under another name
+     */
+    public Credited reverse(int billId, String creditReference, String reason, String by, String reversalReference) {
+        RawWritten written = this.http.post()
+            .uri("/bills/{blId}/credits/{ref}/reversal", billId, creditReference)
+            .body(new RawReversal(reason, by, reversalReference))
+            .retrieve()
+            .onStatus(status -> status.is4xxClientError(), (request, response) -> {
+                throw new NotTaken(response.getStatusCode().value());
+            })
+            .body(RawWritten.class);
+        return new Credited(BigDecimal.valueOf(-written.amt(), 2), written.ref());
+    }
+
     private static Bill toBill(RawDetail detail) {
         RawBill header = detail.hdr();
         List<Line> lines = detail.lns()

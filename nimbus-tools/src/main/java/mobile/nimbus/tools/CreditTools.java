@@ -117,6 +117,74 @@ public class CreditTools {
         return new Applied(billId, charge.code(), charge.description(), rupees, "APPLIED");
     }
 
+    /** Section 17: what was taken back. */
+    public record Reversed(int billId, String chargeCode, BigDecimal amount, String status) {
+    }
+
+    /** The sentence for a reversal that billing read and refused. Nothing was changed. */
+    static final String NOT_REVERSED = "Billing has no credit under this reference on this bill that can still be taken back. Nothing was changed.";
+
+    @McpTool(name = "reverseCredit", title = "Take back a credit",
+            description = "Take back a credit that was written under the reference of this request, with a credit of the "
+                    + "opposite amount on the same charge. Nothing is deleted. Asking again changes nothing more.",
+            generateOutputSchema = true,
+            annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true,
+                    openWorldHint = false))
+    public Reversed reverseCredit(@McpToolParam(description = "The bill id of the credit, a five-digit number such as 90311") int billId,
+            @McpToolParam(description = "Why, in one sentence, for the record") String reason, McpMeta meta) {
+        long waitsUntil = Caller.waitsUntil(meta, System.nanoTime());
+        int customerId = Caller.customer(meta);
+        String approvedBy = Caller.approver(meta);
+        // The reference of the credit to take back. The reversal is named after it, so a second try is the same reversal.
+        String reference = Caller.reference(meta);
+        log.info("TOOL reverseCredit(billId={}) for customer {}, asked by {}, approved by {}, reference {}", billId, customerId,
+                Caller.host(), approvedBy, reference);
+        if (reason == null || reason.isBlank() || reason.length() > 200) {
+            throw new Refusal("The reason must be one sentence of at most 200 characters");
+        }
+        List<Charge> charges;
+        try {
+            charges = this.billing.charges(billId);
+        }
+        catch (RuntimeException failed) {
+            log.error("TOOL reverseCredit could not read the bill", failed);
+            throw new Refusal(BillTools.UNAVAILABLE);
+        }
+        if (charges.isEmpty() || charges.getFirst().customerId() != customerId) {
+            throw new Refusal("This customer has no bill with id " + billId);
+        }
+        // The line of the credit, which is the line of its reversal: read before the write, so that nothing is asked of
+        // billing after it, and the write is the last call that the time left was checked for.
+        int line = lineOf(billId, reference);
+        Charge charge = charges.stream().filter(one -> one.lineNo() == line).findFirst().orElse(null);
+        inTime(waitsUntil, reference, "before taking back");
+        Billing.Credited back;
+        try {
+            back = this.billing.reverse(billId, reference, reason.strip(), Caller.host() + " for " + approvedBy, reference + "/reversal");
+        }
+        catch (Billing.NotTaken no) {
+            log.warn("TOOL reverseCredit: billing did not take back reference {}: {}", reference, no.getMessage());
+            throw new Refusal(NOT_REVERSED);
+        }
+        catch (RuntimeException failed) {
+            log.error("TOOL reverseCredit failed", failed);
+            throw new Refusal(BillTools.UNAVAILABLE);
+        }
+        log.info("CREDIT {} on bill {} taken back by reference {}, asked by {}, approved by {}", back.amount(), billId,
+                back.reference(), Caller.host(), approvedBy);
+        return new Reversed(billId, charge == null ? null : charge.code(), back.amount(), "REVERSED");
+    }
+
+    /** The line of the row that billing has under this reference, or 0. */
+    private int lineOf(int billId, String reference) {
+        try {
+            return this.billing.written(billId, reference).map(Charge::lineNo).orElse(0);
+        }
+        catch (RuntimeException failed) {
+            return 0;
+        }
+    }
+
     /** The credit that billing has under this reference for this customer, or null. Billing not answering is not "no". */
     private Charge had(int customerId, int billId, String reference) {
         try {
