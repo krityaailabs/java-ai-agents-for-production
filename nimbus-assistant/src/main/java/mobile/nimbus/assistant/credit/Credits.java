@@ -135,6 +135,13 @@ public class Credits implements Parking {
         // Two things side by side: what the model asked for, in its own words, and what billing has.
         detail.set("proposedByTheModel", JSON.readTree(parked.proposal().arguments()));
         detail.set("checkedAgainstBilling", checked);
+        // Section 17: a run that was taken over after it had proposed proposes again, under its own name. That is this
+        // proposal, made once: it is answered as it stands.
+        Optional<Credit> already = find(one.reference());
+        if (already.isPresent()) {
+            log.info("CREDIT {} was proposed before by the same run: nothing new", one.reference());
+            return sentence(already.get());
+        }
         // Two requests for one charge can be here at the same moment, on two instances. The database lets one
         // proposal for a charge be open (schema-postgresql.sql). The other request learns which one, and is closed.
         for (int tries = 1; ; tries++) {
@@ -146,6 +153,11 @@ public class Credits implements Parking {
                 return meanwhile(one);
             }
             catch (DuplicateKeyException open) {
+                // Section 17: the same run, parked a moment ago by the execution that was taken over. It is this proposal.
+                Optional<Credit> same = find(one.reference());
+                if (same.isPresent()) {
+                    return sentence(same.get());
+                }
                 Optional<Credit> other = openFor(one.billId(), one.chargeCode());
                 if (other.isEmpty()) {
                     if (tries < 5) {

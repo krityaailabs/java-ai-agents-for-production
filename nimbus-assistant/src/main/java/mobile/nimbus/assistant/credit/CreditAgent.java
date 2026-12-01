@@ -1,6 +1,7 @@
 package mobile.nimbus.assistant.credit;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -42,7 +43,20 @@ public class CreditAgent {
 
     private final AgentLoop loop;
 
+    /** Section 17: where the runs are written down while they work. Null in the tests of section 15. */
+    private final Runs runs;
+
     public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits) {
+        this(model, wire, settings, credits, null);
+    }
+
+    /** Section 17: the proposals, to see whether a run that is taken over had parked its proposal already. */
+    private final Credits credits;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, Runs runs) {
+        this.runs = runs;
+        this.credits = credits;
         List<Tool> tools = settings.offeredTools()
             .stream()
             .<Tool>map(name -> new RemoteTool(wire, name, settings.pins().get(name), settings.approvalTools().contains(name)))
@@ -64,8 +78,55 @@ public class CreditAgent {
     public Handled handle(int customerId, String request, RunListener listener) {
         // The run gets its name before it starts. If it has to wait, the customer is given that name.
         String runId = UUID.randomUUID().toString();
-        Run run = this.loop.run(runId, customerId, request, listener);
+        if (this.runs == null) {
+            Run run = this.loop.run(runId, customerId, request, listener);
+            return new Handled(run.stop() == StopReason.WAITING ? runId : null, run);
+        }
+        // Section 17: written down before every model call, under an owner that is this execution.
+        String owner = Runs.newOwner();
+        Run run = this.loop.run(runId, customerId, request, listener, this.runs.of(owner));
+        if (!this.runs.ended(runId, owner, run)) {
+            // Taken over during its last step: the other execution gives the answer, not this one.
+            throw new Runs.TakenOver(runId);
+        }
         return new Handled(run.stop() == StopReason.WAITING ? runId : null, run);
+    }
+
+    /** Section 17: goes on with a run that another execution wrote down and did not finish, as its new owner. */
+    Run goOn(Runs.Kept kept, RunListener listener) {
+        Optional<Credits.Credit> parked = this.credits == null ? Optional.empty() : this.credits.find(kept.id());
+        // The execution that died may have parked its proposal after its last write. Then the run waits for a person, as
+        // that one did: going on would ask the model again, and a model need not answer the same way twice.
+        Run run = parked.isPresent()
+                ? new Run(Credits.sentence(parked.get()), StopReason.WAITING, 0, 0, 0, 0, 0, null, java.util.List.of())
+                : this.loop.goOn(kept.state(), listener, this.runs.of(kept.owner()));
+        if (!this.runs.ended(kept.id(), kept.owner(), run)) {
+            throw new Runs.TakenOver(kept.id());
+        }
+        return run;
+    }
+
+    /**
+     * Section 17: what a run is said to have come to when the job ended it without an answer: it died before anything of
+     * it was written down, or it was taken over too often. Nobody looks at such a run, so the sentence promises nothing
+     * but what is true, and SameRequest gives it the status NOT_ANSWERED, so that an app knows to send a new request.
+     */
+    public static final String NOT_ANSWERED = "Your request was not answered, and nothing was changed on your bill. "
+            + "Please send it again as a new request.";
+
+    static Run notAnswered() {
+        return new Run(NOT_ANSWERED, StopReason.BROKEN, 0, 0, 0, 0, 0, null, java.util.List.of());
+    }
+
+    /**
+     * Section 17: ends a run that cannot go on, as its new owner. If the execution that died had parked its proposal, the run
+     * waits for a person, as that one did; otherwise it was not answered, and nothing was changed.
+     */
+    void giveUp(Runs.Kept kept) {
+        Optional<Credits.Credit> parked = this.credits == null ? Optional.empty() : this.credits.find(kept.id());
+        this.runs.ended(kept.id(), kept.owner(), parked.isPresent()
+                ? new Run(Credits.sentence(parked.get()), StopReason.WAITING, 0, 0, 0, 0, 0, null, java.util.List.of())
+                : notAnswered());
     }
 
 }

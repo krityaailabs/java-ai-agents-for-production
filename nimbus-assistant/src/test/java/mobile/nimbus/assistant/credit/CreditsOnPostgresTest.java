@@ -292,6 +292,27 @@ class CreditsOnPostgresTest {
         credits.decide("old-1", false, "asha.k", TestLogins.IDENTITY, "Done with.", Instant.now());
     }
 
+    // Section 17: a run's lease, written by an instance in one zone and read by one in another, and by the database.
+    @Test
+    void aLiveRunIsNotTakenOverByAnInstanceInAnotherTimeZone() {
+        java.util.TimeZone before = java.util.TimeZone.getDefault();
+        Runs runs = new Runs(JdbcClient.create(source()), new org.springframework.jdbc.datasource.DataSourceTransactionManager(source()),
+                Duration.ofMinutes(2));
+        String runId = java.util.UUID.randomUUID().toString();
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Los_Angeles"));
+            runs.save(runId, 1043, "{}", Runs.newOwner());
+
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Kolkata"));
+            assertThat(runs.takeOver(Instant.now(), 50)).extracting(Runs.Kept::id).doesNotContain(runId);
+            assertThat(JdbcClient.create(source()).sql("SELECT EXTRACT(EPOCH FROM lease_until - now()) FROM asst_run WHERE id = ?")
+                .param(runId).query(Double.class).single()).isBetween(100.0, 120.0);
+        }
+        finally {
+            java.util.TimeZone.setDefault(before);
+        }
+    }
+
     static DriverManagerDataSource source() {
         return new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
     }

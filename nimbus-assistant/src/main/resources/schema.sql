@@ -84,3 +84,23 @@ ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS next_try_at TIMESTAMP WITH TIME
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS reversal_by   VARCHAR(80);
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS reversal_note VARCHAR(300);
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS reversal_at   TIMESTAMP WITH TIME ZONE;
+
+-- Section 17. A run of the credit agent while it works, written before every model call. If the
+-- instance that runs it dies, another one takes it over when the lease is over, and finishes it.
+-- "owner" is the one execution that may write it: an execution that was taken over writes nothing.
+CREATE TABLE IF NOT EXISTS asst_run (
+    id          VARCHAR(64)  NOT NULL PRIMARY KEY,
+    customer_id INT          NOT NULL,
+    -- RUNNING while it works, WAITING once it waits for a person (see asst_credit), ENDED with an answer
+    status      VARCHAR(16)  NOT NULL,
+    -- the run as text, as it was before its last model call; emptied when it ends
+    state       TEXT         NOT NULL,
+    owner       VARCHAR(64)  NOT NULL,
+    lease_until TIMESTAMP WITH TIME ZONE NOT NULL,
+    -- how often an execution has taken this run on: the first one, and every takeover
+    attempts    INT          NOT NULL,
+    stop        VARCHAR(24),
+    answer      TEXT,
+    created_at  TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at  TIMESTAMP WITH TIME ZONE NOT NULL
+);

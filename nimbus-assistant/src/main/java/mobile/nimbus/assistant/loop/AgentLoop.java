@@ -52,7 +52,7 @@ public class AgentLoop {
             + "conversation. Nothing has changed since. Use that result.";
 
     /** What the customer is told when the loop stops without an answer from the model. */
-    static final String HANDED_OVER = "I could not finish answering this, so I have passed your question on to an "
+    public static final String HANDED_OVER = "I could not finish answering this, so I have passed your question on to an "
             + "adviser. You do not need to ask again.";
 
     /** What the model is told when its answer is held back. The doubts follow, one sentence each. */
@@ -171,6 +171,27 @@ public class AgentLoop {
     }
 
     /**
+     * Section 17. A run that is written down before every model call, so that another process can finish it.
+     *
+     * @param checkpoints where it is written down
+     */
+    public Run run(String runId, int customerId, String question, RunListener listener, Checkpoints checkpoints) {
+        RunState state = new RunState(runId, customerId, question, System.nanoTime(), listener);
+        state.checkpoints = checkpoints;
+        return work(state);
+    }
+
+    /**
+     * Section 17. Goes on with a run that was written down while it worked, in a process that then died. Whatever it did
+     * after it was written down is done again: the model call, and the tools that call asked for.
+     */
+    public Run goOn(String run, RunListener listener, Checkpoints checkpoints) {
+        RunState state = RunState.loaded(run, System.nanoTime(), listener);
+        state.checkpoints = checkpoints;
+        return work(state);
+    }
+
+    /**
      * Goes on with a run that has waited for a person.
      *
      * @param run the run as text, as it was handed over when it stopped
@@ -192,6 +213,10 @@ public class AgentLoop {
             Move move = null;
             try {
                 move = Router.next(state, this.budget, left(state.started));
+                if (move instanceof CallModel) {
+                    // Section 17: before every model call, the run as it is. A run that cannot be written down stops here.
+                    state.checkpoints.save(state.id, state.customerId, state.checkpoint());
+                }
                 switch (move) {
                     case CallModel call -> state.modelCall(callModel(state.conversation, state.started));
                     case RunTools tools -> runTools(state, tools.calls());
@@ -206,6 +231,10 @@ public class AgentLoop {
                         return state.end(finish.answer(), finish.stop(), finish.withheld());
                     }
                 }
+            }
+            catch (Checkpoints.Lost lost) {
+                // Section 17: another execution has this run now. This one ends without an answer of its own.
+                throw lost;
             }
             catch (RuntimeException bug) {
                 // Every failure we expect is turned into a reply, a sentence or a stop reason where it happens.
