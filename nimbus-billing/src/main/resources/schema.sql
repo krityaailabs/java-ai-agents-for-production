@@ -33,3 +33,9 @@ CREATE TABLE IF NOT EXISTS bl_outbox (
 );
 -- The relay looks only for what is not sent yet.
 CREATE INDEX IF NOT EXISTS bl_outbox_unsent_ix ON bl_outbox (id) WHERE sent_at IS NULL;
+
+-- Section 17. A credit is never deleted or changed. One that should not have been given is taken
+-- back by a row of its own: the opposite amount, on the same line, under a reference of its own,
+-- with the credit it takes back in rev_of. One reversal for one credit, held by the index.
+ALTER TABLE bl_adj ADD COLUMN IF NOT EXISTS rev_of INT;
+CREATE UNIQUE INDEX IF NOT EXISTS bl_adj_rev_of_ux ON bl_adj (rev_of);

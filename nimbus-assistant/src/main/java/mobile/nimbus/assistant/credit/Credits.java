@@ -55,6 +55,12 @@ public class Credits implements Parking {
      */
     public static final String DUPLICATE = "DUPLICATE";
 
+    /** Section 17. Written, and an adviser has asked for it to be taken back. Billing has not confirmed that yet. */
+    public static final String REVERSING = "REVERSING";
+
+    /** Written, and taken back: billing has a credit of the opposite amount beside it. */
+    public static final String REVERSED = "REVERSED";
+
     /**
      * One proposal.
      *
@@ -69,20 +75,22 @@ public class Credits implements Parking {
      * @param appliedNote why the tools server turned an approved proposal down; otherwise null
      * @param answer what the customer was told in the end; null until then
      * @param sameAs for a DUPLICATE, the proposal that was open for the same charge; otherwise null
+     * @param reversalBy the adviser who asked for a written credit to be taken back; otherwise null
+     * @param reversalNote why, for the customer
      */
     public record Credit(String reference, int customerId, String request, int billId, String chargeCode,
             String description, BigDecimal chargeAmount, BigDecimal amount, String reason, String status, Instant since,
             String decidedBy, String decidedNote, Instant decidedAt, int sameCharge, String appliedNote, String answer,
-            String sameAs) {
+            String sameAs, String reversalBy, String reversalNote) {
     }
 
     private static final String COLUMNS = "id, customer_id, request, bill_id, charge_code, description, charge_amount, "
             + "amount, reason, status, created_at";
 
     /** The columns of one proposal, and beside them how many other live proposals are for the same charge. */
-    private static final String SELECT = "SELECT " + COLUMNS + ", decided_by, decided_note, decided_at, applied_note, answer, same_as, "
+    private static final String SELECT = "SELECT " + COLUMNS + ", decided_by, decided_note, decided_at, applied_note, answer, same_as, reversal_by, reversal_note, "
             + "(SELECT COUNT(*) FROM asst_credit other WHERE other.bill_id = one.bill_id AND other.charge_code = one.charge_code "
-            + "AND other.id <> one.id AND other.status NOT IN ('REJECTED', 'EXPIRED', 'DUPLICATE')) AS same_charge FROM asst_credit one ";
+            + "AND other.id <> one.id AND other.status NOT IN ('REJECTED', 'EXPIRED', 'DUPLICATE', 'REVERSED')) AS same_charge FROM asst_credit one ";
 
     private final JdbcClient jdbc;
 
@@ -119,7 +127,7 @@ public class Credits implements Parking {
         var one = new Credit(parked.runId(), parked.customerId(), parked.question(), checked.path("billId").asInt(),
                 checked.path("chargeCode").asString(), checked.path("description").asString(),
                 checked.path("chargeAmount").decimalValue().setScale(2), checked.path("amount").decimalValue().setScale(2),
-                checked.path("reason").asString(), WAITING, Instant.now(), null, null, null, 0, null, null, null);
+                checked.path("reason").asString(), WAITING, Instant.now(), null, null, null, 0, null, null, null, null, null);
         if (one.chargeCode().isBlank() || one.amount().signum() <= 0 || one.amount().compareTo(one.chargeAmount()) > 0) {
             throw new IllegalStateException("The check of a proposal returned a proposal that breaks its own rules");
         }
@@ -150,7 +158,7 @@ public class Credits implements Parking {
                 String sameAs = other.get().reference();
                 Credit closed = new Credit(one.reference(), one.customerId(), one.request(), one.billId(), one.chargeCode(),
                         one.description(), one.chargeAmount(), one.amount(), one.reason(), DUPLICATE, one.since(), null, null,
-                        null, 0, null, null, sameAs);
+                        null, 0, null, null, sameAs, null, null);
                 this.together.executeWithoutResult(transaction -> {
                     // Kept, and closed at once, without the run: nobody goes on with it, and it holds the conversation.
                     insert(closed, "");
@@ -205,6 +213,8 @@ public class Credits implements Parking {
             case REFUSED -> "An adviser approved " + what + ", but it could not be applied. An adviser will get back to you.";
             case REJECTED -> "An adviser has looked at your request for " + what + " and decided against it: " + one.decidedNote();
             case EXPIRED -> "Nobody decided in time on your request for " + what + ". Nothing was changed. Please ask again.";
+            case REVERSING -> "An adviser has taken back " + what + ": " + one.reversalNote() + " It is being changed in billing.";
+            case REVERSED -> "An adviser has taken back " + what + ": " + one.reversalNote() + " Your next bill will show it.";
             case DUPLICATE -> ("You have asked about this charge already. Your request for a credit for the charge \"%s\" on bill %d "
                     + "is open under reference %s. Nothing new was added.").formatted(one.description(), one.billId(), one.sameAs());
             default -> throw new IllegalStateException("A proposal with the status " + one.status());
@@ -355,8 +365,8 @@ public class Credits implements Parking {
         return this.together.execute(transaction -> {
             List<String> claimed = this.jdbc.sql("""
                     SELECT id FROM asst_credit
-                    WHERE status = 'APPROVED' AND COALESCE(tries, 0) < ?
-                      AND ((next_try_at IS NULL AND decided_at <= ?) OR next_try_at <= ?)
+                    WHERE status IN ('APPROVED', 'REVERSING') AND COALESCE(tries, 0) < ?
+                      AND ((next_try_at IS NULL AND COALESCE(reversal_at, decided_at) <= ?) OR next_try_at <= ?)
                     ORDER BY decided_at, id LIMIT ? FOR UPDATE SKIP LOCKED""")
                 .params(maxTries, Timestamp.from(now.minus(after)), Timestamp.from(now), batch)
                 .query(String.class)
@@ -367,6 +377,43 @@ public class Credits implements Parking {
                     .update();
             }
             return claimed;
+        });
+    }
+
+    /**
+     * Section 17. An adviser asks for a credit that was written to be taken back. Only a written credit, and only once:
+     * the same kind of statement as the decision. The job's count of tries starts again for this step.
+     *
+     * @return true for the one caller whose request it now is
+     */
+    public boolean reverse(String reference, String by, String identity, String note, Instant now) {
+        return this.together.execute(transaction -> {
+            boolean mine = this.jdbc.sql("""
+                    UPDATE asst_credit SET status = 'REVERSING', reversal_by = ?, reversal_note = ?, reversal_at = ?, tries = 0,
+                        next_try_at = NULL
+                    WHERE id = ? AND status = 'APPLIED'""")
+                .params(by, note, Timestamp.from(now), reference)
+                .update() == 1;
+            if (mine) {
+                this.audit.append(reference, "REVERSAL_ASKED", by,
+                        JSON.createObjectNode().put("note", note).put("identity", identity).toString(), now);
+            }
+            return mine;
+        });
+    }
+
+    /** Notes what came of a reversal at billing: REVERSED, or back to APPLIED when billing refused it. Once. */
+    public boolean reversed(String reference, boolean taken, String note, Instant now) {
+        return this.together.execute(transaction -> {
+            // Taken back, it is closed: the run goes, as with every closed proposal, even when no answer was written.
+            boolean mine = this.jdbc.sql("UPDATE asst_credit SET status = ?, run = CASE WHEN ? THEN '' ELSE run END WHERE id = ? AND status = 'REVERSING'")
+                .params(taken ? REVERSED : APPLIED, taken, reference)
+                .update() == 1;
+            if (mine) {
+                this.audit.append(reference, taken ? REVERSED : "REVERSAL_REFUSED", DESK, JSON.createObjectNode()
+                    .put("referenceSentToBilling", reference + "/reversal").put("note", note).toString(), now);
+            }
+            return mine;
         });
     }
 
@@ -385,7 +432,7 @@ public class Credits implements Parking {
      */
     public boolean tryAgainAt(String reference, Instant leaseEnds, Instant next, int maxTries, Instant now) {
         return this.together.execute(transaction -> {
-            int changed = this.jdbc.sql("UPDATE asst_credit SET next_try_at = ? WHERE id = ? AND status = 'APPROVED' AND next_try_at = ?")
+            int changed = this.jdbc.sql("UPDATE asst_credit SET next_try_at = ? WHERE id = ? AND status IN ('APPROVED', 'REVERSING') AND next_try_at = ?")
                 .params(Timestamp.from(next), reference, Timestamp.from(leaseEnds))
                 .update();
             if (changed == 1 && triesOf(reference) >= maxTries) {
@@ -408,7 +455,7 @@ public class Credits implements Parking {
 
     /** Approved credits that the job has given up on: a person's work. */
     public List<Credit> leftForAPerson(int maxTries) {
-        return this.jdbc.sql(SELECT + "WHERE one.status = 'APPROVED' AND COALESCE(one.tries, 0) >= ? ORDER BY one.decided_at, one.id")
+        return this.jdbc.sql(SELECT + "WHERE one.status IN ('APPROVED', 'REVERSING') AND COALESCE(one.tries, 0) >= ? ORDER BY one.decided_at, one.id")
             .param(maxTries)
             .query(Credits::credit)
             .list();
@@ -425,7 +472,8 @@ public class Credits implements Parking {
                 row.getBigDecimal("amount"), row.getString("reason"), row.getString("status"),
                 row.getTimestamp("created_at").toInstant(), row.getString("decided_by"), row.getString("decided_note"),
                 row.getTimestamp("decided_at") == null ? null : row.getTimestamp("decided_at").toInstant(),
-                row.getInt("same_charge"), row.getString("applied_note"), row.getString("answer"), row.getString("same_as"));
+                row.getInt("same_charge"), row.getString("applied_note"), row.getString("answer"), row.getString("same_as"),
+                row.getString("reversal_by"), row.getString("reversal_note"));
     }
 
     /** Section 17: notes that the tools server turned the desk away (its token or its scope): nothing was written. */

@@ -36,7 +36,7 @@ class DeskWriterTest {
 
     static Credit approved(int billId, String code, String amount) {
         return new Credit("ref-1", 1042, "Take it off.", billId, code, "a charge", new BigDecimal(amount), new BigDecimal(amount),
-                "The model's reason.", Credits.APPROVED, Instant.now(), "asha.k", null, Instant.now(), 0, null, null, null);
+                "The model's reason.", Credits.APPROVED, Instant.now(), "asha.k", null, Instant.now(), 0, null, null, null, null, null);
     }
 
     @Test
@@ -66,6 +66,21 @@ class DeskWriterTest {
         assertThatThrownBy(() -> this.writer.write(approved(90311, "ROAM", "199.50")))
             .isInstanceOf(DeskWriter.NotStarted.class)
             .isNotInstanceOf(ToolRefusal.class);
+    }
+
+    @Test
+    void aCreditIsTakenBackUnderItsOwnReferenceAndWhoAskedForIt() {
+        Credit written = approved(90311, "ROAM", "399.00");
+        Credit back = new Credit(written.reference(), written.customerId(), written.request(), written.billId(), written.chargeCode(),
+                written.description(), written.chargeAmount(), written.amount(), written.reason(), Credits.REVERSING, written.since(),
+                written.decidedBy(), null, written.decidedAt(), 0, null, null, null, "asha.k", "It was given twice.");
+
+        assertThatCode(() -> this.writer.reverse(back)).doesNotThrowAnyException();
+
+        var call = this.server.calls.getLast();
+        assertThat(call.path("name").asString()).isEqualTo("reverseCredit");
+        assertThat(call.path("_meta").path("mobile.nimbus/reference").asString()).isEqualTo("ref-1");
+        assertThat(call.path("_meta").path("mobile.nimbus/approvedBy").asString()).isEqualTo("asha.k");
     }
 
     @Test

@@ -168,7 +168,7 @@ public class Billing {
     }
 
     /**
-     * Writes a credit against one charge line into billing. This changes data, and billing has no call that takes it back.
+     * Writes a credit against one charge line into billing. This changes data. Billing takes it back only with a credit of the opposite amount: see {@link #reverse}.
      * Billing writes a reference once: asking again under the same reference changes nothing, and is answered like the first time.
      *
      * @param by who asked, for billing's own record
@@ -184,6 +184,29 @@ public class Billing {
                 throw new NotTaken(response.getStatusCode().value());
             })
             .toBodilessEntity();
+    }
+
+    /** Section 17: what billing is sent to take a credit back. */
+    record RawReversal(String rsn, String crtBy, String ref) {
+    }
+
+    /**
+     * Takes back the credit that billing has under {@code creditReference}, with a row of the opposite amount under
+     * {@code reversalReference}. Asking again under the same reversal reference changes nothing.
+     *
+     * @return the amount taken back, in rupees, and the line
+     * @throws NotTaken when billing read the request and said no: no such credit, or taken back already under another name
+     */
+    public Credited reverse(int billId, String creditReference, String reason, String by, String reversalReference) {
+        RawWritten written = this.http.post()
+            .uri("/bills/{blId}/credits/{ref}/reversal", billId, creditReference)
+            .body(new RawReversal(reason, by, reversalReference))
+            .retrieve()
+            .onStatus(Billing::saysNo, (request, response) -> {
+                throw new NotTaken(response.getStatusCode().value());
+            })
+            .body(RawWritten.class);
+        return new Credited(BigDecimal.valueOf(-written.amt(), 2), written.ref());
     }
 
     private static Bill toBill(RawDetail detail) {

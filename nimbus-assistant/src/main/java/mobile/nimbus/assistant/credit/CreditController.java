@@ -86,7 +86,8 @@ public class CreditController {
         return this.credits.find(reference)
             .filter(one -> one.customerId() == customerId)
             .map(one -> ResponseEntity.ok(new Answer(one.reference(), one.status(),
-                    one.answer() != null ? one.answer() : Credits.sentence(one))))
+                    // A credit that is being taken back, or was, is told in our words: the answer of the time is out of date.
+                    one.answer() != null && !one.status().startsWith("REVERS") ? one.answer() : Credits.sentence(one))))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -205,6 +206,50 @@ public class CreditController {
         int closed = this.credits.expire(Instant.now());
         if (closed > 0) {
             log.info("CREDIT {} proposals expired: nobody decided in time", closed);
+        }
+    }
+
+    /** Section 17. Why an adviser takes a credit back: a sentence for the customer. */
+    public record Reversal(String note) {
+    }
+
+    /**
+     * Section 17. An adviser takes back a credit that was written: the way back after the step that cannot be undone. Only
+     * an adviser who logged in, with the scope for deciding (see {@link Advisers}). One request decides; the others get 409.
+     */
+    @PostMapping("/internal/credits/{reference}/reversal")
+    public ResponseEntity<?> reverse(@PathVariable String reference, @RequestBody Reversal reversal, @AuthenticationPrincipal Jwt adviser) {
+        if (adviser == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        // The login is written into billing's row, as for a decision: one line of at most 60 characters.
+        String by = adviser.getSubject();
+        if (by == null || by.isBlank() || by.length() > 60 || by.chars().anyMatch(Character::isISOControl)) {
+            return ResponseEntity.unprocessableEntity().build();
+        }
+        if (reversal.note() == null || reversal.note().isBlank() || reversal.note().length() > 300) {
+            return ResponseEntity.unprocessableEntity().body(ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Taking a credit back needs a sentence for the customer, at most 300 characters."));
+        }
+        if (this.credits.find(reference).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        String identity = "the login in a token from " + adviser.getIssuer() + ", scope "
+                + String.join(" ", Objects.requireNonNullElse(adviser.getClaimAsStringList("scope"), List.of()));
+        boolean yours = this.credits.reverse(reference, by, identity, reversal.note().strip(), Instant.now());
+        if (!yours) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new Decided(false, this.credits.find(reference).orElseThrow()));
+        }
+        log.info("CREDIT {} to be taken back, asked by {}", reference, adviser.getSubject());
+        try {
+            Credits.Credit after = this.desk.settle(reference);
+            // Billing refused it: the credit stands, and the row is back to APPLIED. The request was this adviser's, and
+            // it did not happen: 409, with the row that says so.
+            return ResponseEntity.status(after.status().equals(Credits.APPLIED) ? HttpStatus.CONFLICT : HttpStatus.OK)
+                .body(new Decided(true, after));
+        }
+        catch (CreditDesk.NotYetApplied later) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(new Decided(true, this.credits.find(reference).orElseThrow()));
         }
     }
 

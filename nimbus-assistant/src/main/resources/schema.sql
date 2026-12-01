@@ -79,3 +79,8 @@ ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS same_as VARCHAR(64);
 -- been tried, and when it may be tried next. While one instance works on it, that time is its lease.
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS tries       INT DEFAULT 0;
 ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS next_try_at TIMESTAMP WITH TIME ZONE;
+
+-- Section 17. A credit that was written and has to be taken back: who asked for that, why, and when.
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS reversal_by   VARCHAR(80);
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS reversal_note VARCHAR(300);
+ALTER TABLE asst_credit ADD COLUMN IF NOT EXISTS reversal_at   TIMESTAMP WITH TIME ZONE;

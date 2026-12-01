@@ -16,4 +16,12 @@ public interface CreditWriter {
      */
     void write(Credit credit);
 
+    /**
+     * Section 17. Takes back a credit that was written, with a credit of the opposite amount under a reference of its own.
+     * Asking again changes nothing more. The same exceptions as {@link #write(Credit)}.
+     */
+    default void reverse(Credit credit) {
+        throw new UnsupportedOperationException("This writer cannot take a credit back");
+    }
+
 }

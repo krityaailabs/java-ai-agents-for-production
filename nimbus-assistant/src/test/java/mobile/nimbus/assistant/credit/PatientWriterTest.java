@@ -23,7 +23,7 @@ class PatientWriterTest {
     static Credit approved(String reference) {
         return new Credit(reference, 1042, "Take it off.", 90311, "ROAM", "a charge", new BigDecimal("399.00"),
                 new BigDecimal("399.00"), "The model's reason.", Credits.APPROVED, Instant.now(), "asha.k", null, Instant.now(), 0,
-                null, null, null);
+                null, null, null, null, null);
     }
 
     /** A writer that fails the first few attempts as the test says, and then writes. */

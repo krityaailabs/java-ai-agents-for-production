@@ -141,6 +141,12 @@ public class PatientWriter implements CreditWriter {
         }
     }
 
+    /** Section 17: taking a credit back is a write too, with the same patience and the same breaker. */
+    @Override
+    public void reverse(Credit credit) {
+        patiently(credit, () -> this.writer.reverse(credit));
+    }
+
     /** For the tests, and for whoever wants to know before asking: the breaker. */
     CircuitBreaker breaker() {
         return this.breaker;

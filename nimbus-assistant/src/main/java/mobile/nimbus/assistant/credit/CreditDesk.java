@@ -50,6 +50,11 @@ public class CreditDesk {
      */
     public Credit settle(String reference) {
         Credit one = this.credits.find(reference).orElseThrow();
+        if (one.status().equals(Credits.REVERSING)) {
+            // Section 17: the way back after the write. A new credit of the opposite amount, never a deletion.
+            reverse(one);
+            return this.credits.find(reference).orElseThrow();
+        }
         if (one.status().equals(Credits.APPROVED)) {
             write(one);
             one = this.credits.find(reference).orElseThrow();
@@ -102,6 +107,42 @@ public class CreditDesk {
         this.credits.settled(one.reference(), Credits.APPLIED, null, Instant.now());
         log.info("CREDIT {} applied: {} rupees, bill {}, charge {}, customer {}, approved by {}", one.reference(), one.amount(),
                 one.billId(), one.chargeCode(), one.customerId(), one.decidedBy());
+    }
+
+    private void reverse(Credit one) {
+        try {
+            this.writer.reverse(one);
+        }
+        catch (ToolRefusal no) {
+            log.warn("CREDIT {} could not be taken back: {}", one.reference(), no.getMessage());
+            this.credits.reversed(one.reference(), false, no.getMessage(), Instant.now());
+            return;
+        }
+        catch (CallNotPermittedException open) {
+            // As for a credit: not tried at all, so nothing was taken back. It stays "being taken back", for the job.
+            log.warn("CREDIT {} is to be taken back and was not tried: the breaker is open", one.reference());
+            this.credits.notTried(one.reference(), Instant.now());
+            throw new NotYetApplied("Taking back " + one.reference() + " was not tried: the breaker is open", open);
+        }
+        catch (DeskWriter.NotStarted notStarted) {
+            log.warn("CREDIT {} is to be taken back and was not started: not enough time was left", one.reference());
+            this.credits.notStarted(one.reference(), Instant.now());
+            throw new NotYetApplied("Taking back " + one.reference() + " was not started", notStarted);
+        }
+        catch (DeskWriter.NotAllowed turnedAway) {
+            // Sure, and not billing: the tools server turned the desk away. Nothing was written; a later try may have a new token.
+            log.warn("CREDIT {} was not written: the tools server turned the desk away", one.reference());
+            this.credits.notAllowed(one.reference(), Instant.now());
+            throw new NotYetApplied("The tools server turned the desk away for " + one.reference(), turnedAway);
+        }
+        catch (RuntimeException unknown) {
+            log.warn("CREDIT {} is to be taken back and that is not known to be done: {}", one.reference(), unknown.toString());
+            this.credits.notConfirmed(one.reference(), unknown.getClass().getSimpleName(), Instant.now());
+            throw new NotYetApplied("Billing did not confirm taking back " + one.reference(), unknown);
+        }
+        this.credits.reversed(one.reference(), true, null, Instant.now());
+        log.info("CREDIT {} taken back: {} rupees, bill {}, charge {}, asked by {}", one.reference(), one.amount(), one.billId(),
+                one.chargeCode(), one.reversalBy());
     }
 
     /**

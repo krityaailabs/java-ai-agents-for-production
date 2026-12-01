@@ -35,6 +35,9 @@ public class DeskWriter implements CreditWriter {
     /** The tools server's sentence for a write it did not start because the desk would have stopped waiting. In the contract. */
     static final String NO_TIME = "There is not enough time left to write this credit. Nothing was written.";
 
+    /** Section 17: the same for a reversal. */
+    static final String NO_TIME_TO_REVERSE = "There is not enough time left to take this credit back. Nothing was changed.";
+
     /**
      * Section 17: the tools server turned the desk away (its token, or its scope). Sure, and nothing was written; not a no
      * about the credit, and not billing's fault. Neither asked again nor counted against billing: a person must look.
@@ -121,6 +124,36 @@ public class DeskWriter implements CreditWriter {
             if (said.toString().strip().equals(COULD_NOT_FETCH)) {
                 // Not a no. The server asked billing and got no answer that it could use.
                 throw new OutcomeUnknown("The tools server could not say whether billing took the credit");
+            }
+            throw new ToolRefusal(said.toString().strip());
+        }
+    }
+
+    /** Section 17: takes back a credit that was written under the proposal's reference. The same answers as a write. */
+    @Override
+    public void reverse(Credit credit) {
+        ObjectNode arguments = Credits.JSON.createObjectNode()
+            .put("billId", credit.billId())
+            .put("reason", "Taken back by an adviser: the credit should not have been given.");
+        JsonNode result;
+        try {
+            result = this.wire.callTool("reverseCredit", arguments, credit.customerId(), Map.of(APPROVED_BY, credit.reversalBy(),
+                    REFERENCE, credit.reference(), BUDGET, this.budgetMillis));
+        }
+        catch (McpWire.Refused refused) {
+            throw new NotAllowed("The tools server turned the desk away: " + refused.getMessage(), refused);
+        }
+        catch (RuntimeException noAnswer) {
+            throw new OutcomeUnknown("The tools server gave no answer that says whether the credit was taken back", noAnswer);
+        }
+        if (result.path("isError").asBoolean(false)) {
+            StringBuilder said = new StringBuilder();
+            result.path("content").forEach(part -> said.append(part.path("text").asString("")));
+            if (said.toString().strip().equals(NO_TIME_TO_REVERSE)) {
+                throw new NotStarted();
+            }
+            if (said.toString().strip().equals(COULD_NOT_FETCH)) {
+                throw new OutcomeUnknown("The tools server could not say whether billing took the credit back");
             }
             throw new ToolRefusal(said.toString().strip());
         }

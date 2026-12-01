@@ -59,8 +59,10 @@ class ToolsServerTest {
         assertThat(list).contains("\"name\":\"recentBills\"", "\"name\":\"bill\"", "\"name\":\"amountDue\"");
         // As many hints as there are input schemas, however many tools there are. Exactly one says that it does not only read.
         int tools = list.split("\"inputSchema\"", -1).length - 1;
-        assertThat(list.split("\"readOnlyHint\":true", -1)).hasSize(tools);
-        assertThat(list.split("\"readOnlyHint\":false", -1)).hasSize(2);
+        // From section 17 two say so: the credit, and taking one back.
+        assertThat(list.split("\"readOnlyHint\":true", -1)).hasSize(tools - 1);
+        assertThat(list.split("\"readOnlyHint\":false", -1)).hasSize(3);
+        assertThat(list).containsPattern("\"name\":\"reverseCredit\".*\"readOnlyHint\":false");
         assertThat(list).containsPattern("\"name\":\"applyCredit\".*\"readOnlyHint\":false");
         assertThat(list).doesNotContain("\"destructiveHint\":true");
     }
