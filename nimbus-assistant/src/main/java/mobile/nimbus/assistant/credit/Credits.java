@@ -6,6 +6,8 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,14 +16,17 @@ import mobile.nimbus.assistant.loop.Parked;
 import mobile.nimbus.assistant.loop.Parking;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -112,13 +117,23 @@ public class Credits implements Parking {
 
     private final Duration expireAfter;
 
+    /** What the agent is made of, for the trail. Null where nobody gave it, as in tests of this class alone. */
+    private final MadeWith madeWith;
+
     public Credits(JdbcClient jdbc, PlatformTransactionManager transactions, CreditAudit audit,
             @Value("${nimbus.credits.expire-after}") Duration expireAfter) {
+        this(jdbc, transactions, audit, expireAfter, null);
+    }
+
+    @Autowired
+    public Credits(JdbcClient jdbc, PlatformTransactionManager transactions, CreditAudit audit,
+            @Value("${nimbus.credits.expire-after}") Duration expireAfter, MadeWith madeWith) {
         this.jdbc = jdbc;
         // Every change to a proposal and its entry in the audit trail are one transaction: both happen, or neither.
         this.together = new TransactionTemplate(transactions);
         this.audit = audit;
         this.expireAfter = expireAfter;
+        this.madeWith = madeWith;
     }
 
     /** What the audit trail calls the parts of this service. A person is called what the advisers' screen called them. */
@@ -154,6 +169,19 @@ public class Credits implements Parking {
         // Two things side by side: what the model asked for, in its own words, and what billing has.
         detail.set("proposedByTheModel", JSON.readTree(parked.proposal().arguments()));
         detail.set("checkedAgainstBilling", checked);
+        // What proposed it, and what it had read before it did. The run that holds this is deleted once the customer
+        // is answered; the trail is what is left for whoever has to answer for the credit later.
+        if (this.madeWith != null) {
+            detail.set("madeWith", this.madeWith.describe());
+        }
+        try {
+            detail.set("lookedAt", lookedAt(parked));
+        }
+        catch (RuntimeException unreadable) {
+            // Detail the trail cannot read must not cost the customer the proposal. The trail says so, and the log says why.
+            log.warn("The run of proposal {} could not be read for the trail", parked.runId(), unreadable);
+            detail.put("lookedAt", "the run could not be read: " + unreadable.getClass().getSimpleName());
+        }
         // Section 17: a run that was taken over after it had proposed proposes again, under its own name. That is this
         // proposal, made once: it is answered as it stands.
         Optional<Credit> already = find(one.reference());
@@ -221,6 +249,76 @@ public class Credits implements Parking {
             .list()
             .stream()
             .findFirst();
+    }
+
+    /**
+     * The tool calls of a run whose results the model had read before it proposed, each with what the tool returned,
+     * as the model was given it.
+     * The tools read billing, and billing's rows change: a bill is paid, a credit is added. So the result is kept
+     * as it was at that moment, and not looked up again later.
+     */
+    static JsonNode lookedAt(Parked parked) {
+        List<JsonNode> items = new ArrayList<>();
+        JSON.readTree(parked.run()).path("conversation").forEach(items::add);
+        Map<String, String> results = new HashMap<>();
+        int proposal = items.size();
+        for (int i = 0; i < items.size(); i++) {
+            JsonNode item = items.get(i);
+            if (item.path("type").asString().equals("function_call_output")) {
+                results.put(item.path("call_id").asString(), item.path("output").asString());
+            }
+            if (item.path("type").asString().equals("function_call") && item.path("call_id").asString().equals(parked.proposal().callId())) {
+                proposal = Math.min(proposal, i);
+            }
+        }
+        if (proposal == items.size()) {
+            // Without the proposal's own call, nothing tells what came before it. Said so, rather than guessed.
+            return JSON.getNodeFactory().textNode("the proposal's call is not in the saved run");
+        }
+        // The reply that holds the proposal may hold other calls too. Their results came after the model had
+        // proposed, so the model never read them before it did: the reply's items are left out.
+        int reply = proposal;
+        while (reply > 0 && sameReply(items.get(reply - 1))) {
+            reply--;
+        }
+        ArrayNode calls = JSON.createArrayNode();
+        for (JsonNode item : items.subList(0, reply)) {
+            if (!item.path("type").asString().equals("function_call")) {
+                continue;
+            }
+            ObjectNode call = calls.addObject().put("tool", item.path("name").asString());
+            String arguments = item.path("arguments").asString("");
+            try {
+                call.set("arguments", JSON.readTree(arguments));
+            }
+            catch (JacksonException notJson) {
+                // A model sometimes sends arguments that are not JSON; the loop asked it again. Kept as sent.
+                call.put("argumentsAsSent", arguments);
+            }
+            if (!results.containsKey(item.path("call_id").asString())) {
+                // A call the loop never answered: no result, which is not the same as an empty one.
+                call.putNull("result");
+                continue;
+            }
+            String result = results.get(item.path("call_id").asString());
+            int characters = result.codePointCount(0, result.length());
+            if (characters > MAX_RESULT) {
+                call.put("resultCutAfter", MAX_RESULT).put("resultLength", characters);
+                result = result.substring(0, result.offsetByCodePoints(0, MAX_RESULT));
+            }
+            call.put("result", result);
+        }
+        return calls;
+    }
+
+    /** The most of one tool result that goes into the trail, in characters. A bill is far shorter. */
+    static final int MAX_RESULT = 4000;
+
+    /** Whether an item of the conversation is a part of a reply of the model: a call, a reasoning item or the model's words. */
+    private static boolean sameReply(JsonNode item) {
+        String type = item.path("type").asString();
+        return type.equals("function_call") || type.equals("reasoning")
+                || (type.equals("message") && item.path("role").asString().equals("assistant"));
     }
 
     /** What the customer is told while a proposal waits. Written by us, from what billing has, and not by the model. */
@@ -347,6 +445,9 @@ public class Credits implements Parking {
             if (mine) {
                 ObjectNode detail = JSON.createObjectNode().put("answer", answer)
                     .put("writtenBy", byTheModel ? "the model, and checked" : "this service: a sentence of ours");
+                if (byTheModel && this.madeWith != null) {
+                    detail.set("madeWith", this.madeWith.describe());
+                }
                 this.audit.append(reference, "ANSWERED", AGENT, detail.toString(), now);
             }
             return mine;

@@ -21,3 +21,4 @@ when one is badly formed, when a test it names does not exist, or when this list
 | [0007](0007-offered-tools-are-pinned.md) | A tool is offered to a model only with a pin of its words | accepted |
 | [0008](0008-the-loop-is-ours.md) | The agent loop is our own code, not a framework's | accepted |
 | [0009](0009-one-agent-not-a-team.md) | Self-service stays one agent, not a supervisor with specialists | accepted |
+| [0010](0010-the-trail-says-what-proposed-and-what-it-read.md) | The trail says what proposed a credit and what it had read | accepted |
