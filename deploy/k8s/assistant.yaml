@@ -75,6 +75,13 @@ spec:
             - configMapRef:
                 name: assistant-config
           env:
+            # From the Secret that deploy/k8s/secret.sh makes from your shell. Read once, when the
+            # container starts: a new key reaches a pod only when the pod is started again.
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-secrets
+                  key: OPENAI_API_KEY
             - name: NIMBUS_POLICIES_PROMPT
               value: v4
           resources:
