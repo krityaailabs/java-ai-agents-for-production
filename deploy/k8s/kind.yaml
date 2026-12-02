@@ -1,0 +1,15 @@
+# A Kubernetes cluster for the laptop: one node, in one Docker container (section 24).
+#   kind create cluster --name nimbus-s24 --config deploy/k8s/kind.yaml --kubeconfig kubeconfig
+# With --kubeconfig, kind writes the address and keys of this cluster into that file only, and
+# leaves ~/.kube/config as it was. Every kubectl command then needs KUBECONFIG=kubeconfig.
+# The assistant's Service is a NodePort on 30080; this maps it to 127.0.0.1:8124 on your machine,
+# so that requests from your terminal go through the Service and are shared out among its pods.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8124
+        listenAddress: "127.0.0.1"
+        protocol: TCP

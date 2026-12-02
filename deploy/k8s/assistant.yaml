@@ -1,0 +1,137 @@
+# The assistant on Kubernetes (section 24). PostgreSQL and billing stay where docker compose runs
+# them, on your machine, which a pod reaches as host.docker.internal. In a company those are
+# services of their own, with addresses of their own.
+# Not wired here: the tools server, the authorization server and, behind the tools server, the
+# provisioning simulator. Their addresses in application.properties say localhost, and in a pod
+# that is the pod itself. So in this cluster the questions about our rules work (/policy/ask and
+# /internal/policy/ask), and what needs those servers does not: bills through the tools server,
+# credits, an adviser's token. A real deployment gives each of them an address, as below.
+# The workers of sections 19 and 20 and their broker are other services and are not deployed here,
+# and no pod sends traces: the collector of section 23 is not in the cluster either.
+# Every pod also runs the service's scheduled jobs. They are written for several instances
+# (section 17): a pod claims a row in the database before it works on it.
+# Loading the documents (ingestion, POST /internal/policy/ingest) is NOT written for several instances:
+# its guard against two runs at once is inside one process. Two pods that load at the same time can
+# each delete the other's pieces. Until that lock is in the database, as section 17's lease is, start
+# ingestion from one place only: on the laptop, or with kubectl exec in one pod.
+#   kubectl apply -f deploy/k8s/assistant.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nimbus
+---
+# What differs from the laptop defaults in application.properties. No secret is in here.
+# No profile is set, so the pods run the default one, replay: the answers come from the recordings
+# in the image, and the provider's key is not used. A real deployment sets SPRING_PROFILES_ACTIVE
+# to live here; lecture 24.4 does it for one question.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: assistant-config
+  namespace: nimbus
+data:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://host.docker.internal:5432/nimbus
+  NIMBUS_BILLING_BASE_URL: http://host.docker.internal:8082
+  NIMBUS_FALLBACK_BASE_URL: http://host.docker.internal:11434
+  # Liveness and readiness on the port that serves customers: a probe on another port could pass
+  # while this one is broken.
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ADD_ADDITIONAL_PATHS: "true"
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+  # The counters stay on the management port of section 23, 8098, which the Service does not publish.
+  # On the laptop that port listens on 127.0.0.1 only; in a pod the cluster has to reach it.
+  MANAGEMENT_SERVER_ADDRESS: 0.0.0.0
+  # The places this service may connect to (section 22), as they are called from inside a pod: PostgreSQL
+  # and billing on your machine, the model on your machine, and the replay server in the pod itself.
+  NIMBUS_EGRESS_LOCAL: host.docker.internal:5432,host.docker.internal:8082,host.docker.internal:11434,localhost:8099
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assistant
+  namespace: nimbus
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nimbus-assistant
+      track: stable
+  template:
+    metadata:
+      labels:
+        app: nimbus-assistant
+        track: stable
+    spec:
+      # The pause of preStop (below), then up to 30 seconds for the answers being written to finish.
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: assistant
+          image: nimbus-assistant:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+            - containerPort: 8098
+          envFrom:
+            - configMapRef:
+                name: assistant-config
+          env:
+            - name: NIMBUS_POLICIES_PROMPT
+              value: v4
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 1Gi
+          # A pod that is being stopped is taken out of the Service at the same moment as it is
+          # told to stop, and the two take different paths through the cluster. These seconds
+          # let the Service forget the pod before the pod stops taking connections.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          # Until the first answer of this probe, the other two wait. A start takes a while.
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 60
+          # A failed liveness probe restarts the pod, and a restart ends every request the pod is working
+          # on. The probe is answered by the same threads as the questions, and a question can wait
+          # 21 seconds for the provider (10 s, one retry) or 60 for the model on our machine. So this
+          # probe is patient: 5 seconds for an answer (the default is 1), and 9 misses in a row, 90
+          # seconds, before the pod counts as dead. That is longer than the slowest request we allow.
+          # Readiness below is less patient on purpose: a pod that cannot answer within 3 seconds, three
+          # times, gets no new requests for a while, and nothing is ended.
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 9
+          # Ready means: this process can take requests. Not: the model provider answers. A
+          # provider that is down would otherwise take every pod out of the Service at once.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+---
+# One address for every pod with the label app=nimbus-assistant, stable or canary.
+apiVersion: v1
+kind: Service
+metadata:
+  name: assistant
+  namespace: nimbus
+spec:
+  type: NodePort
+  selector:
+    app: nimbus-assistant
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30080
