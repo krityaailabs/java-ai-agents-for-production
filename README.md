@@ -262,3 +262,14 @@ docker compose -f docker/observe/compose.yml run --rm rules-test
 A week of the advisers' questions, as the old screen and the new one send them:
 `java labs/s23/Traffic.java apart` and `java labs/s23/Traffic.java calls`. What each costs for
 every right answer: `curl -s -X POST "localhost:8080/internal/meter/calls?mode=calls&takes=3"`.
+## The architecture board's folder (section 26)
+
+`docs/decisions` holds the decision records: one file for each decision a board would ask about,
+with an owner, a date to look again and what holds it. `DecisionRecordsTest` fails when a record
+is badly formed or names a test that does not exist; `BoardRulesTest` holds the decisions that no
+other test held; `DecisionRecordsOverdueTest` runs only with `-Dnimbus.board=strict`.
+
+`docs/board` holds the readiness review of the credit agent and its paper for the board.
+`java docs/board/Readiness.java` (from the repository's root, after the tests) prints the evidence: every
+record with the result of each test that holds it in the last run, and every accepted evaluation
+failure with the day it ends.
