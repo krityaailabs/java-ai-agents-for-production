@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import mobile.nimbus.assistant.policy.Chunker.Chunk;
+import mobile.nimbus.assistant.release.Provider;
+import mobile.nimbus.assistant.release.ProviderSkipped;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
@@ -14,6 +16,7 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -162,11 +165,56 @@ public class PolicyIndex {
             case KEYWORD -> byWords(question, howMany, reader);
             // Each list is much longer than what is asked for. A piece that is first by words and
             // twelfth by meaning has to be in both lists to get the points of both.
-            case HYBRID -> Fusion.reciprocalRank(
-                    List.of(byMeaning(question, Math.max(howMany, this.candidates), reader, lowest),
-                            byWords(question, Math.max(howMany, this.candidates), reader)),
-                    howMany, this.rankConstant);
+            case HYBRID -> {
+                List<Hit> meaning = byMeaningWhileTheProviderAnswers(question, Math.max(howMany, this.candidates), reader, lowest);
+                List<Hit> hits = Fusion.reciprocalRank(
+                        List.of(meaning, byWords(question, Math.max(howMany, this.candidates), reader)),
+                        howMany, this.rankConstant);
+                // From section 24: half a search that finds nothing has not shown that our documents
+                // hold nothing. The person is told that we cannot answer now, not that we have no rule.
+                if (meaning == NOT_SEARCHED && hits.isEmpty()) {
+                    throw new ProviderSkipped(this.provider.remaining());
+                }
+                yield hits;
+            }
         };
+    }
+
+    /** From section 24: the answer of a search by meaning that was not made, because the provider is down. */
+    private static final List<Hit> NOT_SEARCHED = java.util.Collections.unmodifiableList(new java.util.ArrayList<>());
+
+    /** From section 24: what this service knows about the provider, which also makes the embeddings. */
+    private Provider provider;
+
+    @Autowired(required = false)
+    void setProvider(Provider provider) {
+        this.provider = provider;
+    }
+
+    /**
+     * The search by meaning needs the provider: the question has to be embedded by the same model
+     * that embedded the pieces, and no other model's vectors can be compared with them. When the
+     * provider is down, a hybrid search goes on with the search by words alone.
+     */
+    private List<Hit> byMeaningWhileTheProviderAnswers(String question, int howMany, Reader reader, double lowest) {
+        if (this.provider == null) {
+            return byMeaning(question, howMany, reader, lowest);
+        }
+        if (this.provider.skipped()) {
+            log.info("POLICY the provider failed a moment ago; searching by words only");
+            return NOT_SEARCHED;
+        }
+        try {
+            return byMeaning(question, howMany, reader, lowest);
+        }
+        catch (RuntimeException ex) {
+            if (!Provider.trouble(ex)) {
+                throw ex;
+            }
+            this.provider.failed();
+            log.warn("POLICY the question could not be embedded ({}); searching by words only", Provider.firstLine(ex));
+            return NOT_SEARCHED;
+        }
     }
 
     /*

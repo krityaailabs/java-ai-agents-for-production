@@ -10,6 +10,7 @@ import mobile.nimbus.assistant.meter.AnswerCache;
 import mobile.nimbus.assistant.meter.Routes;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
 import mobile.nimbus.assistant.policy.PolicyIndex.How;
+import mobile.nimbus.assistant.release.ProviderGate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -134,7 +135,10 @@ public class PolicyAnswers {
         }
         var request = this.chatClient.prompt()
             .system(this.prompts.text("policy-" + prompt).replace("{reader}", reader == Reader.ADVISER ? FOR_ADVISERS : FOR_CUSTOMERS))
-            .user(withSources(question, hits));
+            .user(withSources(question, hits))
+            // From section 24: the feature this call belongs to. While the provider is down, its calls
+            // fail at once (ProviderGate), and a feature may be answered by another model.
+            .advisors(advisors -> advisors.param(ProviderGate.FEATURE, reader == Reader.ADVISER ? "policy-adviser" : "policy-customer"));
         if (this.route != null) {
             request = request.options(OpenAiResponsesChatOptions.builder()
                 .reasoningEffort(Routes.orNull(this.route.effort()))
