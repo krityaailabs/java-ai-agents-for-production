@@ -1,0 +1,61 @@
+{
+  "path" : "/local/api/chat",
+  "take" : 2,
+  "request" : {
+    "model" : "mistral:7b-instruct-q4_K_M",
+    "messages" : [ {
+      "role" : "system",
+      "content" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences."
+    }, {
+      "role" : "user",
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Waiving the fee\n\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[3] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4471\n\nCode 4471 is the late payment fee for an earlier bill that was paid late or is still unpaid.\n\nQuestion: Can I get the late fee removed?"
+    } ],
+    "stream" : false,
+    "format" : {
+      "$schema" : "https://json-schema.org/draft/2020-12/schema",
+      "type" : "object",
+      "properties" : {
+        "answer" : {
+          "type" : "string",
+          "description" : "the answer for the customer, or an empty text if found is false"
+        },
+        "found" : {
+          "type" : "boolean",
+          "description" : "true if the sources contain the answer to the question, false if they do not"
+        },
+        "sources" : {
+          "description" : "the numbers of the sources the answer was taken from",
+          "type" : "array",
+          "items" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "required" : [ "answer", "found", "sources" ],
+      "additionalProperties" : false
+    },
+    "tools" : [ ],
+    "options" : { }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 814,
+    "body" : {
+      "model" : "mistral:7b-instruct-q4_K_M",
+      "created_at" : "2026-12-02T04:00:16.2771149Z",
+      "message" : {
+        "role" : "assistant",
+        "content" : "{\n\"answer\": \"No, our rules do not remove late fees.\",\n\"found\": false\n\n\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t,\"sources\": [1,2,3,4]\n}"
+      },
+      "done" : true,
+      "done_reason" : "stop",
+      "total_duration" : 813510200,
+      "load_duration" : 15695400,
+      "prompt_eval_count" : 642,
+      "prompt_eval_duration" : 11296500,
+      "eval_count" : 59,
+      "eval_duration" : 635014300
+    }
+  }
+}

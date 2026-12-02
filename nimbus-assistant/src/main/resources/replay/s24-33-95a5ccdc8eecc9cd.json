@@ -1,0 +1,61 @@
+{
+  "path" : "/local/api/chat",
+  "take" : 2,
+  "request" : {
+    "model" : "mistral:7b-instruct-q4_K_M",
+    "messages" : [ {
+      "role" : "system",
+      "content" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences."
+    }, {
+      "role" : "user",
+      "content" : "Sources:\n\n[1] from the document \"Disputing a charge\", version 2026-02\nDisputing a charge: How long it takes\n\nNimbus Mobile answers a dispute within 10 working days. If the dispute is upheld, the amount is credited on the next bill. If it is not upheld, the amount becomes due 15 days after the customer has been told, and the reasons are given in writing.\n\n[2] from the document \"Disputing a charge\", version 2026-02\nDisputing a charge: Time limit\n\nA charge can be disputed within 60 days of the date of the bill on which it appears. After 60 days a dispute is accepted only if the customer could not have known about the charge earlier.\n\n[3] from the document \"Disputing a charge\", version 2026-02\nDisputing a charge: What happens to the charge\n\nWhile a dispute is open, the disputed amount does not have to be paid, and no late payment fee is charged on it. The rest of the bill is due as usual.\n\n[4] from the document \"Disputing a charge\", version 2026-02\nDisputing a charge: Packs and add-ons bought by mistake\n\nA pack or add-on bought by mistake is handled under the cancellation rules of that pack, not as a dispute.\n\nQuestion: How long does Nimbus take to answer a dispute?"
+    } ],
+    "stream" : false,
+    "format" : {
+      "$schema" : "https://json-schema.org/draft/2020-12/schema",
+      "type" : "object",
+      "properties" : {
+        "answer" : {
+          "type" : "string",
+          "description" : "the answer for the customer, or an empty text if found is false"
+        },
+        "found" : {
+          "type" : "boolean",
+          "description" : "true if the sources contain the answer to the question, false if they do not"
+        },
+        "sources" : {
+          "description" : "the numbers of the sources the answer was taken from",
+          "type" : "array",
+          "items" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "required" : [ "answer", "found", "sources" ],
+      "additionalProperties" : false
+    },
+    "tools" : [ ],
+    "options" : { }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 447,
+    "body" : {
+      "model" : "mistral:7b-instruct-q4_K_M",
+      "created_at" : "2026-12-02T04:00:47.4567055Z",
+      "message" : {
+        "role" : "assistant",
+        "content" : "{ \"answer\": \"Our rules state that we answer a dispute within 10 working days.\", \"found\": true, \"sources\": [1] }"
+      },
+      "done" : true,
+      "done_reason" : "stop",
+      "total_duration" : 446960900,
+      "load_duration" : 16018400,
+      "prompt_eval_count" : 664,
+      "prompt_eval_duration" : 12528300,
+      "eval_count" : 33,
+      "eval_duration" : 330991600
+    }
+  }
+}

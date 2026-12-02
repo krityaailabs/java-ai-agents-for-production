@@ -1,0 +1,61 @@
+{
+  "path" : "/local/api/chat",
+  "take" : 3,
+  "request" : {
+    "model" : "mistral:7b-instruct-q4_K_M",
+    "messages" : [ {
+      "role" : "system",
+      "content" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences."
+    }, {
+      "role" : "user",
+      "content" : "Sources:\n\n[1] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Introduction\n\nNimbus Mobile has three postpaid plans. All prices are in Indian rupees for one month and do not include tax at 18%.\n\n[2] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Changing plan\n\nA customer can change plan once in a billing month. A change to a more expensive plan takes effect at once, and the difference is charged for the rest of the month. A change to a cheaper plan takes effect at the start of the next billing month.\n\n[3] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4412\n\nCode 4412 is the difference in price after a change to a more expensive plan, for the rest of the billing month.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4411\n\nCode 4411 is the monthly price of the plan, charged in advance for the coming billing month.\n\nQuestion: Do the prices of the plans include tax?"
+    } ],
+    "stream" : false,
+    "format" : {
+      "$schema" : "https://json-schema.org/draft/2020-12/schema",
+      "type" : "object",
+      "properties" : {
+        "answer" : {
+          "type" : "string",
+          "description" : "the answer for the customer, or an empty text if found is false"
+        },
+        "found" : {
+          "type" : "boolean",
+          "description" : "true if the sources contain the answer to the question, false if they do not"
+        },
+        "sources" : {
+          "description" : "the numbers of the sources the answer was taken from",
+          "type" : "array",
+          "items" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "required" : [ "answer", "found", "sources" ],
+      "additionalProperties" : false
+    },
+    "tools" : [ ],
+    "options" : { }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 374,
+    "body" : {
+      "model" : "mistral:7b-instruct-q4_K_M",
+      "created_at" : "2026-12-02T04:01:38.9569208Z",
+      "message" : {
+        "role" : "assistant",
+        "content" : "{\n\"answer\": \"The prices mentioned are exclusive of tax.\",\n\"found\": true,\n\"sources\": [1]\n}"
+      },
+      "done" : true,
+      "done_reason" : "stop",
+      "total_duration" : 373345800,
+      "load_duration" : 40857200,
+      "prompt_eval_count" : 617,
+      "prompt_eval_duration" : 8259700,
+      "eval_count" : 31,
+      "eval_duration" : 240158100
+    }
+  }
+}

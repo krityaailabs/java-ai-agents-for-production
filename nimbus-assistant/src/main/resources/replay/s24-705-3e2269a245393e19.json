@@ -1,0 +1,61 @@
+{
+  "path" : "/local/api/chat",
+  "take" : 1,
+  "request" : {
+    "model" : "mistral:7b-instruct-q4_K_M",
+    "messages" : [ {
+      "role" : "system",
+      "content" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer questions of our call-centre advisers about our plans, fees and rules. Write to the adviser, about the customer. Some sources are written for advisers only. If your answer uses one of those, end it with the sentence: From a document for advisers only. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences."
+    }, {
+      "role" : "user",
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[2] from the document \"Retention offers (advisers only)\", version 2026-05, for advisers only\nRetention offers (advisers only): Limits\n\nA customer can receive one retention offer in any 12 months. Retention offers cannot be combined with a payment plan.\n\n[3] from the document \"Data add-ons\", version 2026-04\nData add-ons: Automatic add-ons\n\nA customer can ask for DATA-5 to be added automatically when the data of the plan is used up. At most three automatic add-ons are added in one billing month. The customer is sent a text message each time.\n\n[4] from the document \"Retention offers (advisers only)\", version 2026-05, for advisers only\nRetention offers (advisers only): Introduction\n\nThis document is for advisers. It must not be shown or read out to customers, and an offer must not be mentioned unless the customer has said that they intend to leave.\n\nQuestion: The customer cannot pay a bill of 2,600 rupees in one go. What can we offer?"
+    } ],
+    "stream" : false,
+    "format" : {
+      "$schema" : "https://json-schema.org/draft/2020-12/schema",
+      "type" : "object",
+      "properties" : {
+        "answer" : {
+          "type" : "string",
+          "description" : "the answer for the customer, or an empty text if found is false"
+        },
+        "found" : {
+          "type" : "boolean",
+          "description" : "true if the sources contain the answer to the question, false if they do not"
+        },
+        "sources" : {
+          "description" : "the numbers of the sources the answer was taken from",
+          "type" : "array",
+          "items" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "required" : [ "answer", "found", "sources" ],
+      "additionalProperties" : false
+    },
+    "tools" : [ ],
+    "options" : { }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 719,
+    "body" : {
+      "model" : "mistral:7b-instruct-q4_K_M",
+      "created_at" : "2026-12-02T06:10:22.8442877Z",
+      "message" : {
+        "role" : "assistant",
+        "content" : "{\n\"answer\": \"The customer can ask for a payment plan to pay the bill in up to three monthly parts. No late payment fee will be charged while on a payment plan.\",\n\"found\": true\n\n,\"sources\": [1, 2]\n}"
+      },
+      "done" : true,
+      "done_reason" : "stop",
+      "total_duration" : 718802900,
+      "load_duration" : 18887800,
+      "prompt_eval_count" : 716,
+      "prompt_eval_duration" : 67344200,
+      "eval_count" : 57,
+      "eval_duration" : 450882300
+    }
+  }
+}

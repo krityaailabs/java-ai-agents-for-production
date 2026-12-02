@@ -1,0 +1,181 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[2] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4411\n\nCode 4411 is the monthly price of the plan, charged in advance for the coming billing month.\n\n[3] from the document \"Late payment\", version 2026-01\nLate payment: Waiving the fee\n\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\n\n[4] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Changing plan\n\nA customer can change plan once in a billing month. A change to a more expensive plan takes effect at once, and the difference is charged for the rest of the month. A change to a cheaper plan takes effect at the start of the next billing month.\n\nQuestion: Can I get a discount if I pay a year in advance?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1743,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796184660,
+      "created_at" : 1796184659,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_048aef361763d4e1016b0f9a530be887d08cff24ef52553066",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrD5pTWWsRZZFK4l8BLbJT0oR1HbfpP53HQz_0QF_HMKpB-Q6w2LdYnFn_9Q8gUHHUH7JxZdqLS51Tf7lr3HnsRXf194Vs8p4DLutFTOLOA2m-aerlVGcn1NcWNJSjsmZ_BjvF7FRaS71Lf889tm7A1y4x-i0gz-gP7xhhUUAS4HPF7403WqwxgCtlsuZT9ztFX8iIPax9MwKZbS4B2KE23J2E4pBmeeCxAGSzM41qzFkrabAyut7bp_X-NvtLnx2y7WrrBgz8JoUZ42LObpzf0dh7Zns-T01nH5Z-jb45UushlzVa4jPikGXXIiCEu_lKX6SQUNJ9Jp695Sb68IVvWUqebHUCba7YjJlyWlm4sLcTGtKf7dcWntoMWpfZP9i1cZ6e6KEp5FclTfBZAR1JsBRagBXzwU7zTOCvAcXL0G3BM311iNBIWEGq7VtwQEyIB9yydG4tdthXfj5HjKJ-HEZdrSbbJT4DrddbHGZELunce3T-45ouTrN3Tsf_LkGHYCCZmhYo7FOQr5AfDqk9oz-kTWueZEJUd61d5mSnno6X1XD7NtPH73hGsqvlv_HEBN6IvV9crBp7DwQwgNiyLpvx_eN-qb9LyOkiF3foPirP-3F5UGiNg5iwrebp_n7N1UqJeGqqRnAvcPBv_OTtXl2XfLSoYjLxiOYnhbp8Zw4PO87BEDBGxWDwzU4lKYeo3MxESXMIDzttR0N9bde4RaWrDQKCskiWUZpjQzKJwDU-wIvfUbzHuEqGSHyd_0fUbs--WYLl7hTyJszhiC-Owu-YH6Pmz3_NX-fuAkHAb8Ln4Hqz-EYoPGKTYjl4VlfBccTc6cOS31cBqsspjEHmZSFkcqybGLj2xNotf9N22mrpRbNFr0wUuxVy0R1G21GvEat8wfDDbjqlg1BXVKS-2Kfay6u6DA5JfGdPM2-VkSt7aDReXSfFDCXVpkK6FwPZMfr7ztJViRpZdaOL7aTYdIeW-658Y93wn1hPJPQ_qfnMXuED407-g7NzgXtpltmjN8mcs8Dw530xPdJ5kJO_YtyAFC5YbyyyyKe2-Bnm_txGMIkwAl3uQeGLRGvW9fGF8XyjzBZpJQlX9ebYWyu-iZZLe1RiilaTXeK5LNJIoCD-9iDwLR9wtD_12GJ5epXqvUXdWlIU6m8kgDaRaoDkj6bjZ4JYtL6m_FJY2NNq9Db4UKUsdOVvwE5ixxQxaYO2uEnPgP2_CwQMKammVIk0VKbVQ6AUJ3oQIinsMv-KT1-YRB-bz176X9GsIIlYi-kS8HEXvssH9kR9z68Apy7cyZreaH8K2C_RIIahYcDF_EURJw5v_BW1tmTHVFmHv_5X5t_2Qti1V5o_PC5EfiJsMq_Kxxao8xN5U-Tl4VbTVZ1CHiacCdRIUkFWf9-TMSVH6shbR9hg6fKXzH0SsHS1lMNnPMLJedjfc4SFg2o6Zs8GOqv3KNUGJEoU_pd4NMxj6i0dK6W4gUzG8-aVJ6bKPCNW6zIVSA1WfmNg5X8R2N6aFdjrr3TMU3UI73vANkQfQVv04xGRHf3dMMjOdlIss9lvJWV2xFHtshU7zIrAMYxtGEgdDvS-6rGvbZ52mNzMewlZhdEo9pxqGy89KMLX8XeWXUMeEuTYOKLeFivy82Ls9eFMXoZhc3UIOCNGIySOBHXUSBXIM4nOoqoDXB1PuyHmim3Yo7yXY63B_JJDZTYn_5lGI_01yJJ0q8vccOoHkKjSSl5GS9J4U-rxC_i-_9lBo8tj6iNX4iATBykAjvMTHVi-D32gl1uwFFrw7-kOZrNajmjAussGUe_4mMiuOJc1MOT058DlOGnBsUs6BPgAGQd5OmzH2BfJ9I8Uj_t36EEUmNE07ej434qeoHoT-OT3oz9L_Qe5Ilyio_0ViLhImqGVVPU3w7a-9GFs97bwYFvnhePDUJEesjTHTfjW54r7__N9FWHe_lnqm-vArQy2S31mVuqKs8G3SJ2g0hwhvUFly3ucCVfyOdZdXpRVZqHx1rm52mYN88y2sdjjHgMNFTs96uVhxzp0H9twdohob1rcS0i_TSgtOjkNtwcdZPNrpREV7HKMprtb9QXwz9I4H2rycYkMiFPigJiEC_ntO4x2B-SY8O-rdlVz2r9sGVdqannnaIo0Pidgoa__Pma8Vu3DHOSK_cuStDSJUFU0i9nZJM6rxcKjyRshcErKZYaEfuMvSsOu4WWNxe0mQ65y4a1LK4rNi4wxZTtzmIGNHdgNbCZTthc_qa7pqq2BTIxlYzpbrLMNYdRwWH5yh2sC5PA_n63YZO8zGU7eHM0lLQKJcwazZfoXGqJa8SVI_0rMcnhwp2RmFzL1rwj1oEG1tToMGZqydm20r4bSpu3GgnInOIXii8xZELzWSmBPl6pDyWLUu9KVBSb87Bt7oS3ajWKP86UESy-fZ72qMg877WqCL8MBwM6O_sGGNnqwp784nx2BCf1O2DYN1P3ji5dp_yuuaRRXXn8_2cefwN_ldz0LWoUrpMMgWC5zDsNNe7VM5XfPVw8vEYpzPSrr9BIM_tvmkeq2JBL29Ftm1z43fMGJeOpng2aExo2xSaUwWjkJJB7BIeK963spWpOtZfIAthkdfQA6w1zrIaiCShUG3TmWVSqDhlCCsNIkUle9Jxfoe44C9otTgC-IcY_ghjnujoYjPy6iwyUvGK2DOzo2Neav2KwqSpx4uWwN9RcvxZUEPtJmnB3875rLvrJL44CvL3qJXatBQwEkLYPEHzMenV6FTaaL5y2XFREMNLZn82Ie7MUfkSHsnnexdn4lYx62OaCrmj56f1hjAezcqJh6lDHT5rQiTKNNeRmlNHihNh3GkAkRNuqg0quthfWw0O7-QuI9MOXSzaDCh18Na-vfeoG24ZU1-RuMEGzjebN_FECSYRiaisrAD7XSm8eqB9KTpstY2Bih104_vMwixLMkcCREuShdcQwlN_u5mK4qbL7OwxrbPLH8dFxaGi3TfSrKmpKjiZuYgvfSs7Ne6Gi63_Jn-2AAGWWuuv5tzkrhk-Y8D9FamVr50cHsDX8JZoZXaaPimwWbOaJutnXb3NYO_dBwTwtnk-jAUCHfObd1W3bHS8UwY4-IYLaBXms_mSqziglnW-WgPOBmverTA8Vx9NLnfVpW8-fOsHF5UdvEUfpC4k_waGhFClz6sL9vvWidV9FFyQ7YDWQzFSSW0Ev7K1u8vsRiAd2BY6NCDQLGjf1V5O1bKkX_8iZp84kZ0siqM_G35jfgrd7-FJM3eTqrzgrJyQU2dZvFS8kmpIMx6PXZbMWRTUnp_sKz37XSIzWngGjtlGPQOmSVOlrpedlAdjD5wv_4UWFjhHeT2SO4FzvRdg==",
+        "id" : "rs_048aef361763d4e1016b0f9a53f0f487d0b24791ef6205885c",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"Our rules don’t say whether you can get a discount for paying a year in advance. Code 4411 is the monthly plan price, charged in advance for the coming billing month.\",\"found\":true,\"sources\":[2]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_048aef361763d4e1016b0f9a54102887d085d753f4571fb820",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "answer" : {
+                "type" : "string",
+                "description" : "the answer for the customer, or an empty text if found is false"
+              },
+              "found" : {
+                "type" : "boolean",
+                "description" : "true if the sources contain the answer to the question, false if they do not"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "type" : "array",
+                "items" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "additionalProperties" : false
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 687,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 126,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 68
+        },
+        "total_tokens" : 813
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

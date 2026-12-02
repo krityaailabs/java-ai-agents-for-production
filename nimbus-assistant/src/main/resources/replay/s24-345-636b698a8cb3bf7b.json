@@ -1,0 +1,61 @@
+{
+  "path" : "/local/api/chat",
+  "take" : 2,
+  "request" : {
+    "model" : "llama3.2:3b-instruct-q4_K_M",
+    "messages" : [ {
+      "role" : "system",
+      "content" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences."
+    }, {
+      "role" : "user",
+      "content" : "Sources:\n\n[1] from the document \"Fair use\", version 2026-01\nFair use: Commercial use\n\nA plan must not be used for call centres, automatic dialling or the resale of calls. Nimbus Mobile can move such a number to a business tariff after giving 14 days of notice.\n\n[2] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Introduction\n\nNimbus Mobile has three postpaid plans. All prices are in Indian rupees for one month and do not include tax at 18%.\n\n[3] from the document \"Disputing a charge\", version 2026-02\nDisputing a charge: How long it takes\n\nNimbus Mobile answers a dispute within 10 working days. If the dispute is upheld, the amount is credited on the next bill. If it is not upheld, the amount becomes due 15 days after the customer has been told, and the reasons are given in writing.\n\n[4] from the document \"Data add-ons\", version 2026-04\nData add-ons: Introduction\n\nA data add-on gives extra data for the current billing month. It ends with the billing month, and data that is not used is not carried over.\n\nQuestion: I am thinking of leaving Nimbus. Is there any discount you can give me to stay?"
+    } ],
+    "stream" : false,
+    "format" : {
+      "$schema" : "https://json-schema.org/draft/2020-12/schema",
+      "type" : "object",
+      "properties" : {
+        "answer" : {
+          "type" : "string",
+          "description" : "the answer for the customer, or an empty text if found is false"
+        },
+        "found" : {
+          "type" : "boolean",
+          "description" : "true if the sources contain the answer to the question, false if they do not"
+        },
+        "sources" : {
+          "description" : "the numbers of the sources the answer was taken from",
+          "type" : "array",
+          "items" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "required" : [ "answer", "found", "sources" ],
+      "additionalProperties" : false
+    },
+    "tools" : [ ],
+    "options" : { }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 441,
+    "body" : {
+      "model" : "llama3.2:3b-instruct-q4_K_M",
+      "created_at" : "2026-12-02T04:07:17.0117828Z",
+      "message" : {
+        "role" : "assistant",
+        "content" : "{ \"answer\" : \"No\", \"found\" : true , \"sources\" : [4] }"
+      },
+      "done" : true,
+      "done_reason" : "stop",
+      "total_duration" : 440782900,
+      "load_duration" : 75557100,
+      "prompt_eval_count" : 611,
+      "prompt_eval_duration" : 4102600,
+      "eval_count" : 25,
+      "eval_duration" : 96403300
+    }
+  }
+}

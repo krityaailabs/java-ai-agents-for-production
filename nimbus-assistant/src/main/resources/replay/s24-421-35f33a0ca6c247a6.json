@@ -1,0 +1,181 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Late payment\", version 2026-01\nLate payment: Late payment fee\n\nIf a bill is still unpaid 15 days after its due date, a late payment fee of ₹100 is added to the next bill. The fee is charged once for each unpaid bill, not once for each month.\n\n[2] from the document \"Late payment\", version 2026-01\nLate payment: Waiving the fee\n\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\n\n[3] from the document \"Late payment\", version 2026-01\nLate payment: Payment plans\n\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\n\n[4] from the document \"Late payment\", version 2026-01\nLate payment: Suspension\n\nIf a bill is still unpaid 45 days after its due date, outgoing calls and data are suspended. Incoming calls and emergency calls continue to work. The service is restored within two hours of payment. No fee is charged for restoring the service.\n\nQuestion: How much is the late payment fee?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1380,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796184549,
+      "created_at" : 1796184548,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_073a5f6b07093c4f016b0f99e3d3f087d097ebb03a4ee661d6",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrD5nku4eCh1rMk3Op0RWEqXY2vKPztHeInlDNDS1ZqLfY5jvQRwyzMHLxzofDt9ADWgKD6-BKIGnjJ0B8ZJyYhe6MTXKLAlnpZorgwZAl5XtNuSD7BFlGuac5VJj_RxWAfLo3MRcaX-HkVivyZHSFRBUcQzUlXiGp5fRUHOEt64BU0bzUrRGvgWX_ZoGSTKNjm79Ew4Q1WADfCmUD6Sqjn_QZRRL2MPkXuOy43dtJO4q6pIDse6U62fHW1RY_cpvjm-zK4XmxjIOlqLFiJHA6bp-eR8iNIPhzRwgTIq7ke1DFvyeoOOD5ecnT6XC4YVxlFJ59Na6nHI0AiBxp6iX1_zagVVKQJ6_C4okwfS2OTDkkNkEVgbKX8MNri7712WSSHjKG7ERnb33gsZ8gP-aoQbMqsmG70H-Gh4TWVcJyIvzThfRyHAA7ZGrIy-5_v43gR-WYI-rkS3o0IntrRyQFZXL0QkA9fc9pgozS5OeiUQhaceX62uSIQoqrclfeRVIKZyYZHMTjHgCixgfD5W-U3-XQf_odzgoTibhMTScwgCXAV8naWnzVa4fNiY2tJ8pHwX5543KM2sgGv9dVDj52T9VLqMFcZb3UVKZZnB0-uhntNf_pEHMntk_HrE72JAIWRzrebHfKJhKjRdpweBuitpTZl6KyIgpMe7QyICmolZsCs20PBIsZYwdGl1rMjbJu5qKWTUZsi88sK0elGmCGBcwWXGWzddpKqj9MoStmBqeYnxjYU75njGbW6PGq55e-I-mwy0EyACoRS-AeAE9ToBZ_xBEI6b28JqBP8OG7UwF5LYLTuzd81UZtXNN54KYlZN4z2U6o7t09tYFMFL5kH1FqgveoTPrw9YP-Cusu4wk3SfKYnH8KCUOTx_9w3idBIkoNn0hpsmR_BXKkE1NhjnfZSRUEv7EAxMu21hcRSnqQMVm9IGnSfVJ_pZysof3j-VsCjJ0o1Tmu8aQAfm5BZXySg6uStY45NwZ2luVUPXDL5z8IbYq_JVmv42aps9Wznceo9JdQcTRj0GgOfg6q0NCSpIp64WkwvnOScvdZSk34tku4GnHxXrZGs9G-zZ7QSZ36P-PNjArtJ1kFJSTc7GRq4-3wj6oGVxEI8Q69I8orGOc4zq2PVbF0kEBpfJPkEUK7DND1k1K3nEhGwQFbNq2e0bdWLCJetCAKAysP3ub-zC2L65AlgZh3fxCHBj4S41iacwcK-tRwGMpDbBjAzGPdS3f39HFPCStrSgMJWNn3w_ZAG-2eqUX8TE8q-miab8roZIv1_f8YTe6CSFg-o1nOmzylgMtH86nRLB1f7k8pWeqb0x0dHTuLb_Z1JXit37YJLRzIvjhJHhjuUsBwJcwM_cXRe5CxYr-_QDeWGHDtmHoxkgfWyf6rc-qcNC5D7Ycp-d8DWTWq2MT5mL356xu1c4kDmCJN8RnM_s2Zom4p06Mqy-T5j4vAoDGVJEvHyC1fdGv2WQvterfijKO2YAD8dQXEgUynCWoqsVRMpHmyocuV7FOUmon40_HmdRXc_9oohmvxEbr4XhnH0ipvwnxneDU_vxmMkZgrjgUudKpAKyZjuj9-dGXaFnFH61H2xvKUI-tvpvDpWOOgRswG5tk2EYMXOR1Bna1xfCyR3X8IxVSzYGO4Kol_wc_q91CdKP5LgvDh5E6QAexkIDffhZcn1BNx4b5VRDMRDB9HGJfsrHtwpEIhTor6Ae6IoG2gr0sPmxzfP2UnpIZW6mgWYBPJW2cWwfioLK5Krc64AwdMalwYEDIMrdF60W61W5o3e73mOvlDAb_xAiO8PIHzwkan0my2E181nfPu_VodDPByoVhP8VHu8YdeuotmSjMZ1MNgTc1KqXLHpH4EKVPhCJU4cqIsFE7W3H7BbNo3irf0R2lXYolz1zcHY5MOBaATt6XsaYg37JpKxl6WIlfXlZfg13ylj9ZFsoCvZNufD8jB-7d1H4IQdZvHp68agSy0Xizpd_akXAuTxNEMMOBhY50buP1qaacK2qaQgcOK_kc5wUponGEHJF0cL8UE9cR5HQ-TN8cZ0v7sAEvZZWUH2c_ng6xo6AipaOrZK_BJGDwAMP-eZA2wA-QLTlttTXxcOH-huN16f9CgcDn4rzIp0OUiT2TwIfzL9c8J59hPnBnWSeQoUP5V1676u-Vc8k2mHBemIMWMSNTsDe8AG6MOYPl0Yb-5ylwngtwfq0LnW-uif8fRkwwBODn7H5wKKyrqHd3T8ppgNza7-2yQ2ZLvE7wMoxhdKOZ_AOEkVQ4AMZP81qmfgKNjx8VzIWf7jdYWjQ4-ydGtFkdXiRwFdhxn3aysPv3mVLw7GfhfoDxRFpiQjNmqvggjJMBwYslx-C5-XvnizVkQIDo1qKYM6CzfNcn2oKCIBTKmtXFY0xt3uyyGSrLxOyosAcggmXVWrss85ZrRFW048MxqW3DrLMEqDne8gWYIEOukjggaQTEp3KuPBC5OZ_BcIgP76YefPJDv0C_nqZQhSqBdjj7ZV940udm-PDECtkyplAy204_nlTcizK7Ra2YfPX9Bzv-y3AAZ95UnG1oM_-o3jHTabX6UMaZDsRRmiq-QW8uAhAzYqE7_ZpBZm3cUUzJUMsUYfHhWhZeS6tEmFKXY7uea03JTVTEazs7Rv0FDFBQXV_0_W2WFwHiOVw6BxtxD8l0PDifAIZyk7gOSTymUG2uGMSbMTPuxEZKlf6is3ISracxvEtCW65sVRDovxgLWec_ff-B6QfhhQU12nIdan2h5aZIzQiJtBw==",
+        "id" : "rs_073a5f6b07093c4f016b0f99e4765087d097e883af08e7a989",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"The late payment fee is ₹100 per unpaid bill if it remains unpaid 15 days after its due date.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_073a5f6b07093c4f016b0f99e4853c87d097f8fa16bfc5c7ad",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "answer" : {
+                "type" : "string",
+                "description" : "the answer for the customer, or an empty text if found is false"
+              },
+              "found" : {
+                "type" : "boolean",
+                "description" : "true if the sources contain the answer to the question, false if they do not"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "type" : "array",
+                "items" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "additionalProperties" : false
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 694,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 68,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 25
+        },
+        "total_tokens" : 762
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

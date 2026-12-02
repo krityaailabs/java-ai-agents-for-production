@@ -1,0 +1,61 @@
+{
+  "path" : "/local/api/chat",
+  "take" : 2,
+  "request" : {
+    "model" : "llama3.2:3b-instruct-q4_K_M",
+    "messages" : [ {
+      "role" : "system",
+      "content" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer questions of our call-centre advisers about our plans, fees and rules. Write to the adviser, about the customer. Some sources are written for advisers only. If your answer uses one of those, end it with the sentence: From a document for advisers only. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences."
+    }, {
+      "role" : "user",
+      "content" : "Sources:\n\n[1] from the document \"Retention offers (advisers only)\", version 2026-05, for advisers only\nRetention offers (advisers only): RET-20\n\nA customer who has been with Nimbus Mobile for more than 24 months and says they intend to leave can be offered RET-20: 20% off the monthly plan price for three months. An adviser can apply RET-20 without a supervisor.\n\n[2] from the document \"Fair use\", version 2026-01\nFair use: Commercial use\n\nA plan must not be used for call centres, automatic dialling or the resale of calls. Nimbus Mobile can move such a number to a business tariff after giving 14 days of notice.\n\n[3] from the document \"Retention offers (advisers only)\", version 2026-05, for advisers only\nRetention offers (advisers only): RET-FREE-MONTH\n\nA customer who has been with Nimbus Mobile for more than 60 months can be offered one month free in place of RET-20. This needs the approval of a supervisor.\n\n[4] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Introduction\n\nNimbus Mobile has three postpaid plans. All prices are in Indian rupees for one month and do not include tax at 18%.\n\nQuestion: I am thinking of leaving Nimbus. Is there any discount you can give me to stay?"
+    } ],
+    "stream" : false,
+    "format" : {
+      "$schema" : "https://json-schema.org/draft/2020-12/schema",
+      "type" : "object",
+      "properties" : {
+        "answer" : {
+          "type" : "string",
+          "description" : "the answer for the customer, or an empty text if found is false"
+        },
+        "found" : {
+          "type" : "boolean",
+          "description" : "true if the sources contain the answer to the question, false if they do not"
+        },
+        "sources" : {
+          "description" : "the numbers of the sources the answer was taken from",
+          "type" : "array",
+          "items" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "required" : [ "answer", "found", "sources" ],
+      "additionalProperties" : false
+    },
+    "tools" : [ ],
+    "options" : { }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1615,
+    "body" : {
+      "model" : "llama3.2:3b-instruct-q4_K_M",
+      "created_at" : "2026-12-02T04:07:42.9206748Z",
+      "message" : {
+        "role" : "assistant",
+        "content" : "{ \"answer\": \"Our rules state that we can offer RET-20, which is 20% off the monthly plan price for three months, to a customer who has been with us for more than 24 months and intends to leave. You would need an adviser's approval to receive this offer. (RET-20)\" , \"found\": true , \"sources\": [1] }"
+      },
+      "done" : true,
+      "done_reason" : "stop",
+      "total_duration" : 1614777100,
+      "load_duration" : 58424400,
+      "prompt_eval_count" : 676,
+      "prompt_eval_duration" : 4622100,
+      "eval_count" : 81,
+      "eval_duration" : 435547800
+    }
+  }
+}

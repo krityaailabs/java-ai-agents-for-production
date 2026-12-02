@@ -1,0 +1,61 @@
+{
+  "path" : "/local/api/chat",
+  "take" : 1,
+  "request" : {
+    "model" : "llama3.2:3b-instruct-q4_K_M",
+    "messages" : [ {
+      "role" : "system",
+      "content" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences."
+    }, {
+      "role" : "user",
+      "content" : "Sources:\n\n[1] from the document \"International roaming packs\", version 2026-04\nInternational roaming packs: ROAM-7\n\nROAM-7 costs ₹399 and is valid for 7 days from the moment it is activated. It includes 5 GB of data and 100 minutes of calls in 62 countries.\n\n[2] from the document \"International roaming packs\", version 2026-04\nInternational roaming packs: ROAM-30\n\nROAM-30 costs ₹1,499 and is valid for 30 days from the moment it is activated. It includes 20 GB of data and 500 minutes of calls in 62 countries.\n\n[3] from the document \"International roaming packs\", version 2026-04\nInternational roaming packs: Introduction\n\nRoaming packs let a customer use the phone abroad at a fixed price. Without a pack, roaming is charged by use at the standard roaming rates.\n\n[4] from the document \"International roaming packs\", version 2026-04\nInternational roaming packs: Buying and activating a pack\n\nA pack can be bought in the app, by text message or through an adviser. It is activated when the phone first connects to a network abroad, or at once if the customer asks for that. The charge appears on the bill for the month in which the pack was bought.\n\nQuestion: I bought ROAM-7 last week. What did I pay for it?"
+    } ],
+    "stream" : false,
+    "format" : {
+      "$schema" : "https://json-schema.org/draft/2020-12/schema",
+      "type" : "object",
+      "properties" : {
+        "answer" : {
+          "type" : "string",
+          "description" : "the answer for the customer, or an empty text if found is false"
+        },
+        "found" : {
+          "type" : "boolean",
+          "description" : "true if the sources contain the answer to the question, false if they do not"
+        },
+        "sources" : {
+          "description" : "the numbers of the sources the answer was taken from",
+          "type" : "array",
+          "items" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "required" : [ "answer", "found", "sources" ],
+      "additionalProperties" : false
+    },
+    "tools" : [ ],
+    "options" : { }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 780,
+    "body" : {
+      "model" : "llama3.2:3b-instruct-q4_K_M",
+      "created_at" : "2026-12-02T04:06:38.3314067Z",
+      "message" : {
+        "role" : "assistant",
+        "content" : "{ \"answer\" : \"We don't have a rule about what you paid for the ROAM-7.\" , \"found\" : true, \"sources\" : [3] }"
+      },
+      "done" : true,
+      "done_reason" : "stop",
+      "total_duration" : 779752300,
+      "load_duration" : 57369100,
+      "prompt_eval_count" : 627,
+      "prompt_eval_duration" : 34758000,
+      "eval_count" : 40,
+      "eval_duration" : 208606400
+    }
+  }
+}

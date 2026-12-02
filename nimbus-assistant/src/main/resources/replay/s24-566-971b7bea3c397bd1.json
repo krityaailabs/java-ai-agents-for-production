@@ -1,0 +1,181 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Postpaid plans\", version 2026-04\nPostpaid plans: Changing plan\n\nA customer can change plan once in a billing month. A change to a more expensive plan takes effect at once, and the difference is charged for the rest of the month. A change to a cheaper plan takes effect at the start of the next billing month.\n\n[2] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4412\n\nCode 4412 is the difference in price after a change to a more expensive plan, for the rest of the billing month.\n\n[3] from the document \"Fair use\", version 2026-01\nFair use: Data speed\n\nWhen the data of a plan and its add-ons is used up, data continues at a reduced speed of 64 kbps until the end of the billing month. No extra charge is made for data at reduced speed.\n\n[4] from the document \"Codes on a bill\", version 2026-04\nCodes on a bill: Code 4411\n\nCode 4411 is the monthly price of the plan, charged in advance for the coming billing month.\n\nQuestion: How many times can I change my plan in a month?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. A rule is close only if it is about the same service in the same place: a limit or a price for calls inside India does not help a person who asks about calls to another country. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1127,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796184711,
+      "created_at" : 1796184710,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_01a0ac4170b4af38016b0f9a863cf087d0affa20435b058928",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. A rule is close only if it is about the same service in the same place: a limit or a price for calls inside India does not help a person who asks about calls to another country. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrD5qGf6YVoYi1EjnlcIk0ssSo5qLdrPaJFtkYxqFnoZn8JoueGe6qMvSEJO-t4Asji5HigYb4sltbtfhn_6wW1Y6iZjaAA5e-ihMdq5cauXsIPnGIqfJR1qBW1U5N9_naWIYPL1vVxDV4mBaMFzEZxvw-Jc00-rfrrhaQffFnxp_PReWL7UPJmhjmMMajlXUAFGh0i_0ruljbg-_u_k4QmtOmBggvS3usQ2eaDTl_YjF1dus1Ml55pdhe_MNePsdphObYs0G-vC-5TTwAn7mgO8gXxP8F7XuuOCGmUkEsa86IHBmOSnicPvhlEjktBIiqlLpdptimPXeqwuv6LrMTQ1UxPC0UxgxkgrUyHwmj7tWVJOHqbl9ejvnUHw39_sfnRM8aJnoX_GKgpeBSHG1jOsMEUeINAUcyM5p4ArvR2705hYDqIUzy7w3Nm_3qgEcFmeUOPStiB5pGUS6sMdB4s_rTlo9_qYErp4-YsnszRAUfJD1LiG4A3V8ZnKQY8AOuUGF05MEak2L2eY5_amwu6qw5BicvOO5j2_bjPo_zpyCZrfrBN3R_92PDBirTMfwvXYhMSVEGOpHBG3x6ijTnQM6rfXdmpZdXzPFE2OzdfSVx7PxrgyOzJwZyJ-0CJVgsWuMN3Ot_NrySNqI3SVT4VF4u4-6Eff8MjTsaHNA9oLVbF8Y9Nj8860YPlM8Wi_Akc_p4WMwWNgf7OTZXy6WqxKHoSL3CReW99nGa3JLUMYhb1yquLTZ6Y0kZ11nQA-ZaPbqKM_PIlhsMCioni5s2Bo5v26TVfgFUkHPGxR11LsEOfEA3gLTTOSUoNwLPzL87VkWBaAlQFMFk-A9ScrGX61kD5PczZPC1tDRe7eWRUZVVSJyoin2nzoa-LSKAIoP8UO6VLQoEtVWYJ5BmBO0GdtWBxfiVzKjwsNyIvaac9a0BpmiVNjR3-OlOO-A6MWnxPI9p24aNp4ePkGW_8EF-4rZNEWMgunoYKo4FERojOTQMwl1iGvtth_dq26_OtS2tmUwCQAXytjGapal7q1QP5oYOTNfOIk_gUkJ2hA34-BntxolYrHyjCoEyi31xBA7prsj8BhIOVg4qrCOBolM9AKY_N0sha_ouKr69i8S2_T-pISN3Iu5rVyYFVI-5ECau_tEpJjz9kphTkzAngrZauUgWJw_2_5ccdobi516aOspmCMsjNpF5k63nfIVXsduJpgBwT65-pggvU1VPQ5_83da7UAAEuZ4A-ZpPCM7f7rVN5Jofb5MLfQL2A2Bg8fQSZLH1ug6WX0uek51zprC6llKo3OrLS3iTqamWYSN-0ANqngKtp8PzZ9K8e-5uRVF1l3oyS5BT8zYOid6PwQtSI5YdQNHlxR4sKWJbPOD2J3-Zj74IlwN5RmhMGoojCfOXdBoDhIMftTELZxUQxF6On_7mbp1bHQi-5_zIRVsa0xiQeYU4n1rTelw_cPx0DgbPq0oLwllXy2hJZag5HSxzd3ZrJx_dqTnatb3zHdKMRUpcEDWqrQ56gWHhMUK3gb5pqonSyWvkxLs7TQUnmh-oF2EEP8Lbp2tkfUNt8VgTCEJRZNY6m-XhcDCYSR_XzlaLnrRcVyY6fIeuCP16moxVAD27TPXy7JWxa4kfHMY08V_Mr6l49tJ-r74dNIayXYwyraHBjBly7LD4wdsyUtQEJK_MLyr0DcfNKa2iKc05g1OcMuKcfwjO_QIFTJ-q-qelwaaWkyfq3hs8UUKP-MktnJs0AvRdkpNStiGWbHAR0Ahs2BPBgUz8TkUGVIoRrqFPC9ywA5tz1Jw1SxFjKqo81ieaAAU6DMfkQsaHmKWo0FMb0EsPYHGLVsfoEY_3wXo9ad735Zn9UcOG2G_qOwHzAgePy-NTPQT6tzrpgAP70g8e10LLfSgNUHG9330U1kjinToWSRmKA-_CSUhmRjAgXDbmZly9dXWXItMuGrDSxFVmttdQTI2-fW7sapRBHARqdvjeKrWkY4cluHqqviRIAersormruHxM-XwnPnED8tT2goOunYvvvoTcsbcuIBasPBQpUqs8neImUr6gyC4IYgX7jISRmCa8VZ0nNV6szvcWqMvKTs1tmUHaqxRcMCkTkwcy4uEWaVAUIi7ezkC-DM2lVZ6d0v4079C54tr8SXIAITrXVkdZCc-hM3BNfIrRgMavVEweH7Tv0hz0TFwL0aZEy4xYHHInRqZ4rwDFqcQKj-XxazKRMvh6TRGrEocMZXPzDLISVYkhnMtMx-P1pS4Tf3htsp0goaglByVbPgzP2gZrOJEmNx-2oALVOfJGguUn-D5zp4eR6keXmzsv6jjsYWNTaJA9IfalZgGHk9Of-10dcTB7v8FOHfG9SBZOB2s368gfUid4yGaH5TZJydEcbBHo1fQff8IgoyBOa0k-Hk_qVuPFUD4UTA78zbKEigxQ9Vtdmpz7ws4s7t-GXRcMs0eO07XEvSLaYNVsd6NINNcmI_MF1sLZfOXBSNe90l3CKYLKlHbUk2YM7THYuSY6L7thoE32XIUeyR_XUu1lUgI2Q-ykrr_4GWfGOxEya07bM6PMpdr9DPIaltjgkdWg0vfYM04p1CNrQjfDF4UTkehpisVtNM2bLPjOTuaeGQ-OOPEMamMAOgdsSF3aW-vxr5ZkXqzOZJmxd5pz57aILNHAzjTbJbfBvmsnXLOTRTG5biIr_SuFvVM0AWnzydzBB4qmhtbk-o7Jr3Prw5tkER5RjBuBrUJsMRReXEnVPfoUus96M8u7cyT2YmAgGq0DBA==",
+        "id" : "rs_01a0ac4170b4af38016b0f9a86dd6087d0b14e2c3d48492456",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"You can change your plan once in a billing month.\",\"found\":true,\"sources\":[1]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_01a0ac4170b4af38016b0f9a86f24487d0a7fb312182e0b124",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "answer" : {
+                "type" : "string",
+                "description" : "the answer for the customer, or an empty text if found is false"
+              },
+              "found" : {
+                "type" : "boolean",
+                "description" : "true if the sources contain the answer to the question, false if they do not"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "type" : "array",
+                "items" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "additionalProperties" : false
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 715,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 57,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 25
+        },
+        "total_tokens" : 772
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
