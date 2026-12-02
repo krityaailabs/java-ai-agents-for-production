@@ -14,8 +14,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param failStatus the HTTP status of those injected errors; 503 when not set
  * @param failOnly when set, only requests whose key starts with this text get injected errors
  * @param rerecord in record mode, call the provider even for a request that already has a recording
+ * @param localUpstream where record mode sends requests for the local model, which arrive under /local/
+ *     (section 24); none when not set
  */
 @ConfigurationProperties("nimbus.replay")
 public record ReplayProperties(String mode, int port, String upstream, String dir, String label, long maxDelayMs,
-        boolean recordedSpeed, int failFirst, int failStatus, String failOnly, boolean rerecord) {
+        boolean recordedSpeed, int failFirst, int failStatus, String failOnly, boolean rerecord, String localUpstream) {
 }

@@ -61,6 +61,9 @@ public class ReplayServer implements DisposableBean {
     /** Provider answers that say something about the caller's account, not about the request. */
     private static final Set<Integer> NEVER_RECORDED = Set.of(401, 403, 429);
 
+    /** The path prefix of requests for the local model (section 24). */
+    static final String LOCAL = "/local/";
+
     /** A Windows line ending as it appears inside a JSON string. */
     private static final String CR_LF = "\\r\\n";
 
@@ -191,7 +194,7 @@ public class ReplayServer implements DisposableBean {
             // from it, so a second model call that quotes the first one's ids still matches.
             List<Recording> known = this.recordings.get(key);
             if (record && !this.properties.rerecord() && known != null && chosen(known, this.take, true) != null) {
-                replay(exchange, request, key);
+                replay(exchange, path, request, key);
             }
             else if (record && request != null && request.path("stream").asBoolean(false)) {
                 recordStream(exchange, path, text, request, key);
@@ -200,7 +203,7 @@ public class ReplayServer implements DisposableBean {
                 record(exchange, path, text, request, key);
             }
             else {
-                replay(exchange, request, key);
+                replay(exchange, path, request, key);
             }
         }
         catch (RuntimeException | InterruptedException ex) {
@@ -219,9 +222,11 @@ public class ReplayServer implements DisposableBean {
         }
     }
 
-    private void replay(HttpExchange exchange, JsonNode request, String key) throws IOException, InterruptedException {
+    private void replay(HttpExchange exchange, String path, JsonNode request, String key) throws IOException, InterruptedException {
         int arrival = this.arrivals.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet();
-        boolean chosen = this.properties.failOnly() == null || key.startsWith(this.properties.failOnly());
+        // An injected fault stands for the provider being down. The local model is not the provider.
+        boolean chosen = !path.startsWith(LOCAL)
+                && (this.properties.failOnly() == null || key.startsWith(this.properties.failOnly()));
         if (chosen && arrival <= this.properties.failFirst()) {
             int status = this.properties.failStatus() == 0 ? 503 : this.properties.failStatus();
             log.warn("INJECTED {}  {} (arrival {} of this request; not from the provider)", status, key, arrival);
@@ -303,11 +308,7 @@ public class ReplayServer implements DisposableBean {
 
     private void record(HttpExchange exchange, String path, String text, JsonNode request, String key)
             throws IOException, InterruptedException {
-        var forward = HttpRequest.newBuilder(URI.create(this.properties.upstream() + path))
-            .header("Content-Type", "application/json")
-            .header("Authorization", exchange.getRequestHeaders().getFirst("Authorization"))
-            .POST(HttpRequest.BodyPublishers.ofString(text))
-            .build();
+        var forward = forward(exchange, path, text);
         long started = System.nanoTime();
         HttpResponse<String> answer = this.upstream.send(forward, HttpResponse.BodyHandlers.ofString());
         long elapsedMs = (System.nanoTime() - started) / 1_000_000;
@@ -379,14 +380,29 @@ public class ReplayServer implements DisposableBean {
         return file;
     }
 
+    /**
+     * Since section 24, requests whose path starts with /local/ are for the model on our own
+     * machine: they go to nimbus.replay.local-upstream, without the prefix. Everything else goes to
+     * the provider. A request without a key (the local model needs none) is passed on without one.
+     */
+    private HttpRequest forward(HttpExchange exchange, String path, String text) {
+        boolean local = path.startsWith(LOCAL) && this.properties.localUpstream() != null;
+        var forward = HttpRequest.newBuilder(URI.create(local
+                ? this.properties.localUpstream() + path.substring(LOCAL.length() - 1)
+                : this.properties.upstream() + path))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(text));
+        String key = exchange.getRequestHeaders().getFirst("Authorization");
+        if (key != null) {
+            forward.header("Authorization", key);
+        }
+        return forward.build();
+    }
+
     /** Passes a streamed answer through to the caller line by line, noting when each line arrived. */
     private void recordStream(HttpExchange exchange, String path, String text, JsonNode request, String key)
             throws IOException, InterruptedException {
-        var forward = HttpRequest.newBuilder(URI.create(this.properties.upstream() + path))
-            .header("Content-Type", "application/json")
-            .header("Authorization", exchange.getRequestHeaders().getFirst("Authorization"))
-            .POST(HttpRequest.BodyPublishers.ofString(text))
-            .build();
+        var forward = forward(exchange, path, text);
         long started = System.nanoTime();
         HttpResponse<java.util.stream.Stream<String>> answer = this.upstream.send(forward, HttpResponse.BodyHandlers.ofLines());
         String contentType = answer.headers().firstValue("Content-Type").orElse("");

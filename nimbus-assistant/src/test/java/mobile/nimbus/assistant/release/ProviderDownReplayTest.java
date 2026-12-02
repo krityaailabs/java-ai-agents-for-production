@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The policy channel with the provider down, end to end: the pieces are in PostgreSQL, the model
  * calls are recordings. Between this service and the replay server stands a switch: while it is
  * up, it passes every call on; while it is down, it answers 503, as a provider does when it is
- * broken.
+ * broken. The local model is reached through the replay server directly, as in a lab.
  */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -143,8 +143,27 @@ class ProviderDownReplayTest {
     }
 
     @Test
+    void anAdviserGetsTheLocalModelsAnswerWithANoteThatSaysSo() throws Exception {
+        var reply = ask("/internal/policy/ask", "How much is the late payment fee?");
+        assertThat(reply.statusCode()).isEqualTo(200);
+        assertThat(reply.headers().firstValue("X-Nimbus-Model")).hasValue("fallback");
+        assertThat(reply.body()).contains("₹100").contains(AnswerCounts.FROM_THE_BACKUP);
+        assertThat(this.meters.counter("nimbus.fallback.calls", "outcome", "ok").count()).isPositive();
+    }
+
+    @Test
+    void afterOneFailureTheProviderIsLeftAloneAndNoQuestionWaitsForIt() throws Exception {
+        assertThat(ask("/internal/policy/ask", "How much is the late payment fee?").statusCode()).isEqualTo(200);
+        assertThat(this.provider.skipped()).isTrue();
+        int before = refused.get();
+        assertThat(ask("/internal/policy/ask", "How much is the late payment fee?").statusCode()).isEqualTo(200);
+        // Neither the question's embedding nor the answer was asked of the provider the second time.
+        assertThat(refused.get()).isEqualTo(before);
+    }
+
+    @Test
     void aCustomerAskingWhileTheProviderIsLeftAloneIsAnsweredAtOnce() throws Exception {
-        assertThat(ask("/internal/policy/ask", "How much is the late payment fee?").statusCode()).isEqualTo(503);
+        assertThat(ask("/internal/policy/ask", "How much is the late payment fee?").statusCode()).isEqualTo(200);
         int before = refused.get();
         var reply = ask("/policy/ask", "How much is the late payment fee?");
         assertThat(reply.statusCode()).isEqualTo(503);
