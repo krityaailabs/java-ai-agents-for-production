@@ -36,3 +36,8 @@ edit of this one.
 - test: nimbus-tools/src/test/java/mobile/nimbus/tools/CreditToolsTest.java#anAssistantsTokenCannotWriteACreditHoweverItsModelAsks
 - test: nimbus-tools/src/test/java/mobile/nimbus/tools/CreditToolsTest.java#theScopeForProposingIsNotTheScopeForWriting
 - test: nimbus-tools/src/test/java/mobile/nimbus/tools/CreditToolsTest.java#aProposalIsCheckedLikeACreditAndWritesNothing
+- test: nimbus-tools/src/test/java/mobile/nimbus/tools/ReverseCreditTest.java#theModelsHostCannotTakeACreditBack
+- test: nimbus-assistant/src/test/java/mobile/nimbus/assistant/board/BoardRulesTest.java#noHostOffersItsModelTheToolThatWritesACredit
+- test: nimbus-assistant/src/test/java/mobile/nimbus/assistant/board/BoardRulesTest.java#onlyTheDeskMayHoldTheScopeThatWritesACredit
+- test: nimbus-assistant/src/test/java/mobile/nimbus/assistant/board/BoardRulesTest.java#onlyTheDeskReachesTheWriter
+- test: nimbus-assistant/src/test/java/mobile/nimbus/assistant/board/BoardRulesTest.java#theNameOfTheWritingToolAndTheDesksTokenAppearOnlyWhereTheDeskWrites

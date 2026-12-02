@@ -37,3 +37,4 @@ database for the fingerprints, which would make a rewrite show without the log.
 - test: nimbus-assistant/src/test/java/mobile/nimbus/assistant/credit/CreditAuditTest.java#aTrailThatIsCutShortAtItsEndShowsToo
 - test: nimbus-assistant/src/test/java/mobile/nimbus/assistant/credit/CreditAuditTest.java#whenTheEntryCannotBeWrittenTheChangeIsNotMadeEither
 - test: nimbus-assistant/src/test/java/mobile/nimbus/assistant/credit/CreditAuditTest.java#whoeverRewritesTheLastEntryAndItsFingerprintIsNotCaughtByTheTableAlone
+- test: nimbus-assistant/src/test/java/mobile/nimbus/assistant/board/BoardRulesTest.java#onlyTheTrailItselfWritesTheTrailTable

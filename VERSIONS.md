@@ -299,3 +299,15 @@ Sources: https://docs.spring.io/spring-boot/reference/packaging/container-images
 https://docs.spring.io/spring-boot/reference/actuator/endpoints.html, https://kind.sigs.k8s.io/docs/user/quick-start/,
 https://kubernetes.io/docs/concepts/configuration/secret/, https://kubernetes.io/docs/concepts/workloads/controllers/deployment/,
 https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/, https://docs.ollama.com/api.
+## Decisions that a machine checks (s26)
+
+Pinned on 2026-12-02. One test dependency of `nimbus-assistant`, for the rules of section 26 that
+say which classes may use which.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| ArchUnit | 1.5.1 (`com.tngtech.archunit:archunit`, the core library, test scope) | The newest release on Maven Central on the pin date (`maven-metadata.xml`, updated 2026-09-25) and the release marked newest on the project's releases page (published 2026-09-25: two bug fixes on top of 1.5.0) |
+| Why the core library and not `archunit-junit5` | The rules are called from ordinary JUnit tests with `ArchRule.check(...)`, so they do not depend on which JUnit the build runs (Spring Boot 4.2.0 manages JUnit 6.1.3) | ArchUnit 1.5.0's release notes add a separate `archunit-junit6`; the core library works with either |
+| Class files of Java 21 | Read by ArchUnit 1.5.1 | Its release notes list support up to class file version 71 (Java 27); `BoardRulesTest` imports the assistant's classes |
+
+Sources: https://github.com/TNG/ArchUnit/releases, Maven Central `com.tngtech.archunit:archunit`.
