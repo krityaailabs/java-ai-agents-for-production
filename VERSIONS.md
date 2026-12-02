@@ -274,3 +274,28 @@ version of its own in our POMs.
 | Prices of `gpt-6-luna`, per 1M tokens | input $0.10, cached input $0.01, cache write $0.125 (30 minutes) or $0.25 (12 hours), output $0.50; flex and batch half, fast twice | The provider's pricing page and model page, read 2026-12-02. In `nimbus.prices.*` with that date |
 | Prompt caching | On by default from 1,024 input tokens. A write is charged at 1.25 times the input price instead of the input price; a read at a tenth. `prompt_cache_options.mode=explicit` with no breakpoint means no write and no read | The provider's guide "Prompt caching" and the reference of `POST /responses`, read 2026-12-02 |
 | Reasoning effort of `gpt-6-luna` | none, low, medium (the default), high, xhigh, max; reasoning tokens are billed as output | The provider's model page and its guide on reasoning, read 2026-12-02 |
+## Deployment and release (s24)
+
+Checked on 2026-12-02. Two dependencies of the assistant's POM, with no version of their own (Spring
+Boot 4.2.0 manages them): `spring-boot-starter-actuator`, `micrometer-registry-prometheus` (1.18.0).
+One of Spring AI 2.1.0, without its starter: `spring-ai-ollama`. Tools outside the repository are
+not installed by the course; their versions are what the section was recorded with.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| The image | `eclipse-temurin:21-jre`, two stages, `java -Djarmode=tools -jar application.jar extract --layers`; without `--launcher` the loader layer is empty, so only `dependencies` and `application` are copied | The Spring Boot 4.2.0 reference, "Efficient Container Images" and "Dockerfiles". Its AOT cache needs Java 25 or later; this course stays on 21 |
+| Probes on the main port | `management.endpoint.health.probes.add-additional-paths=true` gives `/livez` and `/readyz` | The Spring Boot 4.2.0 reference, "Kubernetes Probes". Liveness and readiness have no external checks unless they are added to their groups |
+| kind | v0.33.0, `kind-windows-amd64`, checksum checked against the release's `.sha256sum` | kind.sigs.k8s.io, "Quick Start", and the project's releases page |
+| The cluster's node | `kindest/node:v1.37.0` (`sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`) | The image list of the kind v0.33.0 release |
+| kubectl | v1.36.1, the one Docker Desktop ships | `kubectl version --client`; one minor version from the cluster is supported |
+| A pause before a pod stops | `lifecycle.preStop.sleep.seconds` | Kubernetes documentation: the feature gate `PodLifecycleSleepAction` is stable since 1.34; the Pod API reference, `SleepAction` |
+| Secrets | Stored unencrypted in the cluster's database by default; base64 is an encoding | Kubernetes documentation, "Secrets". That a changed Secret does not reach a running pod's environment was measured in lecture 24.4 |
+| Rolling updates | `maxUnavailable` and `maxSurge` default to 25 %; `rollout undo` goes back to the previous pod template | Kubernetes documentation, "Deployments" |
+| The provider's client | Spring AI 2.1.0 gives it a timeout of 60 seconds unless `spring.ai.openai.timeout` is set (we set 10 s); openai-java 4.101.0 on its own: 1 minute to connect, 10 minutes for a request | `DEFAULT_TIMEOUT` in `AbstractOpenAiProperties` (Spring AI's OpenAI auto-configuration) and `com.openai.core.Timeout`, both read in the pinned jars; the 60 seconds were measured with a provider that never answers |
+| The local model's server | Ollama 0.24.0 on the recording machine (0.40.19 was the newest release on the check date) | `ollama --version`. The API used, `/api/chat` with a JSON schema in `format`, is in both |
+| Local models | `mistral:7b-instruct-q4_K_M` (4.4 GB) and `llama3.2:3b-instruct-q4_K_M` (2.0 GB), already on the machine | `ollama list`. `qwen2.5:14b-instruct-q4_K_M` was there too, and failed to load on the shared graphics card |
+
+Sources: https://docs.spring.io/spring-boot/reference/packaging/container-images/,
+https://docs.spring.io/spring-boot/reference/actuator/endpoints.html, https://kind.sigs.k8s.io/docs/user/quick-start/,
+https://kubernetes.io/docs/concepts/configuration/secret/, https://kubernetes.io/docs/concepts/workloads/controllers/deployment/,
+https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/, https://docs.ollama.com/api.
