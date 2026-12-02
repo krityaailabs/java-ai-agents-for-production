@@ -1,0 +1,80 @@
+# A canary of new instructions (section 24): the same image as the stable pods, with one setting
+# changed. It carries the labels that the Service selects (app=nimbus-assistant), so it gets a
+# share of the requests: one pod beside the three stable ones, about one request in four.
+#   kubectl apply -f deploy/canary/canary.yaml
+# To roll it back, take it away. The stable pods were never changed:
+#   kubectl delete -f deploy/canary/canary.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assistant-canary
+  namespace: nimbus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nimbus-assistant
+      track: canary
+  template:
+    metadata:
+      labels:
+        app: nimbus-assistant
+        track: canary
+    spec:
+      # The pause of preStop (below), then up to 30 seconds for the answers being written to finish.
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: assistant
+          image: nimbus-assistant:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+            - containerPort: 8098
+          envFrom:
+            - configMapRef:
+                name: assistant-config
+          env:
+            # From the Secret that deploy/k8s/secret.sh makes from your shell. Read once, when the
+            # container starts: a new key reaches a pod only when the pod is started again.
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-secrets
+                  key: OPENAI_API_KEY
+            # The one difference from the stable pods: the version of the instructions.
+            - name: NIMBUS_POLICIES_PROMPT
+              value: v5
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 1Gi
+          # A pod that is being stopped is taken out of the Service at the same moment as it is
+          # told to stop, and the two take different paths through the cluster. These seconds
+          # let the Service forget the pod before the pod stops taking connections.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 60
+          # As in deploy/k8s/assistant.yaml: liveness is more patient than the slowest request.
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 9
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
