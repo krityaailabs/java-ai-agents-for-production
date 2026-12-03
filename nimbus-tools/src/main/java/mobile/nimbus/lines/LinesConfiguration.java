@@ -1,5 +1,9 @@
 package mobile.nimbus.lines;
 
+import java.time.Clock;
+import java.time.Duration;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -13,8 +17,10 @@ import org.springframework.context.annotation.Import;
 public class LinesConfiguration {
 
     @Bean
-    Lines lines(Customers customers, Provisioning provisioning) {
-        return new LegacyLines(customers, provisioning);
+    Lines lines(Customers customers, Provisioning provisioning, @Value("${nimbus.lines.remember}") Duration remember,
+            @Value("${nimbus.lines.deadline}") Duration deadline) {
+        Clock clock = Clock.systemUTC();
+        return new RememberedLines(new LegacyLines(customers, provisioning, clock, deadline), remember, clock);
     }
 
 }

@@ -5,7 +5,11 @@ import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 
+import java.time.Duration;
+
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.http.client.HttpClientSettings;
+import org.springframework.boot.webservices.client.WebServiceMessageSenderFactory;
 import org.springframework.boot.webservices.client.WebServiceTemplateBuilder;
 import org.springframework.oxm.jaxb.Jaxb2Marshaller;
 import org.springframework.ws.client.core.WebServiceTemplate;
@@ -42,10 +46,16 @@ class Provisioning {
 
     private final WebServiceTemplate soap;
 
-    Provisioning(WebServiceTemplateBuilder builder, @Value("${nimbus.provisioning.url}") String url) {
+    Provisioning(WebServiceTemplateBuilder builder, @Value("${nimbus.provisioning.url}") String url,
+            @Value("${nimbus.provisioning.connect-timeout}") Duration connectTimeout,
+            @Value("${nimbus.provisioning.read-timeout}") Duration readTimeout) {
         Jaxb2Marshaller xml = new Jaxb2Marshaller();
         xml.setClassesToBeBound(Request.class, Response.class);
-        this.soap = builder.setDefaultUri(url)
+        // Limits of this client's own. Without them it takes the limits that the service has for every
+        // HTTP client, and those were chosen for billing, which answers in milliseconds.
+        HttpClientSettings limits = HttpClientSettings.defaults().withConnectTimeout(connectTimeout).withReadTimeout(readTimeout);
+        this.soap = builder.httpMessageSenderFactory(WebServiceMessageSenderFactory.http(limits))
+            .setDefaultUri(url)
             .setMarshaller(xml)
             .setUnmarshaller(xml)
             // By default the HTTP status decides what an answer is: 500 is looked at for a fault, 200 is not,

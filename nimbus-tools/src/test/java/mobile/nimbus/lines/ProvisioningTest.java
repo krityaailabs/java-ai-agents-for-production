@@ -3,9 +3,12 @@ package mobile.nimbus.lines;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webservices.client.WebServiceTemplateBuilder;
+import org.springframework.ws.client.WebServiceIOException;
 import org.springframework.ws.soap.client.SoapFaultClientException;
 
 /** The SOAP client against a platform that answers as the real one does. No Spring context: the client is one object. */
@@ -13,7 +16,8 @@ class ProvisioningTest {
 
     private final FakeProvisioning platform = new FakeProvisioning();
 
-    private final Provisioning provisioning = new Provisioning(new WebServiceTemplateBuilder(), this.platform.url());
+    private final Provisioning provisioning = new Provisioning(new WebServiceTemplateBuilder(), this.platform.url(),
+            Duration.ofSeconds(2), Duration.ofMillis(600));
 
     @AfterEach
     void stop() {
@@ -64,13 +68,20 @@ class ProvisioningTest {
     }
 
     @Test
-    void withNoLimitOfItsOwnTheClientWaitsForAsLongAsThePlatformTakes() {
-        this.platform.after(1500);
+    void anAnswerThatTakesLongerThanTheLimitIsGivenUpAtTheLimit() {
+        this.platform.after(3000);
 
         long started = System.nanoTime();
-        this.provisioning.lineStatus("+915550101042");
+        assertThatThrownBy(() -> this.provisioning.lineStatus("+915550101042")).isInstanceOf(WebServiceIOException.class);
 
-        assertThat((System.nanoTime() - started) / 1_000_000).isGreaterThanOrEqualTo(1500);
+        assertThat((System.nanoTime() - started) / 1_000_000).isBetween(600L, 2500L);
+    }
+
+    @Test
+    void anAnswerInsideTheLimitIsWaitedFor() {
+        this.platform.after(300);
+
+        assertThat(this.provisioning.lineStatus("+915550101042")).isEqualTo("ACTIVE");
     }
 
 }

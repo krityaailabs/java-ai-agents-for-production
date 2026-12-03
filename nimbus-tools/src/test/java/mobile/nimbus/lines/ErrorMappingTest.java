@@ -10,6 +10,9 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.stream.Collectors;
 
 import com.sun.net.httpserver.HttpServer;
@@ -41,6 +44,8 @@ class ErrorMappingTest {
     static {
         SOAP_LIBRARY.setLevel(java.util.logging.Level.OFF);
     }
+
+    static final Instant NOW = Instant.parse("2026-11-27T04:00:00Z");
 
     private final FakeProvisioning platform = new FakeProvisioning();
 
@@ -81,7 +86,8 @@ class ErrorMappingTest {
         this.wrapper.setAdditive(false);
         this.lines = new LegacyLines(
                 new Customers(RestClient.builder(), "http://localhost:" + this.customerService.getAddress().getPort()),
-                new Provisioning(new WebServiceTemplateBuilder(), this.platform.url()));
+                new Provisioning(new WebServiceTemplateBuilder(), this.platform.url(), Duration.ofSeconds(2), Duration.ofMillis(600)),
+                InstantSource.fixed(NOW), Duration.ofSeconds(7));
     }
 
     @AfterEach
@@ -95,7 +101,7 @@ class ErrorMappingTest {
 
     @Test
     void anAnswerIsAnAnswer() {
-        assertThat(this.lines.of(1042)).isEqualTo(new Known(new Line("1042", State.WORKING)));
+        assertThat(this.lines.of(1042)).isEqualTo(new Known(new Line("1042", State.WORKING), NOW));
         assertThat(said()).isEmpty();
     }
 
@@ -153,6 +159,14 @@ class ErrorMappingTest {
 
         assertThat(this.lines.of(1042)).isEqualTo(new Unavailable());
         assertThat(said()).startsWith("LINES unreadable");
+    }
+
+    @Test
+    void anAnswerThatComesAfterTheLimitIsNoAnswer() {
+        this.platform.after(3000);
+
+        assertThat(this.lines.of(1042)).isEqualTo(new Unavailable());
+        assertThat(said()).startsWith("LINES silent").doesNotContain("null");
     }
 
     @Test
