@@ -22,7 +22,7 @@ import org.springframework.ws.soap.client.SoapFaultClientException;
  */
 class FaultsAndStatusTest {
 
-    static final String BUSY = FakeProvisioning.fault("soapenv:Server", "PRV-503 Network element busy");
+    static final String BUSY = Recorded.example("busy").response();
 
     private final FakeProvisioning platform = new FakeProvisioning();
 

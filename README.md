@@ -35,6 +35,17 @@ Its demonstrations start the assistant with both:
 `labs/s14/Slow.java` is a slow billing system for a laptop, and `labs/s14/NoSchema.java` is a
 tools server with a mistake in it. Each says at its top how it is started.
 
+Section 18 gives the tools server a tool for a customer's line. It asks three inherited systems:
+the customer service, the provisioning platform over SOAP, and one view of the database. A
+database that was made before section 18 needs one more script, which can be run at any time:
+
+```
+docker compose exec -T postgres psql -U nimbus -d nimbus < db/init/03_line_events.sql
+```
+
+`contracts/provisioning` holds what the provisioning platform answered when we asked, and says
+how to ask it again. `labs/s18/NextRelease.java` is a next release of that platform, on port 8184.
+
 From section 13 the tools server answers nobody without a token. Start the authorization server
 too, in a terminal of its own. The client ids and secrets in its properties are for a laptop.
 

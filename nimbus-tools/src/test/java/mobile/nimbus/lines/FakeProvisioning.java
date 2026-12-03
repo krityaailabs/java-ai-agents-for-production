@@ -12,7 +12,8 @@ import com.sun.net.httpserver.HttpServer;
 
 /**
  * A provisioning platform for the tests: an HTTP server that gives the one answer it was told
- * to give, after the wait it was told to make, and keeps what it was sent.
+ * to give, after the wait it was told to make, and keeps what it was sent. What the real
+ * platform says comes from the recordings in contracts/provisioning, and from nowhere else.
  */
 final class FakeProvisioning implements AutoCloseable {
 
@@ -37,7 +38,7 @@ final class FakeProvisioning implements AutoCloseable {
 
     private volatile String contentType = "text/xml";
 
-    private volatile String body = lineStatus("+915550101042", "ACTIVE");
+    private volatile String body = Recorded.example("working").response();
 
     private volatile long waitMillis;
 
@@ -82,12 +83,18 @@ final class FakeProvisioning implements AutoCloseable {
         return this;
     }
 
+    /** Answers with the response that was recorded from the real platform for this case, and with its status. */
+    FakeProvisioning answersAsRecorded(String example) {
+        Recorded.Example recorded = Recorded.example(example);
+        return answers(recorded.status(), recorded.response());
+    }
+
     FakeProvisioning after(long millis) {
         this.waitMillis = millis;
         return this;
     }
 
-    /** The platform's answer for a line, as it sends it. */
+    /** An answer for a line that the platform has not sent us yet: for the tests of what we do with a new word. */
     static String lineStatus(String msisdn, String lineStatus) {
         return ENVELOPE.formatted("""
                     <prov:GetLineStatusResponse>
@@ -97,7 +104,7 @@ final class FakeProvisioning implements AutoCloseable {
                 """.formatted(msisdn, lineStatus));
     }
 
-    /** A SOAP fault, as the platform sends it. */
+    /** A SOAP fault that the platform has not sent us yet. The two that it has sent are recorded. */
     static String fault(String code, String message) {
         return ENVELOPE.formatted("""
                     <soapenv:Fault>
