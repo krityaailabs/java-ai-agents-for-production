@@ -197,5 +197,6 @@ Checked on 2026-11-27. Nothing here has a version of its own in this repository'
 | SOAP client | `WebServiceTemplate`, SOAP 1.1, sent with the JDK's HTTP client | Run in lecture 18.2: the request's `User-Agent` is `Java-http-client` |
 | Java objects to XML | `Jaxb2Marshaller` of `spring-oxm` 7.1.0 with `org.glassfish.jaxb:jaxb-runtime` 4.0.9 and `jakarta.xml.bind` annotations | Managed by Spring Boot 4.2.0. Run in lecture 18.2 |
 | Time limits of the SOAP client | None of its own. A `WebServiceTemplate` from Spring Boot's builder takes `spring.http.clients.connect-timeout` and `read-timeout` | Seen in lecture 18.2. The Spring Boot reference shows `WebServiceMessageSenderFactory.http(HttpClientSettings)` for limits of its own |
-| A SOAP fault on the client | `SoapFaultClientException`, and only when the answer came with HTTP 500 | Run in lecture 18.2. The reference of Spring Web Services 5.1.0 does not describe this in its client chapter |
+| A SOAP fault on the client | `SoapFaultClientException`. As the template comes, only an answer with HTTP 500 is looked at for a fault; `setCheckConnectionForError(false)` with `setCheckConnectionForFault(false)` reads every answer | `FaultsAndStatusTest`, and lecture 18.4. The client chapter of the reference of Spring Web Services 5.1.0 does not describe it |
+| A DOCTYPE in an answer | Refused: the answer is not read, and an entity that names a file is not followed (no XXE) | `ErrorMappingTest`, run on 2026-12-03 |
 | Not used | Apache CXF, and code generated from a WSDL | The provisioning platform has no WSDL |

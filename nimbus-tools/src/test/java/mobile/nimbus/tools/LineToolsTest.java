@@ -8,10 +8,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.Optional;
-
 import mobile.nimbus.lines.Line;
 import mobile.nimbus.lines.Line.State;
+import mobile.nimbus.lines.LineAnswer;
 import mobile.nimbus.lines.Lines;
 
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.ws.client.WebServiceIOException;
 
 /**
  * The line tool as a host meets it, over HTTP. The package that talks to the old systems is a
@@ -51,7 +49,7 @@ class LineToolsTest {
 
     @Test
     void theToolAnswersInOurWordsAndWithFourDigitsOfTheNumber() throws Exception {
-        given(this.lines.of(1105)).willReturn(Optional.of(new Line("1105", State.BARRED)));
+        given(this.lines.of(1105)).willReturn(new LineAnswer.Known(new Line("1105", State.BARRED)));
 
         String answer = call(1105, "lines:read").body();
 
@@ -61,7 +59,7 @@ class LineToolsTest {
 
     @Test
     void aCustomerThatNobodyKnowsIsRefused() throws Exception {
-        given(this.lines.of(4711)).willReturn(Optional.empty());
+        given(this.lines.of(4711)).willReturn(new LineAnswer.NoSuchCustomer());
 
         String answer = call(4711, "lines:read").body();
 
@@ -69,12 +67,23 @@ class LineToolsTest {
     }
 
     @Test
-    void whenTheSystemsBehindFailTheCallerGetsTheSentenceOfSectionTwelve() throws Exception {
-        given(this.lines.of(1042)).willThrow(new WebServiceIOException("I/O error: Request cancelled"));
+    void aBusyNetworkIsASentenceThatSaysWhenToAskAgain() throws Exception {
+        given(this.lines.of(1042)).willReturn(new LineAnswer.Busy());
 
         String answer = call(1042, "lines:read").body();
 
-        assertThat(answer).contains("\"isError\":true", BillTools.UNAVAILABLE).doesNotContain("I/O", "cancelled");
+        assertThat(answer).contains("\"isError\":true", "ask again in a minute").doesNotContain("PRV", "503");
+        // See the comment in Refusal: the sentence is sent once.
+        assertThat(answer.split("The network's system is busy", -1)).hasSize(2);
+    }
+
+    @Test
+    void noAnswerIsTheSentenceOfSectionTwelve() throws Exception {
+        given(this.lines.of(1042)).willReturn(new LineAnswer.Unavailable());
+
+        String answer = call(1042, "lines:read").body();
+
+        assertThat(answer).contains("\"isError\":true", BillTools.UNAVAILABLE);
     }
 
     @Test

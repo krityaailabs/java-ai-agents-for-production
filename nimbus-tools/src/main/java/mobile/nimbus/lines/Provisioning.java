@@ -45,7 +45,16 @@ class Provisioning {
     Provisioning(WebServiceTemplateBuilder builder, @Value("${nimbus.provisioning.url}") String url) {
         Jaxb2Marshaller xml = new Jaxb2Marshaller();
         xml.setClassesToBeBound(Request.class, Response.class);
-        this.soap = builder.setDefaultUri(url).setMarshaller(xml).setUnmarshaller(xml).build();
+        this.soap = builder.setDefaultUri(url)
+            .setMarshaller(xml)
+            .setUnmarshaller(xml)
+            // By default the HTTP status decides what an answer is: 500 is looked at for a fault, 200 is not,
+            // and any other error status is not read at all. This platform sends a fault with 500. A proxy in
+            // front of it need not. With both checks off, every answer is read and looked at for a fault.
+            // FaultsAndStatusTest shows what each setting does.
+            .setCheckConnectionForError(false)
+            .setCheckConnectionForFault(false)
+            .build();
     }
 
     /** What the platform says about a number: its word for the state of the line, as it sent it. */
@@ -53,6 +62,10 @@ class Provisioning {
         Request request = new Request();
         request.msisdn = msisdn;
         Response response = (Response) this.soap.marshalSendAndReceive(request);
+        if (response == null || response.lineStatus == null) {
+            // HTTP 200 and an envelope with nothing in it that we asked for.
+            throw new IllegalStateException("The network answered without a line status");
+        }
         return response.lineStatus;
     }
 

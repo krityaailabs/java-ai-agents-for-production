@@ -1,7 +1,6 @@
 package mobile.nimbus.lines;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -10,6 +9,9 @@ import java.util.Optional;
 
 import mobile.nimbus.lines.Customers.Customer;
 import mobile.nimbus.lines.Line.State;
+import mobile.nimbus.lines.LineAnswer.Known;
+import mobile.nimbus.lines.LineAnswer.NoSuchCustomer;
+import mobile.nimbus.lines.LineAnswer.Unavailable;
 
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +33,7 @@ class LegacyLinesTest {
         customer(1042, "+915550101042", "A");
         given(this.provisioning.lineStatus("+915550101042")).willReturn("ACTIVE");
 
-        assertThat(this.lines.of(1042)).contains(new Line("1042", State.WORKING));
+        assertThat(this.lines.of(1042)).isEqualTo(new Known(new Line("1042", State.WORKING)));
     }
 
     @Test
@@ -39,14 +41,14 @@ class LegacyLinesTest {
         customer(1105, "+915550101105", "S");
         given(this.provisioning.lineStatus("+915550101105")).willReturn("BARRED");
 
-        assertThat(this.lines.of(1105)).contains(new Line("1105", State.BARRED));
+        assertThat(this.lines.of(1105)).isEqualTo(new Known(new Line("1105", State.BARRED)));
     }
 
     @Test
     void aClosedAccountHasNoLineAndTheNetworkIsNotAsked() {
         customer(1288, "+915550101288", "C");
 
-        assertThat(this.lines.of(1288)).contains(new Line("1288", State.CLOSED));
+        assertThat(this.lines.of(1288)).isEqualTo(new Known(new Line("1288", State.CLOSED)));
         verifyNoInteractions(this.provisioning);
     }
 
@@ -55,14 +57,14 @@ class LegacyLinesTest {
         customer(1105, "+915550101105", "S");
         given(this.provisioning.lineStatus("+915550101105")).willReturn("ACTIVE");
 
-        assertThat(this.lines.of(1105)).contains(new Line("1105", State.WORKING));
+        assertThat(this.lines.of(1105)).isEqualTo(new Known(new Line("1105", State.WORKING)));
     }
 
     @Test
     void aCustomerThatNobodyKnowsIsEmptyAndTheNetworkIsNotAsked() {
         given(this.customers.byId(4711)).willReturn(Optional.empty());
 
-        assertThat(this.lines.of(4711)).isEmpty();
+        assertThat(this.lines.of(4711)).isEqualTo(new NoSuchCustomer());
         verifyNoInteractions(this.provisioning);
     }
 
@@ -71,14 +73,14 @@ class LegacyLinesTest {
         customer(1042, "+915550101042", "A");
         given(this.provisioning.lineStatus("+915550101042")).willReturn("SUSPENDED");
 
-        assertThatThrownBy(() -> this.lines.of(1042)).isInstanceOf(IllegalStateException.class).hasMessageContaining("SUSPENDED");
+        assertThat(this.lines.of(1042)).isEqualTo(new Unavailable());
     }
 
     @Test
     void aStatusLetterThatNobodyHasExplainedIsNotGuessedAtEither() {
         customer(1042, "+915550101042", "X");
 
-        assertThatThrownBy(() -> this.lines.of(1042)).isInstanceOf(IllegalStateException.class);
+        assertThat(this.lines.of(1042)).isEqualTo(new Unavailable());
         verifyNoInteractions(this.provisioning);
     }
 
