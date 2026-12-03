@@ -108,7 +108,7 @@ class ErrorMappingTest {
 
     @Test
     void theFaultThatSaysBusyIsBusy() {
-        this.platform.answers(500, FakeProvisioning.fault("soapenv:Server", "PRV-503 Network element busy"));
+        this.platform.answersAsRecorded("busy");
 
         assertThat(this.lines.of(1042)).isEqualTo(new Busy());
         assertThat(said()).startsWith("LINES busy");
@@ -116,7 +116,7 @@ class ErrorMappingTest {
 
     @Test
     void theSameFaultBehindAProxyThatSaysOkIsBusyToo() {
-        this.platform.answers(200, FakeProvisioning.fault("soapenv:Server", "PRV-503 Network element busy"));
+        this.platform.answers(200, Recorded.example("busy").response());
 
         assertThat(this.lines.of(1042)).isEqualTo(new Busy());
         assertThat(said()).startsWith("LINES busy");
@@ -124,7 +124,7 @@ class ErrorMappingTest {
 
     @Test
     void aFaultThatBlamesOurRequestIsNotSomethingToAskAgainFor() {
-        this.platform.answers(500, FakeProvisioning.fault("soapenv:Client", "PRV-400 msisdn is required"));
+        this.platform.answersAsRecorded("no-number");
 
         assertThat(this.lines.of(1042)).isEqualTo(new Unavailable());
         assertThat(said()).startsWith("LINES refused");

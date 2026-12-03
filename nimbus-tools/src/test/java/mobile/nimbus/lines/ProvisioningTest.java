@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.webservices.client.WebServiceTemplateBuilder;
 import org.springframework.ws.client.WebServiceIOException;
 import org.springframework.ws.soap.client.SoapFaultClientException;
+import org.xmlunit.builder.DiffBuilder;
+import org.xmlunit.diff.Diff;
 
 /** The SOAP client against a platform that answers as the real one does. No Spring context: the client is one object. */
 class ProvisioningTest {
@@ -35,15 +37,28 @@ class ProvisioningTest {
     }
 
     @Test
+    void theRequestSaysWhatTheRecordedRequestSays() {
+        this.provisioning.lineStatus("+915550101042");
+
+        // The recordings were made with the recorded requests. If ours says something else, they prove nothing about ours.
+        Diff difference = DiffBuilder.compare(Recorded.example("working").request())
+            .withTest(this.platform.requests.getFirst())
+            .ignoreWhitespace()
+            .checkForSimilar()
+            .build();
+        assertThat(difference.hasDifferences()).as(difference.toString()).isFalse();
+    }
+
+    @Test
     void theAnswerIsThePlatformsWordForTheLine() {
-        this.platform.answers(200, FakeProvisioning.lineStatus("+915550101105", "BARRED"));
+        this.platform.answersAsRecorded("barred");
 
         assertThat(this.provisioning.lineStatus("+915550101105")).isEqualTo("BARRED");
     }
 
     @Test
     void aFaultArrivesAsAnExceptionWithThePlatformsCodeAndSentence() {
-        this.platform.answers(500, FakeProvisioning.fault("soapenv:Server", "PRV-503 Network element busy"));
+        this.platform.answersAsRecorded("busy");
 
         assertThatThrownBy(() -> this.provisioning.lineStatus("+915550101042"))
             .isInstanceOfSatisfying(SoapFaultClientException.class, fault -> {
