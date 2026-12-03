@@ -10,9 +10,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Optional;
 
-import mobile.nimbus.lines.Customers;
-import mobile.nimbus.lines.Customers.Customer;
-import mobile.nimbus.lines.Provisioning;
+import mobile.nimbus.lines.Line;
+import mobile.nimbus.lines.Line.State;
+import mobile.nimbus.lines.Lines;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,8 +24,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.ws.client.WebServiceIOException;
 
 /**
- * The line tool as a host meets it, over HTTP. The two systems behind it are mocks, so these
- * tests need nothing else to be running.
+ * The line tool as a host meets it, over HTTP. The package that talks to the old systems is a
+ * mock, so these tests need nothing else to be running.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class LineToolsTest {
@@ -40,10 +40,7 @@ class LineToolsTest {
     Billing billing;
 
     @MockitoBean
-    Customers customers;
-
-    @MockitoBean
-    Provisioning provisioning;
+    Lines lines;
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -53,29 +50,27 @@ class LineToolsTest {
     }
 
     @Test
-    void theToolPassesOnWhatTheTwoSystemsSay() throws Exception {
-        given(this.customers.byId(1105)).willReturn(Optional.of(new Customer(1105, "Farah Qureshi", "+915550101105", "PP-299", "S")));
-        given(this.provisioning.lineStatus("+915550101105")).willReturn("BARRED");
+    void theToolAnswersInOurWordsAndWithFourDigitsOfTheNumber() throws Exception {
+        given(this.lines.of(1105)).willReturn(Optional.of(new Line("1105", State.BARRED)));
 
         String answer = call(1105, "lines:read").body();
 
-        assertThat(answer).contains("\"isError\":false", "\"structuredContent\":{\"msisdn\":\"+915550101105\",\"lineStatus\":\"BARRED\"}");
+        assertThat(answer).contains("\"isError\":false", "\"structuredContent\":{\"numberEnding\":\"1105\",\"state\":\"BARRED\"}");
+        assertThat(answer).doesNotContain("msisdn", "+91");
     }
 
     @Test
-    void aCustomerThatNobodyKnowsIsRefusedAndTheNetworkIsNotAsked() throws Exception {
-        given(this.customers.byId(4711)).willReturn(Optional.empty());
+    void aCustomerThatNobodyKnowsIsRefused() throws Exception {
+        given(this.lines.of(4711)).willReturn(Optional.empty());
 
         String answer = call(4711, "lines:read").body();
 
         assertThat(answer).contains("\"isError\":true", "This customer is not known.");
-        verifyNoInteractions(this.provisioning);
     }
 
     @Test
-    void whenTheNetworkDoesNotAnswerTheCallerGetsTheSentenceOfSectionTwelve() throws Exception {
-        given(this.customers.byId(1042)).willReturn(Optional.of(new Customer(1042, "Meera Iyer", "+915550101042", "PP-499", "A")));
-        given(this.provisioning.lineStatus("+915550101042")).willThrow(new WebServiceIOException("I/O error: Request cancelled"));
+    void whenTheSystemsBehindFailTheCallerGetsTheSentenceOfSectionTwelve() throws Exception {
+        given(this.lines.of(1042)).willThrow(new WebServiceIOException("I/O error: Request cancelled"));
 
         String answer = call(1042, "lines:read").body();
 
@@ -88,7 +83,7 @@ class LineToolsTest {
 
         assertThat(answer.statusCode()).isEqualTo(403);
         assertThat(answer.headers().firstValue("WWW-Authenticate").orElse("")).contains("insufficient_scope", "scope=\"lines:read\"");
-        verifyNoInteractions(this.customers, this.provisioning);
+        verifyNoInteractions(this.lines);
     }
 
     private HttpResponse<String> call(int customer, String... scopes) throws Exception {

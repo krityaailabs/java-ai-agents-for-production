@@ -15,7 +15,7 @@ import org.springframework.ws.client.core.WebServiceTemplate;
  * HTTP, one operation, GetLineStatus. The platform has no description of itself that a tool
  * could read, so the two messages below were written by hand from what it sends and accepts.
  */
-public class Provisioning {
+class Provisioning {
 
     static final String NAMESPACE = "urn:nimbus:provisioning:v1";
 
@@ -42,14 +42,14 @@ public class Provisioning {
 
     private final WebServiceTemplate soap;
 
-    public Provisioning(WebServiceTemplateBuilder builder, @Value("${nimbus.provisioning.url}") String url) {
+    Provisioning(WebServiceTemplateBuilder builder, @Value("${nimbus.provisioning.url}") String url) {
         Jaxb2Marshaller xml = new Jaxb2Marshaller();
         xml.setClassesToBeBound(Request.class, Response.class);
         this.soap = builder.setDefaultUri(url).setMarshaller(xml).setUnmarshaller(xml).build();
     }
 
     /** What the platform says about a number: its word for the state of the line, as it sent it. */
-    public String lineStatus(String msisdn) {
+    String lineStatus(String msisdn) {
         Request request = new Request();
         request.msisdn = msisdn;
         Response response = (Response) this.soap.marshalSendAndReceive(request);
