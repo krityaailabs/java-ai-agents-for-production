@@ -13,7 +13,8 @@ public sealed interface LineAnswer {
     /**
      * The systems answered.
      *
-     * @param asOf when they did. An answer may be a minute old when it is passed on, and it says so.
+     * @param asOf when the network answered. An answer from memory keeps the time of the first one. The
+     *        line tool writes it to our log and leaves it out of its result.
      */
     record Known(Line line, Instant asOf) implements LineAnswer {
     }
