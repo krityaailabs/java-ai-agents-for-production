@@ -186,3 +186,16 @@ managed by Spring Boot 4.2.0.
 | A partial unique index | PostgreSQL 17 only. H2 2.5.252 has none (a syntax error), so it lives in `schema-postgresql.sql`, named after `schema.sql` in `spring.sql.init.schema-locations`: Spring Boot's default runs the platform's file first | Tried in H2; `SettingsCreator` in the spring-boot-sql 4.2.0 jar |
 | `FOR UPDATE SKIP LOCKED` | PostgreSQL 17 and H2 2.5.252 both accept it | Run in both |
 | Idempotency-Key | An IETF draft, `draft-ietf-httpapi-idempotency-key-header-09` (2026-11-21): 409 for a request that is still running, 422 for a key used with another request | The draft's text |
+
+## Legacy systems (s18)
+
+Checked on 2026-11-27. Nothing here has a version of its own in this repository's POMs.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| Spring Web Services | 5.1.0, through `spring-boot-starter-webservices` | Managed by Spring Boot 4.2.0. The Spring Boot reference names the starter and the `WebServiceTemplateBuilder` that it configures |
+| SOAP client | `WebServiceTemplate`, SOAP 1.1, sent with the JDK's HTTP client | Run in lecture 18.2: the request's `User-Agent` is `Java-http-client` |
+| Java objects to XML | `Jaxb2Marshaller` of `spring-oxm` 7.1.0 with `org.glassfish.jaxb:jaxb-runtime` 4.0.9 and `jakarta.xml.bind` annotations | Managed by Spring Boot 4.2.0. Run in lecture 18.2 |
+| Time limits of the SOAP client | None of its own. A `WebServiceTemplate` from Spring Boot's builder takes `spring.http.clients.connect-timeout` and `read-timeout` | Seen in lecture 18.2. The Spring Boot reference shows `WebServiceMessageSenderFactory.http(HttpClientSettings)` for limits of its own |
+| A SOAP fault on the client | `SoapFaultClientException`, and only when the answer came with HTTP 500 | Run in lecture 18.2. The reference of Spring Web Services 5.1.0 does not describe this in its client chapter |
+| Not used | Apache CXF, and code generated from a WSDL | The provisioning platform has no WSDL |

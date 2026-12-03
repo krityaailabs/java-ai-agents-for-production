@@ -66,7 +66,7 @@ class WhoMayCallTest {
         assertThat(document.body()).doesNotContain("\"tls_client_certificate_bound_access_tokens\":true");
         assertThat(document.body()).contains("\"resource\":\"http://localhost:8085/mcp\"",
                 "\"authorization_servers\":[\"http://localhost:9000\"]",
-                "\"scopes_supported\":[\"bills:detail\",\"bills:read\",\"credits:apply\",\"credits:propose\"]");
+                "\"scopes_supported\":[\"bills:detail\",\"bills:read\",\"credits:apply\",\"credits:propose\",\"lines:read\"]");
     }
 
     @Test
