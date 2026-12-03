@@ -1,5 +1,7 @@
 package mobile.nimbus.lines;
 
+import java.time.Instant;
+
 /**
  * Everything that asking about a line can end in. The list is closed, and a caller has to say
  * what it does with each entry: the compiler does not build a switch that leaves one out. The
@@ -8,8 +10,12 @@ package mobile.nimbus.lines;
  */
 public sealed interface LineAnswer {
 
-    /** The systems answered. */
-    record Known(Line line) implements LineAnswer {
+    /**
+     * The systems answered.
+     *
+     * @param asOf when they did. An answer may be a minute old when it is passed on, and it says so.
+     */
+    record Known(Line line, Instant asOf) implements LineAnswer {
     }
 
     /** There is no such customer. Asking again does not change that. */

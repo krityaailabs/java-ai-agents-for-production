@@ -1,6 +1,14 @@
 package mobile.nimbus.lines;
 
+import java.time.Duration;
+import java.time.InstantSource;
 import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import mobile.nimbus.lines.Customers.Customer;
 import mobile.nimbus.lines.Line.State;
@@ -29,18 +37,48 @@ class LegacyLines implements Lines {
 
     private final Provisioning provisioning;
 
-    LegacyLines(Customers customers, Provisioning provisioning) {
+    private final InstantSource clock;
+
+    private final Duration deadline;
+
+    /** Each question runs on a virtual thread of its own, so that the caller can stop waiting at the deadline. */
+    private static final ExecutorService ASKING = Executors.newVirtualThreadPerTaskExecutor();
+
+    LegacyLines(Customers customers, Provisioning provisioning, InstantSource clock, Duration deadline) {
         this.customers = customers;
         this.provisioning = provisioning;
+        this.clock = clock;
+        this.deadline = deadline;
     }
 
     @Override
-    public LineAnswer of(int customerId) {
-        try {
-            return ask(customerId);
+    public LineAnswer of(int customerId, Duration callerWaits) {
+        // One deadline for everything that one question asks of the old systems, one after the other. Each client
+        // has limits of its own as well, and their sum is longer than this. A caller can rely on this one alone,
+        // and a caller that says it waits less gets its own wait instead.
+        Duration wait = callerWaits != null && callerWaits.compareTo(this.deadline) < 0 ? callerWaits : this.deadline;
+        if (!wait.isPositive()) {
+            log.warn("LINES not asked: customer {}, the caller has no time left to wait", customerId);
+            return new Unavailable();
         }
-        catch (RuntimeException failure) {
-            return whatThatMeans(customerId, failure);
+        Future<LineAnswer> asked = ASKING.submit(() -> ask(customerId));
+        try {
+            return asked.get(wait.toNanos(), TimeUnit.NANOSECONDS);
+        }
+        catch (TimeoutException late) {
+            asked.cancel(true);
+            log.warn("LINES silent: customer {}, no answer within the deadline of {}", customerId, wait);
+            return new Unavailable();
+        }
+        catch (ExecutionException failed) {
+            Throwable cause = failed.getCause();
+            return whatThatMeans(customerId, cause instanceof RuntimeException failure ? failure : new IllegalStateException(cause));
+        }
+        catch (InterruptedException stopped) {
+            asked.cancel(true);
+            Thread.currentThread().interrupt();
+            log.warn("LINES stopped: customer {}, the caller stopped waiting", customerId);
+            return new Unavailable();
         }
     }
 
@@ -93,7 +131,7 @@ class LegacyLines implements Lines {
         String numberEnding = customer.msisdn().substring(customer.msisdn().length() - 4);
         if (customer.stat().equals("C")) {
             // A closed account has no line. The network is not asked: it still answers for such a number.
-            return new Known(new Line(numberEnding, State.CLOSED));
+            return new Known(new Line(numberEnding, State.CLOSED), this.clock.instant());
         }
         if (!customer.stat().equals("A") && !customer.stat().equals("S")) {
             throw new IllegalStateException("The customer service has a status letter that nobody has explained: " + customer.stat());
@@ -107,7 +145,7 @@ class LegacyLines implements Lines {
             log.warn("LINES customer {}: the customer service says {} and the network says {}. The network's answer is passed on.",
                     customerId, customer.stat(), state);
         }
-        return new Known(new Line(numberEnding, state));
+        return new Known(new Line(numberEnding, state), this.clock.instant());
     }
 
     /** The network's word for a line, in ours. A word that nobody has explained is not guessed at. */

@@ -1,19 +1,25 @@
 package mobile.nimbus.tools;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
 import mobile.nimbus.lines.Line;
 import mobile.nimbus.lines.Line.State;
 import mobile.nimbus.lines.LineAnswer;
 import mobile.nimbus.lines.Lines;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -49,11 +55,12 @@ class LineToolsTest {
 
     @Test
     void theToolAnswersInOurWordsAndWithFourDigitsOfTheNumber() throws Exception {
-        given(this.lines.of(1105)).willReturn(new LineAnswer.Known(new Line("1105", State.BARRED)));
+        given(this.lines.of(1105))
+            .willReturn(new LineAnswer.Known(new Line("1105", State.BARRED), Instant.parse("2026-11-27T04:00:00.123Z")));
 
         String answer = call(1105, "lines:read").body();
 
-        assertThat(answer).contains("\"isError\":false", "\"structuredContent\":{\"numberEnding\":\"1105\",\"state\":\"BARRED\"}");
+        assertThat(answer).contains("\"isError\":false", "\"structuredContent\":{\"numberEnding\":\"1105\",\"state\":\"BARRED\",\"asOf\":\"2026-11-27T04:00:00Z\"}");
         assertThat(answer).doesNotContain("msisdn", "+91");
     }
 
@@ -96,8 +103,13 @@ class LineToolsTest {
     }
 
     private HttpResponse<String> call(int customer, String... scopes) throws Exception {
+        return callWithMeta(customer, "", scopes);
+    }
+
+    /** A call whose _meta has the entries of meta as well, each with a comma in front. */
+    private HttpResponse<String> callWithMeta(int customer, String meta, String... scopes) throws Exception {
         String body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"lineStatus\",\"arguments\":{},"
-                + "\"_meta\":{\"mobile.nimbus/customerId\":" + customer + "," + PROTOCOL + "}}}";
+                + "\"_meta\":{\"mobile.nimbus/customerId\":" + customer + meta + "," + PROTOCOL + "}}}";
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/mcp"))
             .header("Content-Type", "application/json")
             .header("Accept", "application/json, text/event-stream")
@@ -108,6 +120,26 @@ class LineToolsTest {
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build();
         return this.http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void aHostThatSaysHowLongItWaitsIsAnsweredWithinThatWait() throws Exception {
+        given(this.lines.of(eq(1042), any(Duration.class))).willReturn(new LineAnswer.Busy());
+
+        callWithMeta(1042, ",\"mobile.nimbus/budgetMillis\":1500", "lines:read");
+
+        ArgumentCaptor<Duration> waits = ArgumentCaptor.forClass(Duration.class);
+        verify(this.lines).of(eq(1042), waits.capture());
+        assertThat(waits.getValue()).isBetween(Duration.ofMillis(1000), Duration.ofMillis(1500));
+    }
+
+    @Test
+    void aBugInsideThePackageIsStillTheSentenceOfSectionTwelve() throws Exception {
+        given(this.lines.of(1042)).willThrow(new IllegalStateException("a bug of ours"));
+
+        String answer = call(1042, "lines:read").body();
+
+        assertThat(answer).contains("\"isError\":true", BillTools.UNAVAILABLE).doesNotContain("a bug of ours");
     }
 
 }

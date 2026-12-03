@@ -1,5 +1,8 @@
 package mobile.nimbus.tools;
 
+import java.time.Duration;
+import java.time.temporal.ChronoUnit;
+
 import mobile.nimbus.lines.LineAnswer;
 import mobile.nimbus.lines.Lines;
 import mobile.nimbus.lines.LinesConfiguration;
@@ -28,23 +31,30 @@ public class LineTools {
         this.lines = lines;
     }
 
-    /** What the tool returns: the line in our own words, as text. */
-    public record LineStatus(String numberEnding, String state) {
+    /**
+     * What the tool returns: the line in our own words, as text.
+     *
+     * @param asOf when the network said so, in UTC. The answer may be up to a minute old.
+     */
+    public record LineStatus(String numberEnding, String state, String asOf) {
     }
 
     @McpTool(name = "lineStatus", title = "Line status",
             description = "Get the state of the customer's mobile line: WORKING, BARRED (the network refuses it) or "
-                    + "CLOSED (the account was closed). It also returns the last four digits of the number.",
+                    + "CLOSED (the account was closed). It also returns the last four digits of the number, and the "
+                    + "time in UTC at which the network said so.",
             generateOutputSchema = true,
             annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
                     openWorldHint = false))
     public LineStatus lineStatus(McpMeta meta) {
+        long arrived = System.nanoTime();
         int customerId = Caller.customer(meta);
         log.info("TOOL lineStatus() for customer {}, asked by {}", customerId, Caller.host());
         // Each way in which this can end has a sentence of its own, written for a model to read. The compiler
         // refuses a switch that leaves one out.
-        return switch (this.lines.of(customerId)) {
-            case LineAnswer.Known known -> new LineStatus(known.line().numberEnding(), known.line().state().name());
+        return switch (ask(customerId, Caller.waitsUntil(meta, arrived))) {
+            case LineAnswer.Known known -> new LineStatus(known.line().numberEnding(), known.line().state().name(),
+                    known.asOf().truncatedTo(ChronoUnit.SECONDS).toString());
             case LineAnswer.NoSuchCustomer nobody -> throw new Refusal("This customer is not known.");
             case LineAnswer.Busy busy -> throw new Refusal(BUSY);
             case LineAnswer.Unavailable unavailable -> throw new Refusal(BillTools.UNAVAILABLE);
@@ -54,5 +64,24 @@ public class LineTools {
     /** What a caller is told when the network is busy. It says that this passes, and when to ask again. */
     static final String BUSY = "The network's system is busy and did not say. That passes: the customer can ask again "
             + "in a minute. Nobody is told of this question. Do not guess the state of the line.";
+
+    /**
+     * Asks within the host's wait when the host says how long it waits (section 17), and within the
+     * deadline of the package otherwise. The self-service assistant does not say, so its questions get
+     * the deadline, and its own limit is set longer than that.
+     */
+    private LineAnswer ask(int customerId, long waitsUntil) {
+        try {
+            if (waitsUntil == Long.MAX_VALUE) {
+                return this.lines.of(customerId);
+            }
+            return this.lines.of(customerId, Duration.ofNanos(waitsUntil - System.nanoTime()));
+        }
+        catch (RuntimeException bug) {
+            // The package promises never to throw. Should a bug of ours break that promise, the boundary of section 12 still holds.
+            log.error("TOOL lineStatus failed for customer {}", customerId, bug);
+            return new LineAnswer.Unavailable();
+        }
+    }
 
 }
