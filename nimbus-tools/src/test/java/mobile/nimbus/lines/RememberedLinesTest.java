@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -12,6 +13,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import mobile.nimbus.lines.Line.Reason;
 import mobile.nimbus.lines.Line.State;
 import mobile.nimbus.lines.LineAnswer.Busy;
 import mobile.nimbus.lines.LineAnswer.Known;
@@ -38,7 +40,7 @@ class RememberedLinesTest {
     private final Lines lines = new RememberedLines(this.behind, Duration.ofSeconds(60), this.now::get);
 
     private static Known barred() {
-        return new Known(new Line("1105", State.BARRED), Instant.EPOCH);
+        return new Known(new Line("1105", State.BARRED, Reason.UNPAID_BILL, LocalDate.parse("2026-10-21")), Instant.EPOCH);
     }
 
     private void later(int seconds) {
@@ -146,6 +148,18 @@ class RememberedLinesTest {
         }
 
         assertThat(small.size()).isLessThanOrEqualTo(RememberedLines.ROOM);
+    }
+
+    @Test
+    void aBarredLineWithoutItsReasonIsNotRemembered() {
+        this.script.add(new Known(new Line("1105", State.BARRED, Reason.NOT_KNOWN, null), Instant.EPOCH));
+        this.script.add(barred());
+
+        this.lines.of(1105);
+        LineAnswer second = this.lines.of(1105);
+
+        assertThat(this.asked).hasValue(2);
+        assertThat(((Known) second).line().reason()).isEqualTo(Reason.UNPAID_BILL);
     }
 
 }

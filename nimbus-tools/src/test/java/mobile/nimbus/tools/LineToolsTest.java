@@ -13,7 +13,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import mobile.nimbus.lines.Line;
+import mobile.nimbus.lines.Line.Reason;
 import mobile.nimbus.lines.Line.State;
 import mobile.nimbus.lines.LineAnswer;
 import mobile.nimbus.lines.Lines;
@@ -56,12 +58,23 @@ class LineToolsTest {
     @Test
     void theToolAnswersInOurWordsAndWithFourDigitsOfTheNumber() throws Exception {
         given(this.lines.of(1105))
-            .willReturn(new LineAnswer.Known(new Line("1105", State.BARRED), Instant.parse("2026-11-27T04:00:00.123Z")));
+            .willReturn(new LineAnswer.Known(new Line("1105", State.BARRED, Reason.UNPAID_BILL, LocalDate.parse("2026-10-21")),
+                    Instant.parse("2026-11-27T04:00:00.123Z")));
 
         String answer = call(1105, "lines:read").body();
 
-        assertThat(answer).contains("\"isError\":false", "\"structuredContent\":{\"numberEnding\":\"1105\",\"state\":\"BARRED\",\"asOf\":\"2026-11-27T04:00:00Z\"}");
+        assertThat(answer).contains("\"isError\":false", "\"structuredContent\":{\"numberEnding\":\"1105\",\"state\":\"BARRED\",\"reason\":\"UNPAID_BILL\",\"barredSince\":\"2026-10-21\",\"asOf\":\"2026-11-27T04:00:00Z\"}");
         assertThat(answer).doesNotContain("msisdn", "+91");
+    }
+
+    @Test
+    void aReasonThatOnlyAnAdviserMaySayComesOutWithoutADay() throws Exception {
+        given(this.lines.of(1105)).willReturn(new LineAnswer.Known(new Line("1105", State.BARRED, Reason.ASK_AN_ADVISER, null),
+                Instant.parse("2026-11-27T04:00:00Z")));
+
+        String answer = call(1105, "lines:read").body();
+
+        assertThat(answer).contains("\"reason\":\"ASK_AN_ADVISER\",\"barredSince\":\"\"").doesNotContain("FR", "fraud");
     }
 
     @Test

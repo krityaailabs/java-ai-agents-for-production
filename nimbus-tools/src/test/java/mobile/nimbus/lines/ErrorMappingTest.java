@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -87,7 +88,7 @@ class ErrorMappingTest {
         this.lines = new LegacyLines(
                 new Customers(RestClient.builder(), "http://localhost:" + this.customerService.getAddress().getPort()),
                 new Provisioning(new WebServiceTemplateBuilder(), this.platform.url(), Duration.ofSeconds(2), Duration.ofMillis(600)),
-                InstantSource.fixed(NOW), Duration.ofSeconds(7));
+                mock(LineEvents.class), InstantSource.fixed(NOW), Duration.ofSeconds(7));
     }
 
     @AfterEach
@@ -101,7 +102,7 @@ class ErrorMappingTest {
 
     @Test
     void anAnswerIsAnAnswer() {
-        assertThat(this.lines.of(1042)).isEqualTo(new Known(new Line("1042", State.WORKING), NOW));
+        assertThat(this.lines.of(1042)).isEqualTo(new Known(Line.of("1042", State.WORKING), NOW));
         assertThat(said()).isEmpty();
     }
 
