@@ -49,6 +49,21 @@ class ProvisioningTest {
     }
 
     @Test
+    void aFaultThatComesWithStatus200IsAFaultAllTheSame() {
+        this.platform.answers(200, FakeProvisioning.fault("soapenv:Server", "PRV-503 Network element busy"));
+
+        assertThatThrownBy(() -> this.provisioning.lineStatus("+915550101042")).isInstanceOf(SoapFaultClientException.class)
+            .hasMessage("PRV-503 Network element busy");
+    }
+
+    @Test
+    void anEnvelopeWithNothingInItIsNotAnAnswer() {
+        this.platform.answers(200, FakeProvisioning.fault("x", "y").replaceAll("(?s)<soapenv:Fault>.*</soapenv:Fault>", ""));
+
+        assertThatThrownBy(() -> this.provisioning.lineStatus("+915550101042")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     void withNoLimitOfItsOwnTheClientWaitsForAsLongAsThePlatformTakes() {
         this.platform.after(1500);
 

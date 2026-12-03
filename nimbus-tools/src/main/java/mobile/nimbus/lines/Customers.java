@@ -22,14 +22,27 @@ class Customers {
         this.http = builder.baseUrl(baseUrl).build();
     }
 
-    /** Empty when the customer service has no such customer. */
+    /**
+     * Empty when the customer service has no such customer. Its own way to say that is a 404 with
+     * nothing in it. A 404 with a page in it comes from something else, a proxy or an address that
+     * moved, and taken for "no such customer" it would tell a customer for sure that we do not know them.
+     */
     Optional<Customer> byId(int customerId) {
+        Customer customer;
         try {
-            return Optional.ofNullable(this.http.get().uri("/customers/{custId}", customerId).retrieve().body(Customer.class));
+            customer = this.http.get().uri("/customers/{custId}", customerId).retrieve().body(Customer.class);
         }
         catch (HttpClientErrorException.NotFound notThere) {
+            if (notThere.getResponseBodyAsByteArray().length > 0) {
+                throw notThere;
+            }
             return Optional.empty();
         }
+        if (customer == null || customer.custId() != customerId) {
+            throw new IllegalStateException("The customer service answered about "
+                    + (customer == null ? "nobody" : "customer " + customer.custId()) + " when asked about customer " + customerId);
+        }
+        return Optional.of(customer);
     }
 
 }

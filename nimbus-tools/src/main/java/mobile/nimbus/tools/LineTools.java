@@ -1,6 +1,6 @@
 package mobile.nimbus.tools;
 
-import mobile.nimbus.lines.Line;
+import mobile.nimbus.lines.LineAnswer;
 import mobile.nimbus.lines.Lines;
 import mobile.nimbus.lines.LinesConfiguration;
 
@@ -41,18 +41,18 @@ public class LineTools {
     public LineStatus lineStatus(McpMeta meta) {
         int customerId = Caller.customer(meta);
         log.info("TOOL lineStatus() for customer {}, asked by {}", customerId, Caller.host());
-        try {
-            Line line = this.lines.of(customerId).orElseThrow(() -> new Refusal("This customer is not known."));
-            return new LineStatus(line.numberEnding(), line.state().name());
-        }
-        catch (Refusal no) {
-            throw no;
-        }
-        catch (RuntimeException failed) {
-            // The boundary of section 12: the cause goes to our log, and the caller gets a sentence.
-            log.error("TOOL lineStatus failed", failed);
-            throw new Refusal(BillTools.UNAVAILABLE);
-        }
+        // Each way in which this can end has a sentence of its own, written for a model to read. The compiler
+        // refuses a switch that leaves one out.
+        return switch (this.lines.of(customerId)) {
+            case LineAnswer.Known known -> new LineStatus(known.line().numberEnding(), known.line().state().name());
+            case LineAnswer.NoSuchCustomer nobody -> throw new Refusal("This customer is not known.");
+            case LineAnswer.Busy busy -> throw new Refusal(BUSY);
+            case LineAnswer.Unavailable unavailable -> throw new Refusal(BillTools.UNAVAILABLE);
+        };
     }
+
+    /** What a caller is told when the network is busy. It says that this passes, and when to ask again. */
+    static final String BUSY = "The network's system is busy and did not say. That passes: the customer can ask again "
+            + "in a minute. Nobody is told of this question. Do not guess the state of the line.";
 
 }
