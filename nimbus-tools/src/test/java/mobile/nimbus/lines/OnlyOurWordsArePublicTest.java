@@ -33,7 +33,7 @@ class OnlyOurWordsArePublicTest {
             .sorted()
             .toList();
 
-        assertThat(isPublic).containsExactly("Line", "Line$State", "LineAnswer", "LineAnswer$Busy", "LineAnswer$Known", "LineAnswer$NoSuchCustomer",
+        assertThat(isPublic).containsExactly("Line", "Line$Reason", "Line$State", "LineAnswer", "LineAnswer$Busy", "LineAnswer$Known", "LineAnswer$NoSuchCustomer",
                 "LineAnswer$Unavailable", "Lines", "LinesConfiguration");
     }
 

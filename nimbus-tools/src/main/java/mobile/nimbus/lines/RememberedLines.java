@@ -10,7 +10,8 @@ import mobile.nimbus.lines.LineAnswer.Known;
 /**
  * Remembers the last answer about each customer's line for a short time, so that the second
  * question within a minute does not wait for the network again. Only an answer is remembered,
- * never a failure, and an answer that is too old is never passed on, whatever happens behind.
+ * never a failure and never a barred line without its reason, and an answer that is too old is
+ * never passed on, whatever happens behind.
  */
 class RememberedLines implements Lines {
 
@@ -43,7 +44,7 @@ class RememberedLines implements Lines {
             return last;
         }
         LineAnswer answer = this.behind.of(customerId, callerWaits);
-        if (answer instanceof Known known && !this.keep.isZero()) {
+        if (answer instanceof Known known && !this.keep.isZero() && complete(known)) {
             this.remembered.put(customerId, known);
             if (this.remembered.size() > ROOM) {
                 this.remembered.values().removeIf(old -> !fresh(old, now));
@@ -63,6 +64,11 @@ class RememberedLines implements Lines {
 
     private boolean fresh(Known answer, Instant now) {
         return answer.asOf().plus(this.keep).isAfter(now);
+    }
+
+    /** A barred line without its reason is not kept: the reason is an extra, and the next question may get it. */
+    private static boolean complete(Known answer) {
+        return answer.line().state() != Line.State.BARRED || answer.line().reason() != Line.Reason.NOT_KNOWN;
     }
 
 }
