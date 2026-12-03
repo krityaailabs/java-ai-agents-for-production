@@ -1,9 +1,8 @@
 package mobile.nimbus.tools;
 
-import mobile.nimbus.lines.Customers;
-import mobile.nimbus.lines.Customers.Customer;
+import mobile.nimbus.lines.Line;
+import mobile.nimbus.lines.Lines;
 import mobile.nimbus.lines.LinesConfiguration;
-import mobile.nimbus.lines.Provisioning;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,21 +22,19 @@ public class LineTools {
 
     private static final Logger log = LoggerFactory.getLogger(LineTools.class);
 
-    private final Customers customers;
+    private final Lines lines;
 
-    private final Provisioning provisioning;
-
-    public LineTools(Customers customers, Provisioning provisioning) {
-        this.customers = customers;
-        this.provisioning = provisioning;
+    public LineTools(Lines lines) {
+        this.lines = lines;
     }
 
-    /** What the tool returns. In this first version it is what the two systems said, in their words. */
-    public record LineStatus(String msisdn, String lineStatus) {
+    /** What the tool returns: the line in our own words, as text. */
+    public record LineStatus(String numberEnding, String state) {
     }
 
     @McpTool(name = "lineStatus", title = "Line status",
-            description = "Get the state of the customer's mobile line on the network: whether it works or is barred.",
+            description = "Get the state of the customer's mobile line: WORKING, BARRED (the network refuses it) or "
+                    + "CLOSED (the account was closed). It also returns the last four digits of the number.",
             generateOutputSchema = true,
             annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
                     openWorldHint = false))
@@ -45,11 +42,8 @@ public class LineTools {
         int customerId = Caller.customer(meta);
         log.info("TOOL lineStatus() for customer {}, asked by {}", customerId, Caller.host());
         try {
-            Customer customer = this.customers.byId(customerId).orElse(null);
-            if (customer == null) {
-                throw new Refusal("This customer is not known.");
-            }
-            return new LineStatus(customer.msisdn(), this.provisioning.lineStatus(customer.msisdn()));
+            Line line = this.lines.of(customerId).orElseThrow(() -> new Refusal("This customer is not known."));
+            return new LineStatus(line.numberEnding(), line.state().name());
         }
         catch (Refusal no) {
             throw no;
