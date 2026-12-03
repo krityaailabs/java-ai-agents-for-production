@@ -22,6 +22,7 @@ import mobile.nimbus.lines.Lines;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -63,8 +64,10 @@ class LineToolsTest {
 
         String answer = call(1105, "lines:read").body();
 
-        assertThat(answer).contains("\"isError\":false", "\"structuredContent\":{\"numberEnding\":\"1105\",\"state\":\"BARRED\",\"reason\":\"UNPAID_BILL\",\"barredSince\":\"2026-10-21\",\"asOf\":\"2026-11-27T04:00:00Z\"}");
+        assertThat(answer).contains("\"isError\":false", "\"structuredContent\":{\"numberEnding\":\"1105\",\"state\":\"BARRED\",\"reason\":\"UNPAID_BILL\",\"barredSince\":\"2026-10-21\"}");
         assertThat(answer).doesNotContain("msisdn", "+91");
+        // Nothing that differs from one call to the next: see the comment at LineStatus.
+        assertThat(answer).doesNotContain("asOf", "2026-11-27");
     }
 
     @Test
@@ -113,6 +116,15 @@ class LineToolsTest {
         assertThat(answer.statusCode()).isEqualTo(403);
         assertThat(answer.headers().firstValue("WWW-Authenticate").orElse("")).contains("insufficient_scope", "scope=\"lines:read\"");
         verifyNoInteractions(this.lines);
+    }
+
+    @Value("${nimbus.lines.remember}")
+    Duration remember;
+
+    @Test
+    void theDescriptionSaysThatAnAnswerCanBeAMinuteOldAndThePropertyKeepsToIt() {
+        // The description is read by the model. If the memory is made longer, the description must change with it.
+        assertThat(this.remember).isLessThanOrEqualTo(Duration.ofMinutes(1));
     }
 
     private HttpResponse<String> call(int customer, String... scopes) throws Exception {

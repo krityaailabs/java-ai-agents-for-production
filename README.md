@@ -43,8 +43,19 @@ database that was made before section 18 needs one more script, which can be run
 docker compose exec -T postgres psql -U nimbus -d nimbus < db/init/03_line_events.sql
 ```
 
+The self-service assistant offers the new tool with a profile, like the second tool of section 14:
+
+```
+./mvnw -q -pl nimbus-assistant spring-boot:run -Dspring-boot.run.profiles=replay,lines
+```
+
 `contracts/provisioning` holds what the provisioning platform answered when we asked, and says
 how to ask it again. `labs/s18/NextRelease.java` is a next release of that platform, on port 8184.
+The lectures start the simulator a second time on port 8183, with settings that make a
+demonstration the same every time; the command is in each lecture. `labs/s18/shell.sh` has the
+shell functions that the lectures and the lab of section 18 use. The recordings `s18-01` and
+`s18-02` are the start of lecture 18.8, made while the tool's answer still had a time in it: they
+replay only on `s18-l8-start`, and lecture 18.8 shows why the second one cannot replay again.
 
 From section 13 the tools server answers nobody without a token. Start the authorization server
 too, in a terminal of its own. The client ids and secrets in its properties are for a laptop.

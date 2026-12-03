@@ -10,9 +10,16 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import mobile.nimbus.lines.Line;
+import mobile.nimbus.lines.Line.Reason;
+import mobile.nimbus.lines.Line.State;
+import mobile.nimbus.lines.LineAnswer;
+import mobile.nimbus.lines.Lines;
 import mobile.nimbus.tools.Billing.Bill;
 import mobile.nimbus.tools.Billing.OwnedBill;
 
@@ -54,6 +61,9 @@ class ContractTest {
 
     @MockitoBean
     Billing billing;
+
+    @MockitoBean
+    Lines lines;
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -107,6 +117,26 @@ class ContractTest {
             .willReturn(new Billing.Credited(new java.math.BigDecimal("-399.00"), "an-example/reversal"));
         // In the examples, billing does not answer for bill 99001, as it does not for customer 5000.
         given(this.billing.charges(99001)).willThrow(new ResourceAccessException("I/O error on GET request for \"http://billing.internal:8082/bills/99001\""));
+    }
+
+    /**
+     * The lines as the examples assume them. Customers 5000 to 5003 do not exist: they stand for a
+     * network that does not answer, a network that is busy, a reason that only an adviser may give,
+     * and a database that cannot be read. The last two have the number of customer 1105, so that an
+     * assistant's recorded answers about that line can be played against these examples.
+     */
+    @BeforeEach
+    void theLinesOfTheExamples() {
+        Instant asked = Instant.parse("2026-11-27T04:00:00Z");
+        given(this.lines.of(anyInt())).willReturn(new LineAnswer.NoSuchCustomer());
+        given(this.lines.of(1042)).willReturn(new LineAnswer.Known(new Line("1042", State.WORKING, Reason.NONE, null), asked));
+        given(this.lines.of(1288)).willReturn(new LineAnswer.Known(new Line("1288", State.CLOSED, Reason.NONE, null), asked));
+        given(this.lines.of(1105)).willReturn(
+                new LineAnswer.Known(new Line("1105", State.BARRED, Reason.UNPAID_BILL, LocalDate.parse("2026-10-21")), asked));
+        given(this.lines.of(BILLING_DOWN_FOR)).willReturn(new LineAnswer.Unavailable());
+        given(this.lines.of(5001)).willReturn(new LineAnswer.Busy());
+        given(this.lines.of(5002)).willReturn(new LineAnswer.Known(new Line("1105", State.BARRED, Reason.ASK_AN_ADVISER, null), asked));
+        given(this.lines.of(5003)).willReturn(new LineAnswer.Known(new Line("1105", State.BARRED, Reason.NOT_KNOWN, null), asked));
     }
 
     @Test
@@ -187,7 +217,8 @@ class ContractTest {
             .header("MCP-Protocol-Version", "2026-07-28")
             .header("Mcp-Method", method)
             // A host that may call every tool. Who may call what is the subject of WhoMayCallTest.
-            .header("Authorization", "Bearer " + TestTokens.of("a-test-host", "bills:read", "bills:detail", "credits:apply", "credits:propose"))
+            .header("Authorization", "Bearer " + TestTokens.of("a-test-host", "bills:read", "bills:detail", "credits:apply", "credits:propose",
+                    "lines:read"))
             .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
         if (params.has("name")) {
             request.header("Mcp-Name", params.get("name").asString());
