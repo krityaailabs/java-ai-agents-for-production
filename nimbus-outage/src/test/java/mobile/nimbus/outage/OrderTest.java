@@ -16,6 +16,9 @@ class OrderTest extends WithBrokerAndDatabase {
     @Autowired
     Sms sms;
 
+    @Autowired
+    Incidents incidents;
+
     private static LineEvent event(String id, String line, String status, int seq) {
         return new LineEvent(id, line, "T-4117", status, seq, Instant.parse("2026-11-12T09:14:00Z"));
     }
@@ -30,33 +33,36 @@ class OrderTest extends WithBrokerAndDatabase {
 
     @Test
     void anUpThatArrivesBeforeItsDownLeavesTheLineDownWhenArrivalDecides() {
-        var lastWins = new LineEvents(this.jdbc, this.sms, true, false);
+        var lastWins = new LineEvents(this.jdbc, this.sms, this.incidents, true, false);
 
         lastWins.handle(event("o1-UP", "+915550000301", "UP", 2));
         lastWins.handle(event("o1-DOWN", "+915550000301", "DOWN", 1));
 
         assertThat(status("+915550000301")).isEqualTo("DOWN");
-        assertThat(texts("+915550000301")).hasSize(2).last().asString().contains("will text you when it is fixed");
+        // The line is up. Its customer is told that it is not.
+        await(() -> texts("+915550000301").size() == 1);
+        assertThat(texts("+915550000301")).singleElement().asString().contains("will text you when it is fixed");
     }
 
     @Test
     void anUpThatArrivesBeforeItsDownWinsWhenTheNumberDecides() {
-        var byNumber = new LineEvents(this.jdbc, this.sms, true, true);
+        var byNumber = new LineEvents(this.jdbc, this.sms, this.incidents, true, true);
 
         byNumber.handle(event("o2-UP", "+915550000302", "UP", 2));
         byNumber.handle(event("o2-DOWN", "+915550000302", "DOWN", 1));
 
         assertThat(status("+915550000302")).isEqualTo("UP");
-        assertThat(texts("+915550000302")).singleElement().asString().contains("is fixed");
+        // It was never told about a fault, so it is not told that the fault is fixed.
+        assertThat(texts("+915550000302")).isEmpty();
     }
 
     @Test
     void theNumberAlsoStopsTheSameEventTwiceEvenWithoutTheNote() {
-        var byNumberOnly = new LineEvents(this.jdbc, this.sms, false, true);
+        var byNumberOnly = new LineEvents(this.jdbc, this.sms, this.incidents, false, true);
 
         byNumberOnly.handle(event("o3-DOWN", "+915550000303", "DOWN", 1));
         byNumberOnly.handle(event("o3-DOWN", "+915550000303", "DOWN", 1));
 
-        assertThat(texts("+915550000303")).hasSize(1);
+        assertThat(count("SELECT count(*) FROM outage.incident_line WHERE line = '+915550000303'")).isEqualTo(1);
     }
 }

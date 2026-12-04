@@ -21,6 +21,9 @@ class DeliveredTwiceTest extends WithBrokerAndDatabase {
     @Autowired
     Sms sms;
 
+    @Autowired
+    Incidents incidents;
+
     private int texts(String line) {
         return count("SELECT count(*) FROM outage.sms_out WHERE line = ?", line);
     }
@@ -36,7 +39,8 @@ class DeliveredTwiceTest extends WithBrokerAndDatabase {
     void theSameEventPublishedTwiceIsOneTextMessage() {
         publish(down("t2-1", "+915550000002", "T-4117"));
         publish(down("t2-1", "+915550000002", "T-4117"));
-        // The queue keeps its order with one consumer, so when this one is done the two before it are done.
+        // Texts are written when the incident has settled, after a quiet second: by then both copies have been read.
+        // Which rule dropped the copy, the note or the order rule, this test does not tell; the twenty deliveries do.
         publish(down("t2-2", "+915550000003", "T-4117"));
 
         await(() -> texts("+915550000003") == 1);
@@ -44,14 +48,14 @@ class DeliveredTwiceTest extends WithBrokerAndDatabase {
     }
 
     @Test
-    void withoutTheNoteTheSameEventIsTwoTextMessages() {
-        var forgetful = new LineEvents(this.jdbc, this.sms, false, false);
+    void withoutTheNoteTheSameEventIsStillOneLineOfItsIncident() {
+        var forgetful = new LineEvents(this.jdbc, this.sms, this.incidents, false, false);
         var event = new LineEvent("t3-1", "+915550000004", "T-4117", "DOWN", 1, Instant.parse("2026-11-12T09:14:00Z"));
 
         forgetful.handle(event);
         forgetful.handle(event);
 
-        assertThat(texts("+915550000004")).isEqualTo(2);
+        await(() -> texts("+915550000004") == 1);
     }
 
     @Test
@@ -76,7 +80,7 @@ class DeliveredTwiceTest extends WithBrokerAndDatabase {
             outcomes.add(one.get());
         }
         assertThat(outcomes).containsOnlyOnce(true).hasSize(20);
-        assertThat(texts("+915550000005")).isEqualTo(1);
+        await(() -> texts("+915550000005") == 1);
     }
 
     @Test
@@ -87,7 +91,8 @@ class DeliveredTwiceTest extends WithBrokerAndDatabase {
         assertThat(this.events.handle(first)).isTrue();
         assertThat(this.events.handle(other)).isFalse();
 
-        assertThat(texts("+915550000006")).isEqualTo(1);
+        // From lecture 19.7 a line's text comes when its incident has settled.
+        await(() -> texts("+915550000006") == 1);
         assertThat(texts("+915550000007")).isZero();
     }
 }

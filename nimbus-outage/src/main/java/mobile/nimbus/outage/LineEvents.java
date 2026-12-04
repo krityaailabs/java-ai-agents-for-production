@@ -31,15 +31,19 @@ class LineEvents {
 
     private final Sms sms;
 
+    private final Incidents incidents;
+
     private final boolean rememberEvents;
 
     /** With true, an event that is older than what this worker knows about its line changes nothing. */
     private final boolean keepOrder;
 
-    LineEvents(JdbcClient jdbc, Sms sms, @Value("${nimbus.outage.remember-events:true}") boolean rememberEvents,
+    LineEvents(JdbcClient jdbc, Sms sms, Incidents incidents,
+            @Value("${nimbus.outage.remember-events:true}") boolean rememberEvents,
             @Value("${nimbus.outage.keep-order:true}") boolean keepOrder) {
         this.jdbc = jdbc;
         this.sms = sms;
+        this.incidents = incidents;
         this.rememberEvents = rememberEvents;
         this.keepOrder = keepOrder;
     }
@@ -61,7 +65,13 @@ class LineEvents {
             log.info("OUTAGE {} is older than what is known about {}, nothing is done", event.eventId(), line);
             return true;
         }
-        this.sms.send(line, (event.status().equals("DOWN") ? DOWN_TEXT : UP_TEXT).formatted(event.tower()));
+        if (event.status().equals("DOWN")) {
+            // Nobody is told yet. The line joins its tower's incident, and the incident tells its customers once.
+            this.incidents.addLine(event.tower(), line);
+        }
+        else if (this.incidents.lineBack(line)) {
+            this.sms.send(line, UP_TEXT.formatted(event.tower()));
+        }
         return true;
     }
 

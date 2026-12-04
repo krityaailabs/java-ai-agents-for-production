@@ -18,6 +18,27 @@ CREATE TABLE IF NOT EXISTS outage.line_state (
     seq    INT         NOT NULL
 );
 
+-- One tower's outage. At most one incident of a tower is open at a time.
+CREATE TABLE IF NOT EXISTS outage.incident (
+    id         BIGSERIAL PRIMARY KEY,
+    tower      VARCHAR(10) NOT NULL,
+    state      VARCHAR(10) NOT NULL DEFAULT 'OPEN',
+    opened_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    settled_at TIMESTAMPTZ,
+    notice     TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS incident_open_per_tower ON outage.incident (tower) WHERE state = 'OPEN';
+
+-- The lines of an incident, and whether their customer has been told about the fault.
+CREATE TABLE IF NOT EXISTS outage.incident_line (
+    incident_id BIGINT      NOT NULL REFERENCES outage.incident (id),
+    line        VARCHAR(15) NOT NULL,
+    added_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    told_down   BOOLEAN     NOT NULL DEFAULT false,
+    PRIMARY KEY (incident_id, line)
+);
+CREATE INDEX IF NOT EXISTS incident_line_by_line ON outage.incident_line (line) WHERE told_down;
+
 -- Every event this worker has acted on. The primary key is what refuses the second time. The
 -- fingerprint is a hash of what the event said, to notice an id that comes again with other content.
 CREATE TABLE IF NOT EXISTS outage.seen_event (
