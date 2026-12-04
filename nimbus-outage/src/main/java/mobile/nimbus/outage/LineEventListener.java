@@ -24,7 +24,7 @@ import org.springframework.transaction.CannotCreateTransactionException;
  * broker deletes it. When the method throws, or the worker dies first, the broker keeps it.
  */
 @Component
-@Profile("!kafka")
+@Profile("!kafka & !jms")
 class LineEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(LineEventListener.class);
