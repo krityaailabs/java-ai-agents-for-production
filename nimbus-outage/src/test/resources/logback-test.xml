@@ -4,8 +4,13 @@
       <pattern>%d{HH:mm:ss} %-5level %logger{20} - %msg%n</pattern>
     </encoder>
   </appender>
+  <!-- Some tests send events that cannot be acted on. What the listener container logs for each is expected. -->
+  <logger name="org.springframework.amqp.rabbit.listener" level="OFF"/>
+  <logger name="org.springframework.amqp.listener" level="OFF"/>
   <!-- A test sends an id again with other content on purpose; the warning that says so is expected. -->
   <logger name="mobile.nimbus.outage.LineEvents" level="ERROR"/>
+  <!-- PatienceTest makes the retry fail on purpose; its warnings are expected. -->
+  <logger name="mobile.nimbus.outage.LineEventListener" level="ERROR"/>
   <root level="WARN">
     <appender-ref ref="CONSOLE"/>
   </root>

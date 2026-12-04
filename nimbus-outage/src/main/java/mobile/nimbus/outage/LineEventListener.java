@@ -1,13 +1,21 @@
 package mobile.nimbus.outage;
 
+import java.time.Duration;
+
+import io.github.resilience4j.core.IntervalFunction;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 /**
  * Where a message starts work. The container calls this method for each message of the queue.
@@ -21,6 +29,9 @@ class LineEventListener {
 
     private final LineEvents events;
 
+    /** Section 17's retry, for the one failure that may turn out differently: the database was not there. */
+    private final Retry patience;
+
     /**
      * For the lectures and the lab: the worker dies after it has acted on this event, before it says so.
      * Only a worker started with the profile lab: the property alone, set by mistake, does nothing.
@@ -28,21 +39,44 @@ class LineEventListener {
     private final String powerCutAfter;
 
     LineEventListener(LineEvents events, Environment environment,
-            @Value("${nimbus.outage.lab.power-cut-after:}") String powerCutAfter) {
+            @Value("${nimbus.outage.lab.power-cut-after:}") String powerCutAfter,
+            @Value("${nimbus.outage.retry.max-attempts:5}") int maxAttempts,
+            @Value("${nimbus.outage.retry.first-wait:200ms}") Duration firstWait,
+            @Value("${nimbus.outage.retry.max-wait:2s}") Duration maxWait) {
         this.events = events;
+        this.patience = patience(maxAttempts, firstWait, maxWait);
         this.powerCutAfter = environment.matchesProfiles("lab") ? powerCutAfter : "";
     }
 
-    @RabbitListener(queues = Broker.LINE_EVENTS)
+    @RabbitListener(queues = "${nimbus.outage.lines-queue}")
     void on(LineEvent event, @Header(AmqpHeaders.REDELIVERED) boolean redelivered) {
         if (redelivered) {
             log.info("OUTAGE {} is delivered again", event.eventId());
         }
-        this.events.handle(event);
+        // Asked again inside this delivery, after a wait: a database that was away for a moment. Any other failure
+        // goes to the broker at once, and the delivery limit stops it there.
+        this.patience.executeRunnable(() -> this.events.handle(event));
         if (event.eventId().equals(this.powerCutAfter)) {
             log.error("OUTAGE power cut after {}: the work is done and the broker has not been told", event.eventId());
             // Not an exit: nothing is closed and nothing is told. It is what a machine does that loses its power.
             Runtime.getRuntime().halt(1);
         }
+    }
+
+    static Retry patience(int maxAttempts, Duration firstWait, Duration maxWait) {
+        RetryConfig config = RetryConfig.custom()
+            // Attempts, the first one included.
+            .maxAttempts(maxAttempts)
+            // Each wait about twice the one before, at most maxWait, moved at random by up to half of itself.
+            .intervalFunction(IntervalFunction.ofExponentialRandomBackoff(firstWait, 2.0, 0.5, maxWait))
+            // The database could not be reached, or said "try again". Not a line number that does not fit: that would fail again.
+            .retryExceptions(CannotCreateTransactionException.class, DataAccessResourceFailureException.class,
+                    TransientDataAccessException.class)
+            .build();
+        Retry retry = Retry.of("line-event", config);
+        retry.getEventPublisher()
+            .onRetry(event -> log.warn("RETRY attempt {} failed ({}), the next one in {} ms", event.getNumberOfRetryAttempts(),
+                    event.getLastThrowable().getClass().getSimpleName(), event.getWaitInterval().toMillis()));
+        return retry;
     }
 }
