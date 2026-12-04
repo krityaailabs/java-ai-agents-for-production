@@ -38,20 +38,31 @@ class LineEventListener {
      */
     private final String powerCutAfter;
 
+    /**
+     * For the lectures and the lab: how long the work for one event takes, in milliseconds, on top
+     * of what it really does. It stands for a model call made for every event.
+     */
+    private final long workMillis;
+
     LineEventListener(LineEvents events, Environment environment,
             @Value("${nimbus.outage.lab.power-cut-after:}") String powerCutAfter,
+            @Value("${nimbus.outage.lab.work-millis:0}") long workMillis,
             @Value("${nimbus.outage.retry.max-attempts:5}") int maxAttempts,
             @Value("${nimbus.outage.retry.first-wait:200ms}") Duration firstWait,
             @Value("${nimbus.outage.retry.max-wait:2s}") Duration maxWait) {
         this.events = events;
         this.patience = patience(maxAttempts, firstWait, maxWait);
         this.powerCutAfter = environment.matchesProfiles("lab") ? powerCutAfter : "";
+        this.workMillis = workMillis;
     }
 
     @RabbitListener(queues = "${nimbus.outage.lines-queue}")
     void on(LineEvent event, @Header(AmqpHeaders.REDELIVERED) boolean redelivered) {
         if (redelivered) {
             log.info("OUTAGE {} is delivered again", event.eventId());
+        }
+        if (this.workMillis > 0) {
+            pretendToWork();
         }
         // Asked again inside this delivery, after a wait: a database that was away for a moment. Any other failure
         // goes to the broker at once, and the delivery limit stops it there.
@@ -78,5 +89,16 @@ class LineEventListener {
             .onRetry(event -> log.warn("RETRY attempt {} failed ({}), the next one in {} ms", event.getNumberOfRetryAttempts(),
                     event.getLastThrowable().getClass().getSimpleName(), event.getWaitInterval().toMillis()));
         return retry;
+    }
+
+    private void pretendToWork() {
+        try {
+            Thread.sleep(this.workMillis);
+        }
+        catch (InterruptedException stopping) {
+            // The container is stopping. The event is not acted on, and the broker keeps it.
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("stopped before the work was done", stopping);
+        }
     }
 }
