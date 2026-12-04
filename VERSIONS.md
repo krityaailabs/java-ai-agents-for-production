@@ -202,3 +202,25 @@ Checked on 2026-11-27. Nothing here has a version of its own in this repository'
 | Comparing XML in the probe | XMLUnit 2.14.0 (`DiffBuilder`), from `spring-boot-starter-test` | Managed by Spring Boot 4.2.0. Run in lecture 18.7 |
 | A DOCTYPE in an answer | Refused: the answer is not read, and an entity that names a file is not followed (no XXE) | `ErrorMappingTest`, run on 2026-12-03 |
 | Not used | Apache CXF, and code generated from a WSDL | The provisioning platform has no WSDL |
+
+## Brokers and events (s19)
+
+Checked on 2026-11-27. The versions are the ones Spring Boot 4.2.0 manages; none is declared in a POM here.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| RabbitMQ server | 4.2.9, image `rabbitmq:4.2-management` | `rabbitmqctl version` in the running container |
+| Spring AMQP | 4.2.0 | Managed by Spring Boot 4.2.0; the version the reference lists as stable |
+| Quorum queues | Delivery limit 20 by default since RabbitMQ 4.0; over the limit a message is dead-lettered, or dropped without a dead-letter exchange; header `x-delivery-count` | RabbitMQ 4.2 documentation on quorum queues; run in lecture 19.3 with a limit of 5 |
+| RabbitMQ 4.3 (named, not used) | From 4.3 a quorum queue counts only rejected deliveries toward the limit, not nacked ones; Spring AMQP 4.2 rejects a failed message when it holds only that one, and nacks when it settles several | RabbitMQ 4.3 documentation on negative acknowledgements and its release post; `BlockingQueueConsumer` in the `spring-rabbit` 4.2.0 jar. Named in lecture 19.3 so that an upgrade is checked |
+| Classic queues | No delivery limit: a message that fails every time is delivered again for ever | RabbitMQ documentation on classic queues; run in lecture 19.3 |
+| Listener defaults | Acknowledge mode AUTO; prefetch 250; a listener that throws has its message requeued, except for a message that cannot be converted | Spring AMQP reference (container attributes, exception handling); run in lectures 19.2 and 19.3 |
+| JSON | `JacksonJsonMessageConverter` (Jackson 3) in `org.springframework.amqp.support.converter` | Spring AMQP reference on message converters |
+| Testcontainers module | `testcontainers-rabbitmq` 2.0.5, `org.testcontainers.rabbitmq.RabbitMQContainer` | Built and run |
+| Spring for Apache Kafka | 4.2.0, `spring-boot-starter-kafka` | Managed by Spring Boot 4.2.0; run in lecture 19.9 |
+| Kafka client | 4.4.0 | Managed by Spring Boot 4.2.0 |
+| Kafka broker | image `apache/kafka:4.4.0`, one KRaft node | The image the Kafka quickstart names; `docker-compose.brokers.yml` |
+| Kafka error handling | `DefaultErrorHandler` tries a record 10 times, then logs it and goes on; `DeadLetterPublishingRecoverer` writes to `<topic>-dlt` | Spring for Apache Kafka reference; run in lecture 19.9 |
+| ActiveMQ Artemis | 2.57.0, client `artemis-jakarta-client`, `spring-boot-starter-artemis`; image `apache/artemis:2.57.0` | Managed by Spring Boot 4.2.0; the image the Artemis manual names |
+| Artemis redelivery | 10 deliveries, no delay, then the address `DLQ` | Artemis manual (undelivered messages); the image's `broker.xml`; run in lecture 19.10 |
+| Provider limits for `gpt-6-luna` | Per organisation and project. Lowest paid tier: 5,000 requests and 2,000,000 tokens a minute | The provider's rate-limits page and model page, read 2026-11-27. Limits change: check before quoting |

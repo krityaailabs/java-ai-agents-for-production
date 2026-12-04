@@ -179,3 +179,20 @@ emptied with the rest:
 ```
 docker compose exec -T postgres psql -U nimbus -d nimbus -c "DELETE FROM bl_adj" -c "DELETE FROM bl_outbox" -c "DELETE FROM asst_credit_audit" -c "DELETE FROM asst_credit" -c "DELETE FROM asst_run"
 ```
+## Brokers and events (section 19)
+
+| Module | Port | What it is |
+|---|---|---|
+| `nimbus-network-sim` | 8094 | The network team's feed, as a simulator: `POST /feed/outage` publishes one event for each line of a tower. `GET /towers/{id}` is what the team knows about a tower. |
+| `nimbus-outage` | 8095 | The outage response worker. It reads the feed from RabbitMQ, groups events into incidents, asks the assistant's outage agent once for each incident, and writes the customers' texts. |
+
+Both use the virtual host `outage` of the RabbitMQ that `docker-compose.yml` starts. Create it once:
+
+```
+docker compose exec rabbitmq rabbitmqctl add_vhost outage
+docker compose exec rabbitmq rabbitmqctl set_permissions -p outage nimbus ".*" ".*" ".*"
+```
+
+Lectures 19.9 and 19.10 run the same worker on Kafka and on JMS. Those brokers are in a Compose
+file of their own: `docker compose -p nimbus-brokers -f docker-compose.brokers.yml up -d kafka`
+(or `artemis`), and the programs are started with the profile `kafka` or `jms`.

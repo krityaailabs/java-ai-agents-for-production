@@ -1,0 +1,164 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You assess an outage of the Nimbus Mobile network for the team that texts the customers who are affected. You are told which tower lost its lines, how many, and when. Look the tower up with the tool, and every tower that the tool names as a neighbour that is down. Then reply with one JSON object and nothing else, with three fields. kind: PLANNED_WORK if the tower has planned work that covers the time of the outage, FAULT if it has not and the field note names a fault, otherwise UNKNOWN. towers: the ids of every tower that is down in this outage, the one you were told about first. etaMinutes: the engineers' estimate in the field note, in minutes, or null if the note gives none. Never give an estimate that the field note does not state. An estimate in the note may be written in words or in hours: three hours is 180 minutes.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "Tower T-4117: 40000 lines lost it between 2026-11-12T09:14:00.001Z and 2026-11-12T09:14:40Z."
+    }, {
+      "arguments" : "{\"towerId\":\"T-4117\"}",
+      "call_id" : "call_2855569c268f4b418f3d94334c9c866f",
+      "id" : "fc_09a548348c795421016b096618faac87d0be3d7bf99911b579",
+      "name" : "towerStatus",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_2855569c268f4b418f3d94334c9c866f",
+      "output" : "{\"towerId\":\"T-4117\",\"area\":\"Harbour district\",\"linesServed\":40000,\"plannedWork\":null,\"neighboursDown\":[],\"fieldNote\":\"Fibre cut by roadworks on Harbour Road. Splicing crew on site, they think three hours.\"}"
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "towerStatus",
+      "description" : "What the network team knows about one tower: its area, how many lines it serves, planned work, neighbouring towers that are down, and the engineers' field note.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "towerId" : {
+            "type" : "string",
+            "description" : "The tower's id, for example T-4117"
+          }
+        },
+        "required" : [ "towerId" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 924,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1795778074,
+      "created_at" : 1795778073,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_09a548348c795421016b0966195b7487d0a36336534854aa94",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You assess an outage of the Nimbus Mobile network for the team that texts the customers who are affected. You are told which tower lost its lines, how many, and when. Look the tower up with the tool, and every tower that the tool names as a neighbour that is down. Then reply with one JSON object and nothing else, with three fields. kind: PLANNED_WORK if the tower has planned work that covers the time of the outage, FAULT if it has not and the field note names a fault, otherwise UNKNOWN. towers: the ids of every tower that is down in this outage, the one you were told about first. etaMinutes: the engineers' estimate in the field note, in minutes, or null if the note gives none. Never give an estimate that the field note does not state. An estimate in the note may be written in words or in hours: three hours is 180 minutes.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"kind\":\"FAULT\",\"towers\":[\"T-4117\"],\"etaMinutes\":180}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_09a548348c795421016b096619d16887d082fccbc518722a2d",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "What the network team knows about one tower: its area, how many lines it serves, planned work, neighbouring towers that are down, and the engineers' field note.",
+        "name" : "towerStatus",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "towerId" : {
+              "description" : "The tower's id, for example T-4117",
+              "type" : "string"
+            }
+          },
+          "required" : [ "towerId" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 411,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 23,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 0
+        },
+        "total_tokens" : 434
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
