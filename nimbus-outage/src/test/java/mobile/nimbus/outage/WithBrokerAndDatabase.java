@@ -8,6 +8,7 @@ import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -17,7 +18,10 @@ import org.testcontainers.utility.DockerImageName;
 /**
  * A real broker and a real database for the tests of this module, started once for all of
  * them. What these tests are about is what the broker does, so a mock would test nothing.
+ * Each test class gets a worker of its own, which is stopped when the class is done: two
+ * workers on one database would settle and tell each other's incidents.
  */
+@DirtiesContext
 abstract class WithBrokerAndDatabase {
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(

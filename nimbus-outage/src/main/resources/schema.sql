@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS outage.incident (
     state      VARCHAR(10) NOT NULL DEFAULT 'OPEN',
     opened_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     settled_at TIMESTAMPTZ,
+    claimed_at TIMESTAMPTZ,
+    -- how often a worker has taken it for assessment
+    attempts   INT         NOT NULL DEFAULT 0,
+    kind       VARCHAR(12),
     notice     TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS incident_open_per_tower ON outage.incident (tower) WHERE state = 'OPEN';
@@ -34,6 +38,7 @@ CREATE TABLE IF NOT EXISTS outage.incident_line (
     incident_id BIGINT      NOT NULL REFERENCES outage.incident (id),
     line        VARCHAR(15) NOT NULL,
     added_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    event_at    TIMESTAMPTZ NOT NULL,
     told_down   BOOLEAN     NOT NULL DEFAULT false,
     PRIMARY KEY (incident_id, line)
 );

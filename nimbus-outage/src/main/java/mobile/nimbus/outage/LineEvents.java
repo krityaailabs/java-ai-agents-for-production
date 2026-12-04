@@ -67,7 +67,7 @@ class LineEvents {
         }
         if (event.status().equals("DOWN")) {
             // Nobody is told yet. The line joins its tower's incident, and the incident tells its customers once.
-            this.incidents.addLine(event.tower(), line);
+            this.incidents.addLine(event.tower(), line, event.at());
         }
         else if (this.incidents.lineBack(line)) {
             this.sms.send(line, UP_TEXT.formatted(event.tower()));

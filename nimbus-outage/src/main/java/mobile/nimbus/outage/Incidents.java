@@ -1,6 +1,7 @@
 package mobile.nimbus.outage;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -21,7 +22,10 @@ class Incidents {
 
     private static final Logger log = LoggerFactory.getLogger(Incidents.class);
 
-    record Incident(long id, String tower, String state, int lines) {
+    /**
+     * @param from when the first line of the incident went down, as the network saw it; to, the last
+     */
+    record Incident(long id, String tower, String state, int lines, Instant from, Instant to, String kind) {
     }
 
     private final JdbcClient jdbc;
@@ -43,7 +47,7 @@ class Incidents {
      * exists, events of the same tower do not wait for each other, and it cannot settle while one
      * of them is open. Only the events that arrive while it is being opened wait for that.
      */
-    void addLine(String tower, String line) {
+    void addLine(String tower, String line, Instant at) {
         Long id = open(tower);
         while (id == null) {
             // Two events may open the same tower's incident at the same moment. The unique index lets one of them.
@@ -54,8 +58,12 @@ class Incidents {
             id = open(tower);
         }
         this.jdbc.sql("""
-                INSERT INTO outage.incident_line (incident_id, line) VALUES (?, ?)
-                ON CONFLICT (incident_id, line) DO UPDATE SET added_at = now()""").param(id).param(line).update();
+                INSERT INTO outage.incident_line (incident_id, line, event_at) VALUES (?, ?, ?)
+                ON CONFLICT (incident_id, line) DO UPDATE SET added_at = now()""")
+            .param(id)
+            .param(line)
+            .param(java.sql.Timestamp.from(at))
+            .update();
     }
 
     private Long open(String tower) {
@@ -112,15 +120,48 @@ class Incidents {
     }
 
     /**
-     * Tells every line of a settled incident that is still down, with one text, in one
-     * statement, and marks the incident as told. Done once: the incident must still be settled.
+     * Takes a settled incident for assessment. Only one worker gets it: the update is conditional.
+     * This is the lease of lecture 17.9, on the database's clock, with a count of the attempts.
      *
+     * @return the how-manieth attempt this is, for the worker that got it; 0 for every other
+     */
+    int claim(long id) {
+        return this.jdbc.sql("""
+                UPDATE outage.incident SET state = 'ASSESSING', claimed_at = now(), attempts = attempts + 1
+                WHERE id = ? AND state = 'SETTLED' RETURNING attempts""")
+            .param(id)
+            .query(Integer.class)
+            .optional()
+            .orElse(0);
+    }
+
+    /**
+     * An incident that has been in assessment for longer than this belongs to a worker that died.
+     * It is settled again, and assessed again: that may be a second model run for it. No fencing
+     * is needed: the only effect of an assessment is the one conditional update in notify, and
+     * whichever worker gets there first tells the customers; the other finds them told.
+     */
+    int unclaimStale(Duration stale) {
+        return this.jdbc.sql("""
+                UPDATE outage.incident SET state = 'SETTLED'
+                WHERE state = 'ASSESSING' AND claimed_at < now() - make_interval(secs => ?)""")
+            .param(stale.toMillis() / 1000.0)
+            .update();
+    }
+
+    /**
+     * Tells every line of an assessed incident that is still down, with one text, in one
+     * statement, and marks the incident as told. Done once: the incident must still be in assessment.
+     *
+     * @param kind what the agent said it was, or null when it said nothing
      * @return how many customers were told
      */
     @Transactional
-    int notify(long id, String notice) {
-        int mine = this.jdbc.sql("UPDATE outage.incident SET state = 'NOTIFIED', notice = ? WHERE id = ? AND state = 'SETTLED'")
+    int notify(long id, String notice, String kind) {
+        int mine = this.jdbc.sql(
+                "UPDATE outage.incident SET state = 'NOTIFIED', notice = ?, kind = ? WHERE id = ? AND state = 'ASSESSING'")
             .param(notice)
+            .param(kind)
             .param(id)
             .update();
         if (mine == 0) {
@@ -151,13 +192,13 @@ class Incidents {
 
     Incident incident(long id) {
         return this.jdbc.sql("""
-                SELECT i.id, i.tower, i.state, (SELECT count(*) FROM outage.incident_line l WHERE l.incident_id = i.id) AS lines
-                FROM outage.incident i WHERE i.id = ?""").param(id).query(Incident.class).single();
+                SELECT i.id, i.tower, i.state, count(l.line) AS lines, min(l.event_at) AS "from", max(l.event_at) AS "to", i.kind
+                FROM outage.incident i LEFT JOIN outage.incident_line l ON l.incident_id = i.id WHERE i.id = ? GROUP BY i.id""").param(id).query(Incident.class).single();
     }
 
     List<Incident> all() {
         return this.jdbc.sql("""
-                SELECT i.id, i.tower, i.state, (SELECT count(*) FROM outage.incident_line l WHERE l.incident_id = i.id) AS lines
-                FROM outage.incident i ORDER BY i.id""").query(Incident.class).list();
+                SELECT i.id, i.tower, i.state, count(l.line) AS lines, min(l.event_at) AS "from", max(l.event_at) AS "to", i.kind
+                FROM outage.incident i LEFT JOIN outage.incident_line l ON l.incident_id = i.id GROUP BY i.id ORDER BY i.id""").query(Incident.class).list();
     }
 }
