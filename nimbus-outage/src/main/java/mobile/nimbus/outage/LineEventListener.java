@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.TransientDataAccessException;
+import org.springframework.context.annotation.Profile;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.CannotCreateTransactionException;
@@ -23,6 +24,7 @@ import org.springframework.transaction.CannotCreateTransactionException;
  * broker deletes it. When the method throws, or the worker dies first, the broker keeps it.
  */
 @Component
+@Profile("!kafka")
 class LineEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(LineEventListener.class);

@@ -61,6 +61,13 @@ public class FeedController {
             @RequestParam(defaultValue = "0") int garbled, @RequestParam(defaultValue = "0") int tooLong,
             @RequestParam(defaultValue = "false") boolean recover) {
         long started = System.nanoTime();
+        List<String> bodies = bodies(tower, lines, run, twice, garbled, tooLong, recover);
+        int[] counts = publish(tower, bodies);
+        return new Published(counts[0], counts[1], counts[2], (System.nanoTime() - started) / 1_000_000);
+    }
+
+    /** The events of one outage, in the order in which the feed sends them. */
+    List<String> bodies(String tower, int lines, String run, int twice, int garbled, int tooLong, boolean recover) {
         var bodies = new ArrayList<String>();
         for (int n = 1; n <= lines; n++) {
             String line = line(tower, n);
@@ -81,8 +88,7 @@ public class FeedController {
             String line = line(tower, lines + n) + " (second SIM of the same customer)";
             bodies.add(event(run, tower, line, lines + n, "DOWN", next(line)));
         }
-        int[] counts = publish(tower, bodies);
-        return new Published(counts[0], counts[1], counts[2], (System.nanoTime() - started) / 1_000_000);
+        return bodies;
     }
 
     /** The next number of a line's events. */
