@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +22,8 @@ class LineEvents {
 
     static final String DOWN_TEXT = "Nimbus Mobile: we have a network fault in your area (%s). "
             + "Calls and data may not work. We are working on it and will text you when it is fixed.";
+
+    private static final Pattern NUMBER = Pattern.compile("[+][0-9]{8,14}");
 
     private final JdbcClient jdbc;
 
@@ -46,9 +50,18 @@ class LineEvents {
             return false;
         }
         if (event.status().equals("DOWN")) {
-            this.sms.send(event.line(), DOWN_TEXT.formatted(event.tower()));
+            this.sms.send(number(event.line()), DOWN_TEXT.formatted(event.tower()));
         }
         return true;
+    }
+
+    /**
+     * The line number of an event, without what the feed sometimes writes behind it. A text that
+     * does not begin with a number is returned as it is, and fails where it is used.
+     */
+    static String number(String line) {
+        Matcher number = NUMBER.matcher(line);
+        return number.lookingAt() ? number.group() : line;
     }
 
     /**

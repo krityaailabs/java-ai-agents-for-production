@@ -17,3 +17,14 @@ CREATE TABLE IF NOT EXISTS outage.seen_event (
     fingerprint CHAR(64)    NOT NULL,
     seen_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- The events this worker could not act on, moved here from the dead-letter queue.
+CREATE TABLE IF NOT EXISTS outage.dead_letter (
+    id        BIGSERIAL PRIMARY KEY,
+    body_hash CHAR(64)    NOT NULL UNIQUE,
+    body      TEXT        NOT NULL,
+    reason    VARCHAR(40) NOT NULL,
+    deaths    INT         NOT NULL DEFAULT 1,
+    state     VARCHAR(10) NOT NULL DEFAULT 'PARKED',
+    died_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);

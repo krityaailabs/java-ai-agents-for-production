@@ -44,7 +44,7 @@ class PoisonTest extends WithBrokerAndDatabase {
 
     @Test
     void anEventThatFailsEveryTimeIsADeadLetterAfterTheLimitAndTheOthersGoOn() {
-        publish(down("p1-1", "+915550000101 (second SIM of the same customer)", "T-4117"));
+        publish(down("p1-1", "the second SIM of customer 1042", "T-4117"));
         publish(down("p1-2", "+915550000102", "T-4117"));
 
         Map<String, Object> why = deadLetterWith("p1-1");
