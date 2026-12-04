@@ -45,7 +45,7 @@ class DeliveredTwiceTest extends WithBrokerAndDatabase {
 
     @Test
     void withoutTheNoteTheSameEventIsTwoTextMessages() {
-        var forgetful = new LineEvents(this.jdbc, this.sms, false);
+        var forgetful = new LineEvents(this.jdbc, this.sms, false, false);
         var event = new LineEvent("t3-1", "+915550000004", "T-4117", "DOWN", 1, Instant.parse("2026-11-12T09:14:00Z"));
 
         forgetful.handle(event);

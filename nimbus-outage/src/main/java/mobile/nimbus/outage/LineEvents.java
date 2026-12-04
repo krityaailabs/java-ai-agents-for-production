@@ -23,6 +23,8 @@ class LineEvents {
     static final String DOWN_TEXT = "Nimbus Mobile: we have a network fault in your area (%s). "
             + "Calls and data may not work. We are working on it and will text you when it is fixed.";
 
+    static final String UP_TEXT = "Nimbus Mobile: the network fault in your area (%s) is fixed. Thank you for your patience.";
+
     private static final Pattern NUMBER = Pattern.compile("[+][0-9]{8,14}");
 
     private final JdbcClient jdbc;
@@ -31,10 +33,15 @@ class LineEvents {
 
     private final boolean rememberEvents;
 
-    LineEvents(JdbcClient jdbc, Sms sms, @Value("${nimbus.outage.remember-events:true}") boolean rememberEvents) {
+    /** With true, an event that is older than what this worker knows about its line changes nothing. */
+    private final boolean keepOrder;
+
+    LineEvents(JdbcClient jdbc, Sms sms, @Value("${nimbus.outage.remember-events:true}") boolean rememberEvents,
+            @Value("${nimbus.outage.keep-order:true}") boolean keepOrder) {
         this.jdbc = jdbc;
         this.sms = sms;
         this.rememberEvents = rememberEvents;
+        this.keepOrder = keepOrder;
     }
 
     /**
@@ -49,10 +56,29 @@ class LineEvents {
             log.info("OUTAGE {} has been acted on before, nothing is done", event.eventId());
             return false;
         }
-        if (event.status().equals("DOWN")) {
-            this.sms.send(number(event.line()), DOWN_TEXT.formatted(event.tower()));
+        String line = number(event.line());
+        if (!newest(line, event)) {
+            log.info("OUTAGE {} is older than what is known about {}, nothing is done", event.eventId(), line);
+            return true;
         }
+        this.sms.send(line, (event.status().equals("DOWN") ? DOWN_TEXT : UP_TEXT).formatted(event.tower()));
         return true;
+    }
+
+    /**
+     * Writes the event's status as the line's status, if the event is newer than what is written.
+     * The feed numbers the events of each line, so newer means a higher number, not a later
+     * arrival. The row is locked while it is written, so two events of one line cannot both win.
+     *
+     * @return false when the event is older than the line's status, and nothing was written
+     */
+    private boolean newest(String line, LineEvent event) {
+        String upsert = """
+                INSERT INTO outage.line_state (line, tower, status, seq) VALUES (?, ?, ?, ?)
+                ON CONFLICT (line) DO UPDATE SET tower = EXCLUDED.tower, status = EXCLUDED.status, seq = EXCLUDED.seq""";
+        // Without the condition, the last event to arrive wins, whatever its number.
+        String sql = this.keepOrder ? upsert + " WHERE outage.line_state.seq < EXCLUDED.seq" : upsert;
+        return this.jdbc.sql(sql).param(line).param(event.tower()).param(event.status()).param(event.seq()).update() == 1;
     }
 
     /**

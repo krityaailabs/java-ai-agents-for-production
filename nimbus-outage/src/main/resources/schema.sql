@@ -10,6 +10,14 @@ CREATE TABLE IF NOT EXISTS outage.sms_out (
     made_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- What this worker knows about each line: its status, and the number of the event that said so.
+CREATE TABLE IF NOT EXISTS outage.line_state (
+    line   VARCHAR(15) PRIMARY KEY,
+    tower  VARCHAR(10) NOT NULL,
+    status VARCHAR(4)  NOT NULL,
+    seq    INT         NOT NULL
+);
+
 -- Every event this worker has acted on. The primary key is what refuses the second time. The
 -- fingerprint is a hash of what the event said, to notice an id that comes again with other content.
 CREATE TABLE IF NOT EXISTS outage.seen_event (
