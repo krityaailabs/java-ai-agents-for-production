@@ -1,0 +1,182 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Hello, my October bill is 1,249.62, far more than usual. What is the international roaming charge on it? I have not been abroad this year. Customer number 1042.\n",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You sort letters that customers send to Nimbus Mobile, a telecom operator. Each letter goes to the one team that must act on it first.\nbilling: amounts, charges, payments, refunds, money owed or owed back.\nnetwork: signal, coverage, dropped calls, mobile data or internet that does not work.\nporting: taking a number to another operator, porting codes (PAC), or cancelling such a request.\ngeneral: everything else, such as thanks, address changes, marketing, lost phones, plans and shops.\nCopy the customer number and the bill number exactly as the letter writes them. Leave a field empty when the letter does not have it. Never guess a number.\nFor a billing letter, write the customer's question as one short sentence in the customer's own voice, in English. For any other team, leave the question empty.\n",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "billId" : {
+              "type" : "string",
+              "description" : "The bill or invoice number exactly as the letter writes it, or an empty string."
+            },
+            "customerId" : {
+              "type" : "string",
+              "description" : "The customer number exactly as the letter writes it, or an empty string."
+            },
+            "question" : {
+              "type" : "string",
+              "description" : "For a billing letter, the customer's question in one short sentence; otherwise an empty string."
+            },
+            "team" : {
+              "type" : "string",
+              "enum" : [ "billing", "network", "porting", "general" ],
+              "description" : "The one team that must act on the letter first."
+            }
+          },
+          "required" : [ "billId", "customerId", "question", "team" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1830,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796024506,
+      "created_at" : 1796024504,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_067e8e162a54db06016b0d28b8d75087d09f08f96ef369aa78",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You sort letters that customers send to Nimbus Mobile, a telecom operator. Each letter goes to the one team that must act on it first.\nbilling: amounts, charges, payments, refunds, money owed or owed back.\nnetwork: signal, coverage, dropped calls, mobile data or internet that does not work.\nporting: taking a number to another operator, porting codes (PAC), or cancelling such a request.\ngeneral: everything else, such as thanks, address changes, marketing, lost phones, plans and shops.\nCopy the customer number and the bill number exactly as the letter writes them. Leave a field empty when the letter does not have it. Never guess a number.\nFor a billing letter, write the customer's question as one short sentence in the customer's own voice, in English. For any other team, leave the question empty.\n",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDSi59Fxx5cJZH0_luVYc2daGONxI_xvDdkCc8piOvvLPKKDWbKrHykiiTe5wpzrJuOOvfdrFBUsMzVfHQNI7NXagp1QdvSSoFTMdG8mCukuQ3_8DnuC5biyb4sz4MwyKqr6vTczOa9oSa_ApB8TQzly2x9n_CAux-F7KmMqxuh14d8-IGgG1qGOk9qsIWzsrx6aW-4VJUpLsKAuTXseFSK82vY2aFnF91PFG8EOHiubFzBR4e_hJ8dQ3F1O-D2rEdZQaUAUzV2_Lm9Pge74I2uaDM2dQPnNKRixkmEbWs6srLjJOSXaxWClVEpI-MaNel6r0DKbVdCljgFm-9yA1eCDoUkZD42Y-L3lSbG3jzyAb0NyUYGaIjLe7lAINCOXxZWB-TBwzHEyD2lPTG58oTsXjHiToEyT5b4UbKgjrZ1qQXWlaFqhVGQ5yL1kx2A4uUWzLdvwMvS4hv_w5zCRpbfxIwgdDjLuu0JrMoqYU14kmNsbfMlm8xI1PdMtv4e4A3oWGHelSE2bSoVMyNhLDfa7-0VpyN1umSwk1eH_qgq-biDQe_mWNRabMxm6pZ_F-2Dnk43LUqhA5-me00qnZlELxE3D3lpXO4f9vXt-kEPfppFrGd5q1cN1dwArikalwkJ0OE3qwj4T1kkuTp5V5Y8fdzcwlgK1PHzUCm1qwBQek83_hBXCG8K1LnW95JBCRj8ktxzq0_sGRM1XtUIEK9vxd1rm1GwjLdEE6jTfvmr0lOpvf5T7X8gXDCf_V24sdZU3MJ8pETmG5th3dIdM-t7mgcDu9G6h2LCQSO9mHWZBHpJhGxBPGY9uZIICuj0WqYZv4XUJ4ELNU0hVu757bR5HkNs3oum5keexCXcp-EWTL5kkJgL_Dvfv5-Zt8Sjc7eb7L0szqDTPN-6_DC5RxxZrVEiSJocZ4jFMSr6wJ3TC5wNUrb6JrehKVKBfrRoOeQ3FzLGyR4LxBcEL6a1zzixRXyEEiHqb4SPJeMdV88qD8J9NRfc2cgSjjcbO4kut1JX2GcD3udalE8midi2iaUNmiRPouNpaeRLu7Bfn0TYU72yLgqBhw1sennLZjXVvkXuX5Azp0ktqjGrCVVmmGmN3XuVj5kSdwqVBvSVq8AeDKRAN288HSpaJwrzzcDG4gEyKv0SmYqF8LQXHygczfGDT289_mc-A0nYH44kxPk8u-yxCgBXo_nRCTGLEyV2hfbRm1Qv0G3R9ee2OlL03FpS9Y1qJs33WbO9KeVht1pg3NIfrZnP8Ofq8cCxpDoDaGT4qJqQXvyBPJO_CtLsw8qVlPwYwCOheHCsL-I9nxG4BfUyjYUIXRftQzNaWgLfkLroLRBa7kFsn9rD44MUk1l2KFk4n4xCu9qE7Bdm3_DtE0nwbrtB-k7f2GflKl2qgbcc-esJ1S1nhOMvkod4lcBZrWvoBByFicLIrLsQBlF-h_EADJCePrIM0-Cj_ir0X_MqHxHiQe2Z8gNOfnT1FMXBs-rlR1ocSsJPW7o4cSk41HfULhI0mwFE_EFAkOXWjoCFNde8v_vXpYQGHsFhWYjNOXkSgyEuMWDHtUQOcU6P0XzWf01Z8fa8_bwVDdBId67tONbrdXnWCjMxsb6V1ERV5jH2O9w2lTC_SalfLZ2fEe8Q0Z-gyf9lyi4gjWOHFweHtzgog9eSYNE8PuisJXW6J1n59QHBfKsc_ETwao8gOWr5L3zUbWMreCzwR_5De5KOy6KtuTvBRk-pDiVX3VfNRxGinhHXxSVKHca3S2R2XwYna6kzhE63PFFDlkDNisCxOvga2rCaWjiiGhAYbQ-pF5OIUrBrJ2GrGapyH3OSK9pwmsSMzPb6h-hwOmucxYFRmwg2HPKm6eeU17mJXopZ4pntSDlLMocXBVGLsWaJgf2uQlRY3I5iJSre9w9K1Z_69GCG7GL_tLxvaC2RluF2LHHQHZfBl8fBjHrs0Kxn1kgvpP3ZnMDHRLoBWurn0VD32qnMTVhJHeCuZRQF3bvFG_fBHhHNTAyQ294n-eQKcU9RDNYSTOIcA41IvJQ7lrjgJvc5pA2zwi2ag_lJCq8MA2dah9EDDDuPIbzoSVgMaXV-LmPcJ54II0ywFFk8AdlHdEgE2qJv2EP9R4bWMRj7lQPdqOLvxdATdBXsN5T87Fv2LtKpFR2BpWvaQ2yVWKgGe9Vjyi9MYPa_zVS-eQO7Iz50_qFl3_SFLPNf9ZUSzeIqxa6-6mgBqw87d-Hq-JcPyWWV8NVgyiiQyQ-Y0efdDqq8e92s-KiJ-LFgCIZSA-Q1K5R5KH0Iuq8PPXQNm_0gg8dldoPzM7XWjpFLg8W8Dor8t-7tYmSx8G1IACWQCvMoEECS-uhLpSeTxJ22hZP35HSDL042dRjS66ILibF5NSBaixLCGueLTigaoi8aool1M9LTxzQ-SBwIpinV8CIHL4FOpxa1C8s5ykgCvlKvcYEQHf_kqvuttrJEb_93S0_j4ex1MTtJ0xfSr51Yl3ebNLAHeJ7wAPfog8fRUyB7xXR_V4FVrg7U3pybHfmMWvTAbCPetDf0shLMcIvojGjoY9HAWsyFp6pTgmenLUn7gQE1F_3FWRJXWhAJamTulIZbA32XDG5SozWi7Zp6z4XrlPexP0x5K91RdvZo0RCBkZyM9-IlZyLxCoexgDWzuWqUi-WzcmALAriK-XtBMHzB0CQACct02BIpnDOi91f0XZEYfwk8jMhZts5PzEo36oI65G5LsWHLtMzo9MVq6nEb3xgj76xZQqdzE-OVotu1ANemHEq8CqXA8BVkW4VLICsKQM-fFWJXkucf3am7KNpYj45Vf6vLKIzoU_RsJCdAZjL5ZACQwe5IiIk84PUFhuQvwhGL1CC6x7Y7J0JVS-jFTosxV-5CMBQep0rBWvCwAirZJY3iz7KvxH56wkE7CNFCO_rtAIbyedr9NToEMiSA-kFPlEfult6J6cUPVD-pqGvLjEMUTNzM10cBtu-UtnIGNvj0Nfe6p4YFvJg5G9OoZ0ekg2yJASt8EtUFJe-rX2aCaAGuJznTQNrESCLZCbgHMeOM6ekM4A_fAfQw5u_tuo-MCbCFyVTZLhikO8pR8CkW8BTcACtJpIGDvI7S0AT03udteJ1M6sYPnbqBOPCuwU-3MMLo_V2I7UFGK03Hi_jvyBeMXSIdXigH9kvNxABB2vCW-r3pZMRIndR-JowxOrQd4mlu0vbOA4eYDyb---UbQ1ynDMF3RycTHHRU2CXpo=",
+        "id" : "rs_067e8e162a54db06016b0d28b9b7f887d0afffbb3319505bb3",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"billId\":\"\",\"customerId\":\"1042\",\"question\":\"What is the international roaming charge on my October bill when I have not been abroad this year?\",\"team\":\"billing\"}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_067e8e162a54db06016b0d28b9e83487d0b5e7d0eb6db70af0",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "billId" : {
+                "type" : "string",
+                "description" : "The bill or invoice number exactly as the letter writes it, or an empty string."
+              },
+              "customerId" : {
+                "type" : "string",
+                "description" : "The customer number exactly as the letter writes it, or an empty string."
+              },
+              "question" : {
+                "type" : "string",
+                "description" : "For a billing letter, the customer's question in one short sentence; otherwise an empty string."
+              },
+              "team" : {
+                "type" : "string",
+                "enum" : [ "billing", "network", "porting", "general" ],
+                "description" : "The one team that must act on the letter first."
+              }
+            },
+            "required" : [ "billId", "customerId", "question", "team" ],
+            "additionalProperties" : false
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 347,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 105,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 59
+        },
+        "total_tokens" : 452
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

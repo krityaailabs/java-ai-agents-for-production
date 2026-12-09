@@ -178,6 +178,20 @@ emptied with the rest:
 
 ```
 docker compose exec -T postgres psql -U nimbus -d nimbus -c "DELETE FROM bl_adj" -c "DELETE FROM bl_outbox" -c "DELETE FROM asst_credit_audit" -c "DELETE FROM asst_credit" -c "DELETE FROM asst_run"
+## Section 20: the operations team's routes
+
+`nimbus-integration` (8096) is the operations team's integration service: Camel routes that move
+customers' letters from an inbox folder to the teams' folders, and, from section 20 on, the agent's
+place in them. The agent itself stays in the assistant, at `/internal/letters/*`. The letters are in
+`nimbus-integration/samples/letters`, with the team each belongs to in `samples/letters.tsv`.
+`labs/s20/helpers.sh` starts the programs and moves the letters; every lecture of section 20 uses it.
+With the course's containers up, this sorts the letters with the keyword rules alone; the lectures
+start the assistant, its tools and the queue for the agent.
+
+```
+./mvnw -q -pl nimbus-integration package -DskipTests
+source labs/s20/helpers.sh
+empty; start_routes --nimbus.letters.sorter=rules --nimbus.letters.drafts=inline; post; wait_inbox; score
 ```
 ## Brokers and events (section 19)
 

@@ -1,0 +1,182 @@
+{
+  "path" : "/v1/responses",
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "An adviser promised me money back in September for the week without service. It never arrived. Customer 1042.\n",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You sort letters that customers send to Nimbus Mobile, a telecom operator. Each letter goes to the one team that must act on it first.\nbilling: amounts, charges, payments, refunds, money owed or owed back.\nnetwork: signal, coverage, dropped calls, mobile data or internet that does not work.\nporting: taking a number to another operator, porting codes (PAC), or cancelling such a request.\ngeneral: everything else, such as thanks, address changes, marketing, lost phones, plans and shops.\nCopy the customer number and the bill number exactly as the letter writes them. Leave a field empty when the letter does not have it. Never guess a number.\nFor a billing letter, write the customer's question as one short sentence in the customer's own voice, in English. For any other team, leave the question empty.\n",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "billId" : {
+              "type" : "string",
+              "description" : "The bill or invoice number exactly as the letter writes it, or an empty string."
+            },
+            "customerId" : {
+              "type" : "string",
+              "description" : "The customer number exactly as the letter writes it, or an empty string."
+            },
+            "question" : {
+              "type" : "string",
+              "description" : "For a billing letter, the customer's question in one short sentence; otherwise an empty string."
+            },
+            "team" : {
+              "type" : "string",
+              "enum" : [ "billing", "network", "porting", "general" ],
+              "description" : "The one team that must act on the letter first."
+            }
+          },
+          "required" : [ "billId", "customerId", "question", "team" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1656,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796024554,
+      "created_at" : 1796024552,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0d2ef1ea39b4a83d016b0d28e8a20487d0a54dee6f5275f088",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You sort letters that customers send to Nimbus Mobile, a telecom operator. Each letter goes to the one team that must act on it first.\nbilling: amounts, charges, payments, refunds, money owed or owed back.\nnetwork: signal, coverage, dropped calls, mobile data or internet that does not work.\nporting: taking a number to another operator, porting codes (PAC), or cancelling such a request.\ngeneral: everything else, such as thanks, address changes, marketing, lost phones, plans and shops.\nCopy the customer number and the bill number exactly as the letter writes them. Leave a field empty when the letter does not have it. Never guess a number.\nFor a billing letter, write the customer's question as one short sentence in the customer's own voice, in English. For any other team, leave the question empty.\n",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrDSjpWWQ5Stn0aA_A5fZwa59dGT6xtfMe7QxZCPzK9C923f_I0HzqtvTOLx9eARGa4Ie_4g3RqnDs6EcyZPRCYxnYqjrmOZs2I2djL5DKgdcJaiN8HNagL1fOI5lsf74B5iHD-XtVlSqibj7FIL5fIOqGwmEpT9ZQu1iq74auu4HSBq0rCZ61vZWniYDeSEP5AshwTRWbS9K__klH5RnLOeao8el6Xf3I1_vcziLmZjnoWKGpaTKlWZxthCOPXn3j9wAaR2tDLBF1izc2ldsbn6l3RBC70x5_S40zSDkakGWtgLsciX4vt3cdlv2PnqcjEtmCtEAuGaXXFpImTrTsILaBBh-ZiAMeZ7CismXdo2gtRlYYbUIs9Lg0yq4mxQj5q4eUxlZcJPrFDRBIQlXmHG0lCoJXnB3krtfWSJx0dJ1zQjFKbEMyEtFZOeqWdnKsn1708rs0RdMHWOmbqIByuYotdZRSydvkZR1s-kiQkfAqa1dRfg1PZrRaDHN7RcJoFx1-6jjbBC8QEjxz_Z98QlFwEXoULQpOTsfmMDv210CVpsoPD1Hc_d5LiYQJMfGNQYdn7PDJaJ5Rw0IfQUeg2KM1rUhRmcLT4YjsGQVhbL2wTiXDyx34H7WZTnFuJ9mLeocsDIvSS7ksBNtVJif58KmaArvg8Dx-N08fdlLs8YCfxcxD1C8ShUqM-YILCr0-tM8Wl4S6ujj2M4YgB4nWFLNTrEr6qMhqLvMMvQIJo4AqNJ0GV-rvG31gj7p_poIrHN_2TRNXEa8SPuAAL-Gs2EQElQYhS06RR7H0qYY8iHY6OyQ2dkNNflVwsJHdhnJvXDItyqRmB-ZKXWRkC3bax0JNy7rklODdhtyE4ohOcUUZ303z4LChpjz0l3QgtOkUissaqa6aL6xaB7QddfqzYuvAoIULJANRaplBQSvG7H5zDsPLcWZhIMWJwWwB3IlZ_BgxtpuAS1uAIifdv234DFD1OzTg43zCCfpSdnbWaAtSZOAuCIPvuqW-kBk9qdW2hZ04hi7d-v2f2VEiwcGy9Obf3jvS2jvgIDhLjdZNHGYfjdHh_6Vj_URyeC3jYBJHUwOMhtOkRd1sKU4NjXWcZrv0pV_OtHJQ1qYUtBNtXh51lNsF7iTVw6nAA_J5MWecrKjn4IbgCbJEt_SLMAt8JlDf1ihTiRjimT7io5knViRH4pzyAn2Szq6A-Bf514l3hA8FHoy0N700D--ZN_-9q1SJ-L29WkPOqIsMTw6Px3zrdONHoFzQfcq-5irSFyXHdEp2gSLKAiSEQWc1ZxAshfzr5mW-5PL5aZxL7feo_sKlQKXGD3ynj_-JvfXGJXlV9v9u2AYXrTPMLcbSx4AD3zRo2QhH5u5J_V7V3d62DwY1X2Ofi4m4iaJS9IahVTSwzLEzGFInNS9xhkCZVUMHSdZtJuBTFF_GHdzRBHIkVqzss_3wJrKhnMQTEQoTQihZm13zqfJUKhVQaPyhWTRuI4qOpz_e2o7EmqZNoQZgfx0aSv9zrWU--4rlIIDBKCq7y_9jmeBFJxvcqCHd2l0F-CXy5c9Ahqi5PjszJ83XbfmEUZ0OikkYXdRslJfmqOuHKmM-F-LX-K7y5CsFfq_yDEX8-0G0eRTX6CFK0S7BX3nCWklrGe16FMJeQlBuhQ_PY8rva9jQAlbo59N6gSldt-74-yRu8hFAfJg7HPfgePy8F3ifchHq7KzNxad_yIE0gI7RCjlcZaAgdQifvBdPqafQeOPAaSrDLb4-IadrpYeznYH78QVRwrQUakjYo1AWIEgruOjtKXoWUMdJJeRaEPIG2f1nBSF53OCxD0CVbUuHj7qs1i_BvZC8l4csRfDcOTzV-5reB4Sft5Y0-SEIT8jN0JRIMswiQ7smmAOx19gUkEUWTF1u1mflYAiLjA5kYjAZPVvAt_CqaDdKrtlAouLVkr8_8lnHzUL2vflVAcTtpo48Pei2G5IhmhWovDUcujsVRHbdsaMcB32XxfyKb-kRC-doJ2t-_4AMaxhNPTqZ36R4KVIt4KXhkOz0aHjIvXad4Qc0HdTN2Opch3prEmi74SBmrISnHIche5agWyHy2zu_MD_HETebYftHTq5odSX8H5Hg7WsuY24v-0jGOcLZ8pb5LIOEcco1L5DyIXr4qQaajM-47D7z-ndPQkE93WKGtQxbYuGgJSe00zX-im38zIswHSt523iZY83KinC_XIosxdD4_6B69Xn5aENn1WqEOFLgakpeBwbS4wNHDSs1GdCpsnumQqSmE873OeWbDMBefQtoYF-qTKHhulgT_okQlu3KkmmpJV7lX9D_phhiE3jBz36YahCXZLhKsJik4TdjK8Da2J9sEpbwtFdikn6QDGKerUG4cGGpAiHgAjpblE7UUEH8HT-R02BbnjCbrKSQNPYlxN-mUV_BAo9INmCA9XNzlhgJcUam-AjuIvJ_J7oAtpzx8nZOX6p6WuDWR00cDadH57prlhyWrVQP3RTYalKWcLv3SCgCxtBozx933Xg1b6yzG5H_2XX03dug5io2oZgWgivqRLDd-irVYp-4e058buhlY3k1kk0OhrBqCAP9S5XJ7Gyp1PH5BqXIDjuEVyc4XcEe3PxehPSRQii6H-Yzs55RF4g0eZ5SfcZ5csnWXBh2un8RcxjG9G_es5ESo0B2NXMHxupKOz9UtJaw2NgOlliHFUjmd88CMdoLMTziEkr3w6NQuS-ZxHoKxrWK8qpnN7WoO3jlrRy-PU0ZXDyl84oZ1FMRFGf7PRBFGRHIaOMN6-ZoCtSg8MjzV5AUaIYMx0lADu7V2KkMh4M4mR4T5TpB7e2Rb8bcpBms1mFhu7i7Khrz9qxxbqGUgRXxl2j3PeArmG2BVdfubEFHVUfWPOFRTld2CWrLgLaHnLslBPl0M3rE3r_5IOc3iPWQyjYjwZO3uOBMVl8uyFgUZOwjqiZTxBTSWwnk5aMV9DHRakVz9mOC9NmcAeTnNqZljD94vFLVXPHntV7j7G6ppMna84bp6-0vNIgz1qFlDfuHG03UheUG38mrFWXJUBgC8wD9o4hzB6jmcduZa9Rkex2lGyqProN9F7GG0T8AULMReVRpne3coe8iWYujgA7bJVNp3MSxhxNFkl5MVY2A6wnFNHO6GME6bhBzj7TUOmTbs4ItmHGJTQEZzT81dJVtr3fvznuJ_eCstTGAIPPl",
+        "id" : "rs_0d2ef1ea39b4a83d016b0d28e9bebc87d0b5a3bc808760f639",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"billId\":\"\",\"customerId\":\"1042\",\"question\":\"Why haven't I received the money back I was promised for the week without service?\",\"team\":\"billing\"}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0d2ef1ea39b4a83d016b0d28e9c1d087d0988a6871efd37621",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "billId" : {
+                "type" : "string",
+                "description" : "The bill or invoice number exactly as the letter writes it, or an empty string."
+              },
+              "customerId" : {
+                "type" : "string",
+                "description" : "The customer number exactly as the letter writes it, or an empty string."
+              },
+              "question" : {
+                "type" : "string",
+                "description" : "For a billing letter, the customer's question in one short sentence; otherwise an empty string."
+              },
+              "team" : {
+                "type" : "string",
+                "enum" : [ "billing", "network", "porting", "general" ],
+                "description" : "The one team that must act on the letter first."
+              }
+            },
+            "required" : [ "billId", "customerId", "question", "team" ],
+            "additionalProperties" : false
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 329,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 97,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 54
+        },
+        "total_tokens" : 426
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

@@ -224,3 +224,19 @@ Checked on 2026-11-27. The versions are the ones Spring Boot 4.2.0 manages; none
 | ActiveMQ Artemis | 2.57.0, client `artemis-jakarta-client`, `spring-boot-starter-artemis`; image `apache/artemis:2.57.0` | Managed by Spring Boot 4.2.0; the image the Artemis manual names |
 | Artemis redelivery | 10 deliveries, no delay, then the address `DLQ` | Artemis manual (undelivered messages); the image's `broker.xml`; run in lecture 19.10 |
 | Provider limits for `gpt-6-luna` | Per organisation and project. Lowest paid tier: 5,000 requests and 2,000,000 tokens a minute | The provider's rate-limits page and model page, read 2026-11-27. Limits change: check before quoting |
+
+## Integration frameworks (s20)
+
+Checked on 2026-11-30. Camel is the one library of this course with versions that Spring Boot does
+not manage: its own BOM is imported in `nimbus-integration/pom.xml` and nowhere else.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| Apache Camel | 4.22.3, through `camel-spring-boot-bom` | The release marked LTS on the Camel download page on the date above (end of life Aug 2027). 4.23.0 is newer and not LTS |
+| What Camel 4.22.3 was built against | Spring Boot 4.1.3, Spring Framework 7.0.11 | `camel-parent-4.22.3.pom` (`spring-boot-version`, `spring-version`) and the release notes ("Upgrade to SB 4.1.3"). No Camel page lists Spring Boot 4.2. This course runs Camel on Spring Boot 4.2.0, whose versions of Spring win; every test of the module passes on it |
+| Spring Integration | 7.2.0 | Managed by Spring Boot 4.2.0. Its "What's new" pages for 7.0, 7.1 and 7.2 have nothing on AI: an agent step is a `handle(...)` that calls a service |
+| Spring Batch | 6.1.0 | Managed by Spring Boot 4.2.0. The chunk step of 6.0 (`ChunkOrientedStep`, from `StepBuilder.chunk(int)`); a skippable write error scans the chunk and calls the processor again for each item unless `processorNonTransactional()`: run in lecture 20.6 |
+| Spring AMQP | 4.2.0 | Managed by Spring Boot 4.2.0. Camel's `camel-spring-rabbitmq` uses it as well |
+| Apache HttpClient | 5.6.5 | Comes with `camel-http`. It sends a request again by itself once, a second later, after an answer of 503 or 429, a POST too: seen in lecture 20.4. `camel.component.http.automatic-retries-disabled=true` turns it off |
+| Not used: `camel-spring-ai-chat` | 4.22.3, built on Spring AI 2.0.3 | Its POM on Maven Central. The course pins Spring AI 2.1.0: the agent stays in the assistant, and the routes call it over HTTP |
+| Testcontainers | `testcontainers-rabbitmq`, `testcontainers-postgresql` 2.0.5 | Managed by Spring Boot 4.2.0. The broker and the database for the tests of `nimbus-integration` |
