@@ -14,14 +14,25 @@ public class LetterController {
     public record Letter(String letterId, String text) {
     }
 
+    public record DraftRequest(String letterId, int customerId, String question) {
+    }
+
     private final LetterTriage triage;
 
-    public LetterController(LetterTriage triage) {
+    private final LetterDrafts drafts;
+
+    public LetterController(LetterTriage triage, LetterDrafts drafts) {
         this.triage = triage;
+        this.drafts = drafts;
     }
 
     @PostMapping("/internal/letters/triage")
     public Triage triage(@RequestBody Letter letter) {
         return this.triage.triage(letter.letterId(), letter.text());
+    }
+
+    @PostMapping("/internal/letters/draft")
+    public Draft draft(@RequestBody DraftRequest request) {
+        return this.drafts.draft(request.letterId(), request.customerId(), request.question());
     }
 }

@@ -14,25 +14,36 @@ import tools.jackson.databind.json.JsonMapper;
  * is moved to the inbox's .done folder.
  *
  * Who chooses the team is a setting: the keyword rules the route has always had, or the agent.
+ * For a billing letter that names its customer and asks something, the agent also drafts an
+ * answer, which goes to the drafts folder for an adviser.
  */
 @Component
 public class LetterRoutes extends RouteBuilder {
 
     private final JsonMapper json;
 
+    private final boolean moveFailed;
+
     private final String sorter;
 
-    public LetterRoutes(JsonMapper json, @Value("${nimbus.letters.sorter}") String sorter) {
+    public LetterRoutes(JsonMapper json, @Value("${nimbus.letters.when-failed}") String whenFailed,
+            @Value("${nimbus.letters.sorter}") String sorter) {
         this.json = json;
         this.sorter = switch (sorter) {
             case "rules", "agent" -> sorter;
             default -> throw new IllegalArgumentException("nimbus.letters.sorter is rules or agent, not " + sorter);
         };
+        this.moveFailed = switch (whenFailed) {
+            case "move" -> true;
+            case "retry" -> false;
+            default -> throw new IllegalArgumentException("nimbus.letters.when-failed is move or retry, not " + whenFailed);
+        };
     }
 
     @Override
     public void configure() {
-        from("file:{{nimbus.letters.inbox}}?include=.*\\.txt&move=.done")
+        // Without moveFailed, a letter whose exchange failed stays in the inbox and is read again at the next poll.
+        from("file:{{nimbus.letters.inbox}}?include=.*\\.txt&move=.done" + (this.moveFailed ? "&moveFailed=.failed" : ""))
             .routeId("letters")
             .convertBodyTo(String.class)
             .setProperty("letter", body())
@@ -44,6 +55,9 @@ public class LetterRoutes extends RouteBuilder {
                 .otherwise()
                     .to("direct:triage")
                     .log("LETTER ${file:name} -> ${header.team} (agent)")
+            .end()
+            .filter(e -> e.getProperty("triage") instanceof TriageResult triage && triage.draftable())
+                .to("direct:draft")
             .end()
             .setBody(exchangeProperty("letter"))
             // Written under a temporary name and renamed: a team never sees half a letter.
@@ -59,5 +73,22 @@ public class LetterRoutes extends RouteBuilder {
             .to("http://{{nimbus.letters.assistant}}/internal/letters/triage")
             .process(e -> e.setProperty("triage", this.json.readValue(e.getMessage().getBody(String.class), TriageResult.class).known()))
             .setHeader("team", simple("${exchangeProperty.triage.team}"));
+
+        // The self-service agent answers the letter's question. Its run has a budget of its own, and takes seconds.
+        from("direct:draft")
+            .routeId("draft")
+            .process(e -> {
+                TriageResult triage = e.getProperty("triage", TriageResult.class);
+                e.getMessage().setBody(this.json.writeValueAsString(
+                        Map.of("letterId", triage.letterId(), "customerId", triage.customerId(), "question", triage.question())));
+            })
+            .setHeader(Exchange.HTTP_METHOD, constant("POST"))
+            .setHeader(Exchange.CONTENT_TYPE, constant("application/json"))
+            .log("DRAFT ${exchangeProperty.letterId} asked")
+            .to("http://{{nimbus.letters.assistant}}/internal/letters/draft")
+            .process(e -> e.getMessage().setBody(this.json.readValue(e.getMessage().getBody(String.class), DraftResult.class)
+                    .checked(e.getProperty("letterId", String.class)).forTheAdviser()))
+            .log("DRAFT ${exchangeProperty.letterId} written")
+            .to("file:{{nimbus.letters.out}}/drafts?fileName=${exchangeProperty.letterId}.draft&tempPrefix=.writing-");
     }
 }

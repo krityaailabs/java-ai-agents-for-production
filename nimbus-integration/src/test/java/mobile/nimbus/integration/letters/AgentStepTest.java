@@ -48,4 +48,16 @@ class AgentStepTest {
         assertThat(asked).hasSize(1);
         assertThat(asked.getFirst().body()).contains("final bill");
     }
+
+    @Test
+    void aTeamThatIsNotOneOfOursFailsTheLetterAndMakesNoFolder() {
+        AGENT.answers.put("/internal/letters/triage", """
+                {"letterId":"L-8","team":"../x","customerId":null,"billId":null,"question":"","dropped":[]}""");
+        FOLDERS.drop("L-8", "My phone has no signal.");
+
+        Folders.waitFor(() -> FOLDERS.inbox().resolve(".failed").resolve("L-8.txt").toFile().exists(), Duration.ofSeconds(10));
+
+        assertThat(FOLDERS.out().resolve("x")).doesNotExist();
+        assertThat(FOLDERS.out().getParent().resolve("x")).doesNotExist();
+    }
 }

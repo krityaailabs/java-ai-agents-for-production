@@ -41,6 +41,9 @@ class LettersReplayTest {
     @Autowired
     LetterTriage triage;
 
+    @Autowired
+    LetterDrafts drafts;
+
     static String letter(String id) throws IOException {
         return Files.readString(SAMPLES.resolve("letters").resolve(id + ".txt"), StandardCharsets.UTF_8);
     }
@@ -69,5 +72,20 @@ class LettersReplayTest {
         assertThat(village.team()).isEqualTo(Team.network);
         assertThat(village.customerId()).isNull();
         assertThat(village.question()).isEmpty();
+    }
+
+    @Test
+    void aBillingLetterGetsADraftFromTheSelfServiceAgent() throws IOException {
+        TOOLS.everyAnswerOfRecentBills = Files.readString(Path.of("src", "test", "resources", "letters", "recent-bills-1105.json"));
+        try {
+            Draft draft = this.drafts.draft("L-16", 1105, "Is bill 90313 paid yet?");
+
+            assertThat(draft.stop()).isEqualTo("ANSWERED");
+            assertThat(draft.modelCalls()).isEqualTo(2);
+            assertThat(draft.answer()).contains("90313").contains("unpaid").contains("₹470.82");
+        }
+        finally {
+            TOOLS.everyAnswerOfRecentBills = null;
+        }
     }
 }

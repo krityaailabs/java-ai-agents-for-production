@@ -15,4 +15,9 @@ public record TriageResult(String letterId, String team, Integer customerId, Int
         }
         return this;
     }
+
+    /** A billing letter that the agent can draft an answer for: it names its customer and asks something. */
+    public boolean draftable() {
+        return "billing".equals(this.team) && this.customerId != null && this.question != null && !this.question.isBlank();
+    }
 }
