@@ -87,4 +87,16 @@ class BacklogWindowTest {
         assertThat(rows()).isEqualTo(24);
         assertThat(this.agent.calls.get() - before).isEqualTo(25);
     }
+
+    @Test
+    void aSecondExportOfTheSameLettersCostsNothing() throws Exception {
+        window("first-export");
+        int before = this.agent.calls.get();
+
+        JobExecution again = window("second-export");
+
+        assertThat(again.getStatus()).isEqualTo(BatchStatus.COMPLETED);
+        assertThat(this.agent.calls.get() - before).isZero();
+        assertThat(rows()).isEqualTo(24);
+    }
 }

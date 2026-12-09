@@ -16,12 +16,14 @@ import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
+import org.springframework.batch.core.step.builder.ChunkOrientedStepBuilder;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.infrastructure.item.ItemWriter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -43,27 +45,37 @@ public class BacklogWindow {
     private static final Logger log = LoggerFactory.getLogger(BacklogWindow.class);
 
     @Bean
-    TriageInTheWindow triageInTheWindow(@Value("${nimbus.letters.assistant}") String assistant,
-            @Value("${nimbus.window.agent-timeout}") Duration timeout) {
+    TriageInTheWindow triageInTheWindow(@Value("${nimbus.letters.assistant}") String assistant, JdbcClient jdbc,
+            @Value("${nimbus.window.repeated-letters}") String repeated, @Value("${nimbus.window.agent-timeout}") Duration timeout) {
         var http = new SimpleClientHttpRequestFactory();
         http.setConnectTimeout(Duration.ofSeconds(5));
         http.setReadTimeout(timeout);
         RestClient agent = RestClient.builder().baseUrl("http://" + assistant).requestFactory(http).build();
-        return new TriageInTheWindow(agent);
+        return new TriageInTheWindow(agent, jdbc, "pass-over".equals(repeated));
     }
 
     @Bean
     Step triage(JobRepository jobs, PlatformTransactionManager transactions, JdbcClient jdbc, TriageInTheWindow agent,
             @Value("${nimbus.window.backlog}") Path backlog, @Value("${nimbus.window.chunk}") int chunk,
-            @Value("${nimbus.window.max-model-calls}") int budget, @Value("${nimbus.window.max-time}") Duration maxTime) {
+            @Value("${nimbus.window.max-model-calls}") int budget, @Value("${nimbus.window.max-time}") Duration maxTime,
+            @Value("${nimbus.window.repeated-letters}") String repeated) {
         BacklogReader reader = new BacklogReader(backlog);
-        return new StepBuilder("triage", jobs).<Letter, TriageResult>chunk(chunk)
+        ChunkOrientedStepBuilder<Letter, TriageResult> step = new StepBuilder("triage", jobs).<Letter, TriageResult>chunk(chunk)
             .transactionManager(transactions)
             .reader(reader)
             .processor(agent)
-            .writer(writer(jdbc))
-            .listener(new ModelCallBudget(agent.calls, budget, maxTime, reader))
-            .build();
+            .writer(writer(jdbc, repeated))
+            .listener(new ModelCallBudget(agent.calls, budget, maxTime, reader));
+        return switch (repeated) {
+            // A letter that is in the table already makes the insert fail. The chunk is rolled back,
+            // and the step goes through it again one letter at a time, to find the one to skip.
+            case "skip" -> step.faultTolerant().skip(DuplicateKeyException.class).skipLimit(10).build();
+            // The same, and the step keeps what the processor returned, so it does not ask again.
+            case "skip-keep" -> step.faultTolerant().skip(DuplicateKeyException.class).skipLimit(10).processorNonTransactional().build();
+            // A letter that is in the table already is passed over before the agent is asked.
+            case "pass-over" -> step.build();
+            default -> throw new IllegalArgumentException("nimbus.window.repeated-letters is skip, skip-keep or pass-over, not " + repeated);
+        };
     }
 
     @Bean
@@ -92,10 +104,10 @@ public class BacklogWindow {
         };
     }
 
-    private static ItemWriter<TriageResult> writer(JdbcClient jdbc) {
-        // A letter that is in the table already reaches the insert again: the second one changes nothing.
+    private static ItemWriter<TriageResult> writer(JdbcClient jdbc, String repeated) {
+        // With pass-over, a letter twice in one chunk still reaches the insert twice: the second one changes nothing.
         String insert = "INSERT INTO int_letter_triage (letter_id, team, customer_id, bill_id, question) VALUES (?, ?, ?, ?, ?)"
-                + " ON CONFLICT (letter_id) DO NOTHING";
+                + ("pass-over".equals(repeated) ? " ON CONFLICT (letter_id) DO NOTHING" : "");
         return items -> {
             for (TriageResult t : items) {
                 jdbc.sql(insert).params(t.letterId(), t.team(), t.customerId(), t.billId(), t.question()).update();
