@@ -9,6 +9,7 @@ import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 
 /**
  * The queue between the route and the agent. The route puts a letter on it and goes on with the
@@ -20,6 +21,7 @@ import org.springframework.context.annotation.Configuration;
  * held it is handed out again, at most five more times, and then it is a dead letter too.
  */
 @Configuration
+@Profile("!window")
 @ConditionalOnProperty(name = "nimbus.letters.drafts", havingValue = "queue")
 public class DraftQueue {
 

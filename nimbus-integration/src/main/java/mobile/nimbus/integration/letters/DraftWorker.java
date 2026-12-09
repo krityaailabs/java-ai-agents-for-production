@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.retry.RetryPolicy;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -30,6 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
  * many drafts at once as it has consumers, and no more: each consumer handles one message at a time.
  */
 @Configuration
+@Profile("!window")
 @ConditionalOnProperty(name = "nimbus.letters.drafts", havingValue = "queue")
 public class DraftWorker {
 
