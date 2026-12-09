@@ -16,7 +16,8 @@ import tools.jackson.databind.json.JsonMapper;
  * each one, chooses a team, and writes the letter into that team's folder. A letter that was read
  * is moved to the inbox's .done folder.
  *
- * Who chooses the team is a setting: the keyword rules the route has always had, or the agent.
+ * Who chooses the team is a setting: the keyword rules the route has always had, the agent, or
+ * the rules first and the agent for every letter that they cannot be sure of.
  * For a billing letter that names its customer and asks something, the agent also drafts an
  * answer, which goes to the drafts folder for an adviser: inline, while the route waits, or
  * through a queue, from which a worker takes it.
@@ -52,8 +53,8 @@ public class LetterRoutes extends RouteBuilder {
         this.stopReadingAfter = stopReadingAfter;
         this.stopReadingFor = stopReadingFor;
         this.sorter = switch (sorter) {
-            case "rules", "agent" -> sorter;
-            default -> throw new IllegalArgumentException("nimbus.letters.sorter is rules or agent, not " + sorter);
+            case "rules", "agent", "rules-first" -> sorter;
+            default -> throw new IllegalArgumentException("nimbus.letters.sorter is rules, agent or rules-first, not " + sorter);
         };
         this.drafts = switch (drafts) {
             case "inline" -> "direct:draft";
@@ -97,6 +98,9 @@ public class LetterRoutes extends RouteBuilder {
                 .when(e -> this.sorter.equals("rules"))
                     .setHeader("team", method(KeywordRules.class, "team"))
                     .log("LETTER ${file:name} -> ${header.team} (rules)")
+                .when(e -> this.sorter.equals("rules-first") && !KeywordRules.sureTeam(e.getMessage().getBody(String.class)).isEmpty())
+                    .setHeader("team", method(KeywordRules.class, "sureTeam"))
+                    .log("LETTER ${file:name} -> ${header.team} (rules, sure)")
                 .otherwise()
                     .to("direct:triage")
                     .log("LETTER ${file:name} -> ${header.team} (agent)")

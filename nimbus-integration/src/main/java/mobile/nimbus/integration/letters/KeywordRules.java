@@ -22,6 +22,20 @@ public final class KeywordRules {
     private KeywordRules() {
     }
 
+    /**
+     * The team, when the rules can be sure of it: the words of exactly one team are in the letter,
+     * anywhere, also inside a longer word, and that team is not billing, whose letters the agent
+     * reads anyway for a draft. Otherwise an empty string, and the agent decides.
+     */
+    public static String sureTeam(String letter) {
+        String text = letter.toLowerCase(Locale.ROOT);
+        List<String> named = WORDS.entrySet().stream()
+            .filter(rule -> rule.getValue().stream().anyMatch(text::contains))
+            .map(Map.Entry::getKey)
+            .toList();
+        return named.size() == 1 && !named.getFirst().equals("billing") ? named.getFirst() : "";
+    }
+
     public static String team(String letter) {
         String text = letter.toLowerCase(Locale.ROOT);
         for (var rule : WORDS.entrySet()) {

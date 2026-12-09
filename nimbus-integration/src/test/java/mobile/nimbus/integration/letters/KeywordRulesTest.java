@@ -17,4 +17,12 @@ class KeywordRulesTest {
     void aLetterWithNoneOfTheWordsGoesToTheGeneralTeam() {
         assertThat(KeywordRules.team("Please change my address.")).isEqualTo("general");
     }
+
+    @Test
+    void theRulesAreSureOnlyOfALetterWithTheWordsOfOneTeamThatIsNotBilling() {
+        assertThat(KeywordRules.sureTeam("No signal since Monday.")).isEqualTo("network");
+        assertThat(KeywordRules.sureTeam("My bill is fine, the signal is not.")).isEmpty();
+        assertThat(KeywordRules.sureTeam("Is my bill paid?")).isEmpty();
+        assertThat(KeywordRules.sureTeam("Please change my address.")).isEmpty();
+    }
 }
