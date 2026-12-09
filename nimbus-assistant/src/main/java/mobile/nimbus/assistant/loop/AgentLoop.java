@@ -56,6 +56,10 @@ public class AgentLoop {
     public static final String HANDED_OVER = "I could not finish answering this, so I have passed your question on to an "
             + "adviser. You do not need to ask again.";
 
+    /** What the customer is told when a promise in the answer could not be kept by our code. It promises nothing. */
+    public static final String NOT_PASSED_ON = "I could not finish answering this, and I could not pass it on to an adviser "
+            + "either. Nothing was changed. Please contact an adviser.";
+
     /** What the model is told when its answer is held back. The doubts follow, one sentence each. */
     static final String WRITE_AGAIN = "Your answer was not sent to the customer, for this reason: %s "
             + "Write the answer again. Every amount in it must be an amount that a tool returned, written as the tool "
@@ -258,7 +262,7 @@ public class AgentLoop {
                         return state.pause(meanwhile);
                     }
                     case Finish finish -> {
-                        return state.end(finish.answer(), finish.stop(), finish.withheld());
+                        return leave(state, finish.answer(), finish.stop(), finish.withheld());
                     }
                 }
             }
@@ -271,7 +275,7 @@ public class AgentLoop {
                 // What arrives here was not expected by anybody. The run still ends as a run.
                 log.error("LOOP run for customer {} broke in {}", customerId,
                         move == null ? "the router" : move.getClass().getSimpleName(), bug);
-                return state.end(HANDED_OVER, StopReason.BROKEN, null);
+                return leave(state, HANDED_OVER, StopReason.BROKEN, null);
             }
         }
     }
@@ -287,6 +291,22 @@ public class AgentLoop {
             return this.instead == null;
         }
 
+    }
+
+    /**
+     * Section 21: the end of every run. The rules see the answer once more before it leaves: an answer that says the
+     * question was passed on to an adviser is true only if something was passed on, and that is code, not words.
+     */
+    private Run leave(RunState state, String answer, StopReason stop, String withheld) {
+        String leaving;
+        try {
+            leaving = this.rules.leaving(new Rules.Leaving(state.id, state.customerId, state.question, answer, stop));
+        }
+        catch (RuntimeException failed) {
+            log.error("LOOP the answer for customer {} could not be seen off", state.customerId, failed);
+            leaving = NOT_PASSED_ON;
+        }
+        return state.end(leaving, stop, withheld);
     }
 
     /**

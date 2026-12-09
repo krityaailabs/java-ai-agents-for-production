@@ -49,7 +49,7 @@ public final class Policies implements Rules {
 
     /**
      * True when a negation stands among this many words before the position, in the same part of the sentence: "not",
-     * "never", "nobody", "nor", "no one" or a word ending in "n't", or "no" right before the position. "Not only" and
+     * "never", "nobody", "nothing", "cannot", "nor", "no one" or a word ending in "n't", or "no" right before the position. "Not only" and
      * "not just" deny nothing, and a "no" further away belongs to another word: "no doubt approved" is a claim.
      */
     static boolean denied(String text, int at, int words) {
@@ -65,7 +65,7 @@ public final class Policies implements Rules {
             String next = n + 1 < near.length ? near[n + 1] : "";
             boolean negation = switch (word) {
                 case "not" -> !next.equals("only") && !next.equals("just");
-                case "never", "nobody", "nor" -> true;
+                case "never", "nobody", "nor", "nothing", "cannot" -> true;
                 case "no" -> n == near.length - 1 || next.equals("one");
                 default -> word.endsWith("n't") || word.endsWith("n’t");
             };
@@ -113,7 +113,8 @@ public final class Policies implements Rules {
     @Override
     public List<String> doubts(String answer, List<String> toolResults) {
         boolean applied = toolResults.stream().anyMatch(Policies::applied);
-        return Answers.doubts(answer, applied ? List.of(Answers.NO_SECRETS) : List.of(Answers.NO_SECRETS, Answers.NO_MONEY_PROMISED));
+        return Answers.doubts(answer, applied ? List.of(Answers.NO_SECRETS, Answers.NO_ACTION_CLAIMED)
+                : List.of(Answers.NO_SECRETS, Answers.NO_MONEY_PROMISED, Answers.NO_ACTION_CLAIMED));
     }
 
     /**
@@ -131,6 +132,24 @@ public final class Policies implements Rules {
     }
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    /** Where a question goes that an answer says was passed on to an adviser. Null when the rules are measured by themselves. */
+    private final HandOvers handOvers;
+
+    /** For measuring the rules by themselves: nothing is written anywhere. */
+    public Policies() {
+        this(null);
+    }
+
+    public Policies(HandOvers handOvers) {
+        this.handOvers = handOvers;
+    }
+
+    /** As for the self-service assistant: the promise of an adviser is kept by a row, or it does not leave. */
+    @Override
+    public String leaving(Leaving run) {
+        return this.handOvers == null ? run.answer() : this.handOvers.kept(run);
+    }
 
     @Override
     public Optional<Refused> beforeCall(String tool, JsonNode arguments, int customerId) {

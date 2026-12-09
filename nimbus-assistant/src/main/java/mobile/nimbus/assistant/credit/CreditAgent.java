@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import mobile.nimbus.assistant.guard.HandOvers;
 import mobile.nimbus.assistant.guard.Policies;
 import mobile.nimbus.assistant.guard.Screened;
 import mobile.nimbus.assistant.loop.AgentLoop;
@@ -49,15 +50,15 @@ public class CreditAgent {
     /** Section 17: where the runs are written down while they work. Null in the tests of section 15. */
     private final Runs runs;
 
-    public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits) {
-        this(model, wire, settings, credits, null);
+    public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, HandOvers handOvers) {
+        this(model, wire, settings, credits, null, handOvers);
     }
 
     /** Section 17: the proposals, to see whether a run that is taken over had parked its proposal already. */
     private final Credits credits;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, Runs runs) {
+    public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, Runs runs, HandOvers handOvers) {
         this.runs = runs;
         this.credits = credits;
         List<Tool> tools = settings.offeredTools()
@@ -66,7 +67,7 @@ public class CreditAgent {
             .toList();
         // One more try for an answer that was held back, as in the self-service loop.
         var budget = new Budget(settings.maxSteps(), settings.maxTokens(), settings.maxDuration(), true, 1);
-        this.loop = new AgentLoop(model, tools, budget, Set.of(), true, INSTRUCTIONS, credits, new Policies());
+        this.loop = new AgentLoop(model, tools, budget, Set.of(), true, INSTRUCTIONS, credits, new Policies(handOvers));
     }
 
     /**

@@ -35,6 +35,11 @@ final class TestDatabase {
         return new mobile.nimbus.assistant.guard.Screen(500, 2000).request(1042, text);
     }
 
+    /** The hand-overs on a database of their own. */
+    static mobile.nimbus.assistant.guard.HandOvers handOvers() {
+        return new mobile.nimbus.assistant.guard.HandOvers(client());
+    }
+
     static Credits credits() {
         return credits(fresh());
     }

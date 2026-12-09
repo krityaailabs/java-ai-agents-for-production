@@ -9,6 +9,18 @@ import org.springframework.stereotype.Component;
 @Component("selfServiceRules")
 public class SelfServiceRules implements Rules {
 
+    private final HandOvers handOvers;
+
+    public SelfServiceRules(HandOvers handOvers) {
+        this.handOvers = handOvers;
+    }
+
+    /** An answer that says the question was passed on to an adviser leaves with its row written, or without the promise. */
+    @Override
+    public String leaving(Leaving run) {
+        return this.handOvers.kept(run);
+    }
+
     @Override
     public List<String> doubts(String answer, List<String> toolResults) {
         return Answers.doubts(answer, Answers.SELF_SERVICE);

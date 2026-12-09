@@ -27,6 +27,9 @@ public class Advisers {
                 .requestMatchers(HttpMethod.POST, "/assist/decisions/*").hasAuthority("SCOPE_" + scope)
                 // Section 17: taking a written credit back is a decision too.
                 .requestMatchers(HttpMethod.POST, "/internal/credits/*/reversal").hasAuthority("SCOPE_" + scope)
+                // Section 21: the questions that were passed on to an adviser hold what customers wrote, and closing one is
+                // an adviser's act: the list and the closing both need the adviser's token.
+                .requestMatchers("/internal/handovers", "/internal/handovers/**").hasAuthority("SCOPE_" + scope)
                 // Every other address of this service is as open as it was before, to a caller that sends no token: reading the list,
                 // settling, the customers' requests. A team that ships this closes the /internal ones too.
                 .anyRequest().permitAll())

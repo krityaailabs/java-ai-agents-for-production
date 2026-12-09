@@ -47,7 +47,7 @@ class CheckpointTest {
             new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                     Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                     6, 6000, Duration.ofSeconds(20)),
-            this.credits, this.runs);
+            this.credits, this.runs, TestDatabase.handOvers());
 
     final UnfinishedRuns takeover = new UnfinishedRuns(this.runs, this.agent, 3);
 
@@ -99,7 +99,7 @@ class CheckpointTest {
                 new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                         Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                         6, 6000, Duration.ofSeconds(20)),
-                this.credits, dying);
+                this.credits, dying, TestDatabase.handOvers());
         this.played.looksAndProposes(Played.ROAMING);
         assertThatThrownBy(() -> first.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
         })).isInstanceOf(Killed.class);
@@ -138,7 +138,7 @@ class CheckpointTest {
                 new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                         Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                         6, 6000, Duration.ofSeconds(20)),
-                this.credits, dying);
+                this.credits, dying, TestDatabase.handOvers());
         this.played.replies.add(Played.asks("call_1", "recentBills", "{\"count\":1}"));
         assertThatThrownBy(() -> first.handle(1042, TestDatabase.typed("Take the roaming pack off my bill. I did not travel."), event -> {
         })).isInstanceOf(Killed.class);
@@ -214,7 +214,7 @@ class CheckpointTest {
                 new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                         Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                         6, 6000, Duration.ofSeconds(20)),
-                this.credits, overtaken);
+                this.credits, overtaken, TestDatabase.handOvers());
         this.played.looksAndProposes(Played.ROAMING);
 
         // Not an answer: the other execution gives that. And the row is still the other one's.
@@ -257,7 +257,7 @@ class CheckpointTest {
                 new CreditSettings(List.of("recentBills", "proposeCredit"), List.of("proposeCredit"),
                         Map.of("recentBills", ContractStandIn.pinOf("recentBills"), "proposeCredit", ContractStandIn.pinOf("proposeCredit")),
                         6, 6000, Duration.ofSeconds(20)),
-                this.credits, overtaken);
+                this.credits, overtaken, TestDatabase.handOvers());
         this.played.looksAndProposes(Played.ROAMING);
 
         // The run reaches its end, and still does not answer: its row belongs to the other execution.

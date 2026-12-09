@@ -45,4 +45,24 @@ public interface Rules {
         return List.of();
     }
 
+    /**
+     * An answer on its way out: the last moment at which code of ours can still act on it.
+     *
+     * @param question what the customer wrote, as the screen let it through
+     * @param answer what the customer is about to read: the model's answer, or a sentence of ours
+     * @param stop why the run ended
+     */
+    record Leaving(String runId, int customerId, String question, String answer, AgentLoop.StopReason stop) {
+    }
+
+    /**
+     * Called once for every run that ends, right before its answer leaves. An answer may promise something that only
+     * code can keep; this is where the code keeps it, or takes the promise out.
+     *
+     * @return the answer that leaves
+     */
+    default String leaving(Leaving run) {
+        return run.answer();
+    }
+
 }

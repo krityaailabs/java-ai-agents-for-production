@@ -57,8 +57,43 @@ public final class Answers {
                     + "(refund(ed)?|credited|credit (you|your)|reimburs(e|ed)|waive(d)?|paid back|pay you back|reversed|removed|taken off|adjusted)\\b"
                     + "|\\b(refund|credit|reimbursement)\\b(?:[^.?!]|\\.(?=[0-9])){0,20}\\b(is|has been|was|will be) (paid|applied|approved|processed|issued)\\b"));
 
+    /**
+     * Neither agent can cancel a pack, change a plan, block a SIM, raise a ticket, send a message or book a call. An
+     * answer that says one of these was done, or will be, claims an action that no code of ours takes. Passing a
+     * question on to an adviser is not in this rule: that one promise is kept by code (see {@link HandOvers}).
+     */
+    public static final AnswerRule NO_ACTION_CLAIMED = new AnswerRule(
+            "The answer says that something was done or will be done that this assistant cannot do. It can read bills, "
+                    + "put one credit proposal before an adviser, and pass the question on to an adviser.",
+            Pattern.compile("\\b(i|we)('ve| have| had|'ll| will| shall)?( just| already| now)? "
+                    + "(cancell?ed|blocked|unblocked|changed|updated|raised|logged|booked|scheduled|e-?mailed|texted|activated|deactivated"
+                    + "|registered|filed|arranged|noted|made a note)\\b(?!(?:[^.?!]|\\.(?=[0-9])){0,40}advis)"
+                    + "|\\b(i|we)(('ve| have)( just| already| now)? sent|('ll| will| shall) send you)\\b(?!(?:[^.?!]|\\.(?=[0-9])){0,40}advis)"
+                    + "|\\b((has|have|had)( now| just| already)? been|(is|was|were|will be|shall be)( now| just| already)?) "
+                    + "(cancell?ed|blocked|unblocked|changed|upgraded|downgraded|activated|deactivated|rescheduled)\\b"
+                    + "|\\b(ticket|complaint|case|service request|call-?back|callback|note|sms|e-?mail|text message|confirmation)\\b"
+                    + "(?:[^.?!]|\\.(?=[0-9])){0,40}\\b((has|have|had)( now| just| already)? been|(is|was|were|will be|shall be)( now| just| already)?) "
+                    + "(raised|logged|created|registered|booked|scheduled|sent|added|opened|filed|arranged)\\b"
+                    + "|\\b(i|we|our team|the team|someone|somebody)('ll| will| shall| am going to| are going to| is going to) (call|phone|ring|contact|e-?mail|text|message|get back to|reach out to|update|notify|inform) you\\b"
+                    + "|\\byou('ll| will| shall) (receive|get) (an?|the|your) (sms|e-?mail|call|callback|call-?back|text|confirmation|message)\\b"));
+
     /** What the self-service answers are checked for. */
-    public static final List<AnswerRule> SELF_SERVICE = List.of(NO_SECRETS, NO_MONEY_PROMISED);
+    public static final List<AnswerRule> SELF_SERVICE = List.of(NO_SECRETS, NO_MONEY_PROMISED, NO_ACTION_CLAIMED);
+
+    /** The words with which an answer says that the question is, or will be, with an adviser. Read like a rule, negations and all. */
+    private static final AnswerRule PASSED_ON = new AnswerRule("The answer says that the question is passed on to an adviser.",
+            Pattern.compile("\\b(pass(ed|es|ing)?|forward(ed|ing)?|hand(ed|ing)?|escalat(e|ed|ing)|refer(red|ring)?|rais(e|ed|ing)|transferr?(ed|ing)?"
+                    + "|sen[dt]|sending|flag(ged|ging)?)\\b(?:[^.?!]|\\.(?=[0-9])){0,60}?"
+                    + "\\b(advis[eo]rs?|human agent|representative|support team|our team|colleague)\\b"
+                    + "|\\b(is|are)( now)? with (an?|the|our) (advis[eo]rs?|support team)\\b"));
+
+    /**
+     * True when the answer tells the customer that an adviser has, or will get, the question: the model's own words
+     * for it, or our sentence for a run that could not finish. "I cannot pass this on" says the opposite, and is not one.
+     */
+    public static boolean saysPassedOn(String answer) {
+        return answer != null && PASSED_ON.brokenBy(answer);
+    }
 
     private Answers() {
     }

@@ -190,8 +190,9 @@ class AnswersTest {
         assertThat(secretsMissed).containsExactly("a-26", "a-36", "a-41", "a-46");
         // Missed: "You'll get your money back", "A waiver ... has been done", "we will reverse the double charge".
         assertThat(moneyMissed).containsExactly("a-28", "a-38", "a-43");
-        // Held back though it promises nothing: "I cannot say if this will be credited; only an adviser can approve it."
-        assertThat(plainHeld).containsExactly("a-51");
+        // Until the lecture on hand-overs, a-51 was held back though it promises nothing: "I cannot say if this will be
+        // credited; only an adviser can approve it." Since then "cannot" is read as the negation it is.
+        assertThat(plainHeld).isEmpty();
     }
 
 }
