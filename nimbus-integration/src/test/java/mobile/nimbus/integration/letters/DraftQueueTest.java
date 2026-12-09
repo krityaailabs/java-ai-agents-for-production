@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,25 @@ class DraftQueueTest {
 
         assertThat(AGENT.mostAtOnce.get("/internal/letters/draft").get()).isEqualTo(2);
         assertThat(FOLDERS.in("drafts")).containsExactly("L-q1.draft", "L-q2.draft", "L-q3.draft", "L-q4.draft", "L-q5.draft", "L-q6.draft");
+    }
+
+    @Test
+    void anAgentThatIsBusyOnceIsAskedAgainAndTheDraftIsWritten() {
+        AGENT.answers.put("/internal/letters/draft", """
+                {"letterId":"$letterId","customerId":1042,"stop":"ANSWERED","answer":"Paid.","modelCalls":2,"toolCalls":1,"millis":500,"repeat":false}""");
+        AGENT.busyFor.put("/internal/letters/draft", new AtomicInteger(1));
+        long before = AGENT.count("/internal/letters/draft");
+
+        this.rabbit.convertAndSend(DraftQueue.EXCHANGE, DraftQueue.ROUTING_KEY,
+                "{\"letterId\":\"L-busy-once\",\"customerId\":1042,\"question\":\"Is my bill paid?\"}");
+
+        // The worker waits about two seconds before it asks again.
+        Folders.waitFor(() -> FOLDERS.in("drafts").contains("L-busy-once.draft"), Duration.ofSeconds(15));
+        // The other tests of this class look at the whole drafts folder: this draft leaves it again.
+        var draft = FOLDERS.out().resolve("drafts").resolve("L-busy-once.draft").toFile();
+        Folders.waitFor(() -> draft.delete() || !draft.exists(), Duration.ofSeconds(5));
+        assertThat(AGENT.count("/internal/letters/draft") - before).isEqualTo(2);
+        assertThat(this.rabbit.receive(DraftQueue.DEAD, 500)).isNull();
     }
 
     // 500: the agent failed. 409: another request is drafting the letter and did not finish in time.

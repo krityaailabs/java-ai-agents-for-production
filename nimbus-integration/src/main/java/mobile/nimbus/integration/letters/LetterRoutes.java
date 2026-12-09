@@ -1,8 +1,10 @@
 package mobile.nimbus.integration.letters;
 
+import java.time.Duration;
 import java.util.Map;
 
 import org.apache.camel.Exchange;
+import org.apache.camel.LoggingLevel;
 import org.apache.camel.builder.RouteBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -17,6 +19,10 @@ import tools.jackson.databind.json.JsonMapper;
  * For a billing letter that names its customer and asks something, the agent also drafts an
  * answer, which goes to the drafts folder for an adviser: inline, while the route waits, or
  * through a queue, from which a worker takes it.
+ *
+ * When the agent's service could not be reached or was busy, the route asks it again, a few
+ * times, with waits that grow (lecture 17.4); when that keeps happening, it stops reading the
+ * inbox for a while (lecture 17.5).
  */
 @Component
 public class LetterRoutes extends RouteBuilder {
@@ -29,9 +35,20 @@ public class LetterRoutes extends RouteBuilder {
 
     private final String sorter;
 
+    private final int redeliveries;
+
+    private final int stopReadingAfter;
+
+    private final Duration stopReadingFor;
+
     public LetterRoutes(JsonMapper json, @Value("${nimbus.letters.when-failed}") String whenFailed,
-            @Value("${nimbus.letters.drafts}") String drafts, @Value("${nimbus.letters.sorter}") String sorter) {
+            @Value("${nimbus.letters.drafts}") String drafts, @Value("${nimbus.letters.sorter}") String sorter,
+            @Value("${nimbus.letters.redeliveries}") int redeliveries, @Value("${nimbus.letters.stop-reading-after}") int stopReadingAfter,
+            @Value("${nimbus.letters.stop-reading-for}") Duration stopReadingFor) {
         this.json = json;
+        this.redeliveries = redeliveries;
+        this.stopReadingAfter = stopReadingAfter;
+        this.stopReadingFor = stopReadingFor;
         this.sorter = switch (sorter) {
             case "rules", "agent" -> sorter;
             default -> throw new IllegalArgumentException("nimbus.letters.sorter is rules or agent, not " + sorter);
@@ -50,8 +67,26 @@ public class LetterRoutes extends RouteBuilder {
 
     @Override
     public void configure() {
+        // Asked again only when nothing was started, at this one layer, with waits of about 1 s, 2 s, ...
+        // spread at random. Any other failure, a timeout among them, fails the letter at once.
+        onException(Exception.class)
+            .onWhen(e -> NotStarted.test(e.getException()))
+            .maximumRedeliveries(this.redeliveries)
+            .redeliveryDelay(1000).useExponentialBackOff().backOffMultiplier(2).useCollisionAvoidance()
+            .retryAttemptedLogLevel(LoggingLevel.WARN);
+
         // Without moveFailed, a letter whose exchange failed stays in the inbox and is read again at the next poll.
-        from("file:{{nimbus.letters.inbox}}?include=.*\\.txt&move=.done" + (this.moveFailed ? "&moveFailed=.failed" : ""))
+        String inbox = "file:{{nimbus.letters.inbox}}?include=.*\\.txt&move=.done" + (this.moveFailed ? "&moveFailed=.failed" : "");
+        if (this.stopReadingAfter > 0) {
+            // A poll that has found twenty letters goes through all twenty, whatever a policy says meanwhile.
+            // So the route takes one letter at a poll, and polls again at once while it finds one.
+            inbox += "&maxMessagesPerPoll=1" + (this.moveFailed ? "&greedy=true" : "");
+        }
+        var letters = from(inbox);
+        if (this.stopReadingAfter > 0) {
+            letters.routePolicy(new StopReading(this.stopReadingAfter, this.stopReadingFor));
+        }
+        letters
             .routeId("letters")
             .convertBodyTo(String.class)
             .setProperty("letter", body())

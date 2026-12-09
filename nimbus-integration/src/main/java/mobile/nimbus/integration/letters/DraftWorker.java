@@ -12,11 +12,13 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.retry.RetryPolicy;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.integration.amqp.dsl.Amqp;
 import org.springframework.integration.dsl.IntegrationFlow;
 import org.springframework.integration.file.dsl.Files;
+import org.springframework.integration.handler.advice.RequestHandlerRetryAdvice;
 import org.springframework.integration.file.support.FileExistsMode;
 import org.springframework.messaging.MessagingException;
 import org.springframework.web.client.RestClient;
@@ -36,7 +38,8 @@ public class DraftWorker {
     @Bean
     IntegrationFlow draftFlow(ConnectionFactory rabbit, JsonMapper json,
             @Value("${nimbus.letters.assistant}") String assistant, @Value("${nimbus.letters.out}") String out,
-            @Value("${nimbus.letters.workers}") int workers, @Value("${nimbus.letters.worker-timeout}") Duration timeout) {
+            @Value("${nimbus.letters.workers}") int workers, @Value("${nimbus.letters.worker-timeout}") Duration timeout,
+            @Value("${nimbus.letters.worker-retries}") int retries) {
         var http = new SimpleClientHttpRequestFactory();
         http.setConnectTimeout(Duration.ofSeconds(5));
         http.setReadTimeout(timeout);
@@ -55,7 +58,7 @@ public class DraftWorker {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .retrieve()
-                .body(String.class))
+                .body(String.class), call -> call.advice(askAgainWhenNothingStarted(retries)))
             .handle(String.class, (answer, headers) -> json.readValue(answer, DraftResult.class)
                 .checked((String) headers.get("letterId")).forTheAdviser())
             .handle(Files.outboundGateway(new File(out, "drafts"))
@@ -64,6 +67,19 @@ public class DraftWorker {
                 .fileExistsMode(FileExistsMode.REPLACE))
             .log(message -> "WORKER " + message.getHeaders().get("letterId") + " draft written")
             .nullChannel();
+    }
+
+    /**
+     * Lecture 17.4's retry, in Spring Integration's terms, around the call to the agent only: asked
+     * again only when nothing was started, with waits of about 2, 4 and 8 seconds and then 10, spread
+     * at random. Every step runs on the listener's thread, so the message is still unacknowledged while
+     * it waits, and still counts toward the two at once.
+     */
+    static RequestHandlerRetryAdvice askAgainWhenNothingStarted(int retries) {
+        var advice = new RequestHandlerRetryAdvice();
+        advice.setRetryPolicy(RetryPolicy.builder().maxRetries(retries).delay(Duration.ofSeconds(2)).multiplier(2)
+            .maxDelay(Duration.ofSeconds(10)).jitter(Duration.ofMillis(500)).predicate(NotStarted::test).build());
+        return advice;
     }
 
     /**

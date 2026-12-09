@@ -11,7 +11,10 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-/** An agent's service that answers 503 is asked once: the HTTP client does not send the request again by itself. */
+/**
+ * An agent's service that answers 503 is asked three times, by the route, with waits that grow: the
+ * HTTP client does not send the request again by itself, or it would be six.
+ */
 @DirtiesContext
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = "nimbus.letters.drafts=inline")
 class BusyAgentTest {
@@ -33,14 +36,18 @@ class BusyAgentTest {
     }
 
     @Test
-    void aBusyAgentIsAskedOnce() throws Exception {
+    void aBusyAgentIsAskedThreeTimesByTheRouteAndNeverByTheClient() throws Exception {
         AGENT.statuses.put("/internal/letters/triage", 503);
         FOLDERS.drop("L-busy", "No signal since Monday. Customer 1077.");
 
-        Folders.waitFor(FOLDERS::inboxIsEmpty, Duration.ofSeconds(10));
-        // Without the setting, the client would have sent the request again one second after the 503.
+        long started = System.nanoTime();
+        Folders.waitFor(() -> FOLDERS.inbox().resolve(".failed").resolve("L-busy.txt").toFile().exists(), Duration.ofSeconds(20));
+        long tookMs = (System.nanoTime() - started) / 1_000_000;
+        // Without the setting, the client would have sent each request again one second after its 503.
         Thread.sleep(1500);
 
-        assertThat(AGENT.count("/internal/letters/triage")).isEqualTo(1);
+        assertThat(AGENT.count("/internal/letters/triage")).isEqualTo(3);
+        // Two waits, of about one second and about two, spread at random.
+        assertThat(tookMs).isGreaterThan(1500);
     }
 }
