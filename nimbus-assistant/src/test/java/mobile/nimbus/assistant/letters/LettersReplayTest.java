@@ -10,6 +10,7 @@ import java.util.List;
 
 import mobile.nimbus.assistant.letters.TriageReply.Team;
 import mobile.nimbus.assistant.loop.ContractStandIn;
+import mobile.nimbus.assistant.replay.ReplayServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,9 @@ class LettersReplayTest {
 
     @Autowired
     LetterDrafts drafts;
+
+    @Autowired
+    ReplayServer replay;
 
     static String letter(String id) throws IOException {
         return Files.readString(SAMPLES.resolve("letters").resolve(id + ".txt"), StandardCharsets.UTF_8);
@@ -78,11 +82,48 @@ class LettersReplayTest {
     void aBillingLetterGetsADraftFromTheSelfServiceAgent() throws IOException {
         TOOLS.everyAnswerOfRecentBills = Files.readString(Path.of("src", "test", "resources", "letters", "recent-bills-1105.json"));
         try {
-            Draft draft = this.drafts.draft("L-16", 1105, "Is bill 90313 paid yet?");
+            Draft draft = ((LetterDrafts.Outcome.Drafted) this.drafts.draft("L-16", 1105, "Is bill 90313 paid yet?")).draft();
 
             assertThat(draft.stop()).isEqualTo("ANSWERED");
             assertThat(draft.modelCalls()).isEqualTo(2);
             assertThat(draft.answer()).contains("90313").contains("unpaid").contains("₹470.82");
+        }
+        finally {
+            TOOLS.everyAnswerOfRecentBills = null;
+        }
+    }
+
+    @Test
+    void aSecondRequestForTheSameLetterGetsTheSameDraftAndCostsNoModelCall() throws IOException {
+        TOOLS.everyAnswerOfRecentBills = Files.readString(Path.of("src", "test", "resources", "letters", "recent-bills-1105.json"));
+        try {
+            Draft first = ((LetterDrafts.Outcome.Drafted) this.drafts.draft("L-16-twice", 1105, "Is bill 90313 paid yet?")).draft();
+            int calls = this.replay.requestsSoFar();
+
+            Draft second = ((LetterDrafts.Outcome.Drafted) this.drafts.draft("L-16-twice", 1105, "Is bill 90313 paid yet?")).draft();
+
+            assertThat(this.replay.requestsSoFar()).isEqualTo(calls);
+            assertThat(second.repeat()).isTrue();
+            assertThat(second.answer()).isEqualTo(first.answer());
+        }
+        finally {
+            TOOLS.everyAnswerOfRecentBills = null;
+        }
+    }
+
+    @Test
+    void aRunThatEndsWithoutAnAnswerIsNotKeptAndTheNextRequestRunsAgain() {
+        // Bills that nobody recorded: the model's second call has no recording, and the run ends without an answer.
+        TOOLS.everyAnswerOfRecentBills = "[]";
+        try {
+            Draft first = ((LetterDrafts.Outcome.Drafted) this.drafts.draft("L-16-failed", 1105, "Is bill 90313 paid yet?")).draft();
+            int calls = this.replay.requestsSoFar();
+
+            Draft second = ((LetterDrafts.Outcome.Drafted) this.drafts.draft("L-16-failed", 1105, "Is bill 90313 paid yet?")).draft();
+
+            assertThat(first.stop()).isNotEqualTo("ANSWERED");
+            assertThat(second.repeat()).isFalse();
+            assertThat(this.replay.requestsSoFar()).isGreaterThan(calls);
         }
         finally {
             TOOLS.everyAnswerOfRecentBills = null;

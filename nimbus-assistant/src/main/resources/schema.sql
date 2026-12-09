@@ -110,3 +110,18 @@ CREATE TABLE IF NOT EXISTS asst_run (
 ALTER TABLE asst_run ADD COLUMN IF NOT EXISTS request_key  VARCHAR(80);
 ALTER TABLE asst_run ADD COLUMN IF NOT EXISTS request_hash VARCHAR(64);
 CREATE UNIQUE INDEX IF NOT EXISTS asst_run_request_key_ux ON asst_run (customer_id, request_key);
+
+-- Section 20. One row for every letter that the agent drafts an answer for, keyed by the mail
+-- gateway's name for the letter. A second request for the same letter gets this row, not a new run.
+CREATE TABLE IF NOT EXISTS asst_letter_draft (
+    letter_id   VARCHAR(64)  NOT NULL PRIMARY KEY,
+    -- RUNNING while one request drafts it, then DONE
+    status      VARCHAR(16)  NOT NULL,
+    -- the draft as JSON, once the status is DONE
+    draft       TEXT,
+    -- milliseconds since 1970, UTC: no time zone can move them
+    started_ms  BIGINT       NOT NULL,
+    finished_ms BIGINT,
+    -- what was asked: a hash of the customer and the question. The same name for another request is refused
+    request_hash VARCHAR(64) NOT NULL
+);

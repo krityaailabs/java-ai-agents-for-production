@@ -1,5 +1,8 @@
 package mobile.nimbus.assistant.letters;
 
+import mobile.nimbus.assistant.letters.LetterDrafts.Outcome;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,8 +34,17 @@ public class LetterController {
         return this.triage.triage(letter.letterId(), letter.text());
     }
 
+    /**
+     * 200 with the draft; 409 when another request for the same letter is still drafting it after
+     * nimbus.letters.wait-for-running, with the seconds after which asking again is worth it; 422 when
+     * the letter's name was used for another request.
+     */
     @PostMapping("/internal/letters/draft")
-    public Draft draft(@RequestBody DraftRequest request) {
-        return this.drafts.draft(request.letterId(), request.customerId(), request.question());
+    public ResponseEntity<?> draft(@RequestBody DraftRequest request) {
+        return switch (this.drafts.draft(request.letterId(), request.customerId(), request.question())) {
+            case Outcome.Drafted drafted -> ResponseEntity.ok(drafted.draft());
+            case Outcome.Busy busy -> ResponseEntity.status(HttpStatus.CONFLICT).header("Retry-After", "5").body(busy);
+            case Outcome.Mismatch mismatch -> ResponseEntity.status(422).body(mismatch);
+        };
     }
 }
