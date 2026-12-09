@@ -13,7 +13,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /** The route with the agent as its sorter, against a stand-in for the agent's service. */
 @DirtiesContext
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = "nimbus.letters.drafts=inline")
 class AgentStepTest {
 
     static final StubAgent AGENT = StubAgent.start();

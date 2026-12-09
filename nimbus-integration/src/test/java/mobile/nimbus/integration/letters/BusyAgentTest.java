@@ -13,7 +13,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /** An agent's service that answers 503 is asked once: the HTTP client does not send the request again by itself. */
 @DirtiesContext
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = "nimbus.letters.drafts=inline")
 class BusyAgentTest {
 
     static final StubAgent AGENT = StubAgent.start();

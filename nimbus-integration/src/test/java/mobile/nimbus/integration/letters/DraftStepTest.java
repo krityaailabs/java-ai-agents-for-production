@@ -14,7 +14,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /** A billing letter that names its customer gets a draft from the agent, beside the letter, while the route waits. */
 @DirtiesContext
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = "nimbus.letters.drafts=inline")
 class DraftStepTest {
 
     static final StubAgent AGENT = StubAgent.start();

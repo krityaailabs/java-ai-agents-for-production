@@ -15,7 +15,7 @@ import org.springframework.test.context.DynamicPropertySource;
 /** The route gives up on the agent, and the letter is moved aside for a person. */
 @DirtiesContext
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
-    "camel.component.http.response-timeout=300", "nimbus.letters.when-failed=move" })
+    "camel.component.http.response-timeout=300", "nimbus.letters.when-failed=move", "nimbus.letters.drafts=inline" })
 class MovedAsideTest {
 
     static final StubAgent AGENT = StubAgent.start();

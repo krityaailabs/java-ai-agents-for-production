@@ -14,7 +14,7 @@ import org.springframework.test.context.DynamicPropertySource;
 /** The route gives up on the agent, and the letter stays in the inbox. */
 @DirtiesContext
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
-    "camel.component.http.response-timeout=300", "nimbus.letters.when-failed=retry" })
+    "camel.component.http.response-timeout=300", "nimbus.letters.when-failed=retry", "nimbus.letters.drafts=inline" })
 class LeftInTheInboxTest {
 
     static final StubAgent AGENT = StubAgent.start();
