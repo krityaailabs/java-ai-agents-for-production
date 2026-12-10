@@ -6,11 +6,13 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+import mobile.nimbus.assistant.meter.Routes;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
 import mobile.nimbus.assistant.policy.PolicyIndex.How;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.responses.OpenAiResponsesChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -66,14 +68,20 @@ public class PolicyAnswers {
 
     private final boolean advisersNoteByCode;
 
+    private final Routes.Route route;
+
     public PolicyAnswers(ChatClient.Builder builder, PolicyIndex index, PromptFiles prompts,
             @Value("${nimbus.policies.search}") String how, @Value("${nimbus.policies.pieces}") int pieces,
             @Value("${nimbus.policies.prompt}") String prompt,
             @Value("${nimbus.policies.without-source-numbers}") boolean withoutSourceNumbers,
-            @Value("${nimbus.policies.advisers-note-by-code}") boolean advisersNoteByCode) {
+            @Value("${nimbus.policies.advisers-note-by-code}") boolean advisersNoteByCode, Routes routes) {
         this.withoutSourceNumbers = withoutSourceNumbers;
         this.advisersNoteByCode = advisersNoteByCode;
         this.chatClient = builder.build();
+        // Section 23: the route called policy may set the reasoning effort and the tier. Without it, the request is as before.
+        this.route = routes.of("policy")
+            .filter(route -> Routes.orNull(route.effort()) != null || Routes.orNull(route.tier()) != null)
+            .orElse(null);
         this.index = index;
         this.prompts = prompts;
         this.how = How.valueOf(how.toUpperCase(Locale.ROOT));
@@ -102,10 +110,15 @@ public class PolicyAnswers {
             log.info("POLICY no piece found for the question; the model was not called");
             return new Answer(NOT_FOUND, false, List.of());
         }
-        Reply reply = this.chatClient.prompt()
+        var request = this.chatClient.prompt()
             .system(this.prompts.text("policy-" + prompt).replace("{reader}", reader == Reader.ADVISER ? FOR_ADVISERS : FOR_CUSTOMERS))
-            .user(withSources(question, hits))
-            .call()
+            .user(withSources(question, hits));
+        if (this.route != null) {
+            request = request.options(OpenAiResponsesChatOptions.builder()
+                .reasoningEffort(Routes.orNull(this.route.effort()))
+                .serviceTier(Routes.orNull(this.route.tier())));
+        }
+        Reply reply = request.call()
             .entity(Reply.class, spec -> spec.useProviderStructuredOutput());
         if (reply == null || !reply.found() || reply.answer() == null || reply.answer().isBlank()) {
             // What the model wrote beside "not found" is for us, not for the customer.

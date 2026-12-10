@@ -131,10 +131,29 @@ public class ModelWire implements Model {
      */
     @Override
     public Reply call(String instructions, List<JsonNode> conversation, List<Tool> tools, Duration timeout) {
+        return call(instructions, conversation, tools, timeout, Settings.AS_BEFORE);
+    }
+
+    /**
+     * How a call is made, beside what it says. Section 23 chooses these by measuring.
+     *
+     * @param effort the reasoning effort
+     * @param tier the service tier, or null for the standard one
+     */
+    public record Settings(String effort, String tier) {
+
+        /** What every call of this class sent before section 23. */
+        public static final Settings AS_BEFORE = new Settings("low", null);
+    }
+
+    public Reply call(String instructions, List<JsonNode> conversation, List<Tool> tools, Duration timeout, Settings settings) {
         ObjectNode body = JSON.createObjectNode();
         body.put("model", this.model);
         body.put("instructions", instructions);
-        body.putObject("reasoning").put("effort", "low");
+        body.putObject("reasoning").put("effort", settings.effort());
+        if (settings.tier() != null) {
+            body.put("service_tier", settings.tier());
+        }
         // Nothing is kept at the provider between two calls. We hold the conversation.
         body.put("store", false);
         body.putArray("include").add("reasoning.encrypted_content");

@@ -10,8 +10,8 @@ import io.micrometer.observation.ObservationRegistry;
 import mobile.nimbus.assistant.loop.Model;
 import mobile.nimbus.assistant.loop.ModelWire;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
+import mobile.nimbus.assistant.loop.ModelWire.Settings;
 import mobile.nimbus.assistant.loop.Tool;
-import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -19,7 +19,6 @@ import tools.jackson.databind.JsonNode;
  * model; nobody observes {@link ModelWire}, which talks to the provider with the JDK's HTTP
  * client. Every class that asks for a {@link Model} gets this one, so no loop has to change.
  */
-@Component("meteredModel")
 public class MeteredModel implements Model {
 
     private static final ModelCall.Convention CONVENTION = new ModelCall.Convention();
@@ -28,9 +27,17 @@ public class MeteredModel implements Model {
 
     private final ObservationRegistry registry;
 
+    private final Settings settings;
+
     public MeteredModel(ModelWire wire, ObservationRegistry registry) {
+        this(wire, registry, Settings.AS_BEFORE);
+    }
+
+    /** @param settings how every call of the hand-written loops is made: the route called loop */
+    public MeteredModel(ModelWire wire, ObservationRegistry registry, Settings settings) {
         this.wire = wire;
         this.registry = registry;
+        this.settings = settings;
     }
 
     @Override
@@ -38,7 +45,7 @@ public class MeteredModel implements Model {
         var call = new ModelCall(this.wire.model());
         Observation observation = Observation.createNotStarted(CONVENTION, () -> call, this.registry).start();
         try (Observation.Scope scope = observation.openScope()) {
-            Reply reply = this.wire.call(instructions, conversation, tools, timeout);
+            Reply reply = this.wire.call(instructions, conversation, tools, timeout, this.settings);
             call.reply(reply);
             if (reply.failed()) {
                 // The loop does not throw for a failed call: it reads the error. The meter counts it as one.
