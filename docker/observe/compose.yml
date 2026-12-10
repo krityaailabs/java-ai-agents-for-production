@@ -1,0 +1,25 @@
+# Section 23: where the assistant's traces go. A compose project of its own, so that starting and
+# stopping it never touches the Nimbus services:
+#   docker compose -f docker/observe/compose.yml up -d
+#   docker compose -f docker/observe/compose.yml down
+# Versions pinned on 2026-12-02 (repo/VERSIONS.md).
+name: nimbus-observe
+
+services:
+  # Receives spans from the assistant over OTLP, decides which to keep, and passes them on.
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otelcol/collector.yaml"]
+    volumes:
+      - ./collector.yaml:/etc/otelcol/collector.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    depends_on:
+      - jaeger
+
+  # Keeps the traces in memory and shows them on http://localhost:16686. A restart forgets them.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "16686:16686"

@@ -11,6 +11,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import io.micrometer.context.ContextExecutorService;
 import mobile.nimbus.assistant.assist.ToolRefusal;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import mobile.nimbus.assistant.loop.Move.CallModel;
@@ -19,6 +20,7 @@ import mobile.nimbus.assistant.loop.Move.Finish;
 import mobile.nimbus.assistant.loop.Move.Pause;
 import mobile.nimbus.assistant.loop.Move.Repair;
 import mobile.nimbus.assistant.loop.Move.RunTools;
+import mobile.nimbus.assistant.meter.ToolCalls;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -398,7 +400,8 @@ public class AgentLoop {
             // The tool does not run. The model is told why: it already has the result, or it has had its one proposal.
             return new Done(one.instead(), state.millis(), false);
         }
-        Told told = result(one.call(), state.customerId);
+        Told told = ToolCalls.observed(one.name(), this.tools.stream().map(Tool::name).toList(),
+                () -> result(one.call(), state.customerId));
         return new Done(told.text(), state.millis(), told.fromTheTool(), told.found());
     }
 
@@ -416,7 +419,8 @@ public class AgentLoop {
             // The run was cancelled before its tools began. No branch is started.
             return planned.stream().map(one -> new Done(UNAVAILABLE, state.millis(), false)).toList();
         }
-        try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
+        // Each branch's thread carries the run's observation, so that its tool call shows under the run in a trace.
+        try (ExecutorService threads = ContextExecutorService.wrap(Executors.newVirtualThreadPerTaskExecutor())) {
             List<Future<Done>> branches = planned.stream().map(one -> threads.submit(() -> branch(one, state))).toList();
             var done = new ArrayList<Done>();
             for (int n = 0; n < branches.size(); n++) {
