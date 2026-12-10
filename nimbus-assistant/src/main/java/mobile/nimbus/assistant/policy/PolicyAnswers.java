@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+import mobile.nimbus.assistant.meter.AnswerCache;
 import mobile.nimbus.assistant.meter.Routes;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
 import mobile.nimbus.assistant.policy.PolicyIndex.How;
@@ -70,11 +71,18 @@ public class PolicyAnswers {
 
     private final Routes.Route route;
 
+    private final AnswerCache cache;
+
+    private final String model;
+
     public PolicyAnswers(ChatClient.Builder builder, PolicyIndex index, PromptFiles prompts,
             @Value("${nimbus.policies.search}") String how, @Value("${nimbus.policies.pieces}") int pieces,
             @Value("${nimbus.policies.prompt}") String prompt,
             @Value("${nimbus.policies.without-source-numbers}") boolean withoutSourceNumbers,
-            @Value("${nimbus.policies.advisers-note-by-code}") boolean advisersNoteByCode, Routes routes) {
+            @Value("${nimbus.policies.advisers-note-by-code}") boolean advisersNoteByCode, Routes routes, AnswerCache cache,
+            @Value("${spring.ai.openai.responses.model}") String model) {
+        this.cache = cache;
+        this.model = model;
         this.withoutSourceNumbers = withoutSourceNumbers;
         this.advisersNoteByCode = advisersNoteByCode;
         this.chatClient = builder.build();
@@ -92,7 +100,21 @@ public class PolicyAnswers {
     }
 
     public Answer answer(String question, Reader reader) {
-        return answer(question, pieces(question, reader), reader, this.prompt);
+        List<Hit> hits = pieces(question, reader);
+        // Section 23: the same question, on the same pieces, asked the same way, may be answered from the cache.
+        return this.cache.answer(question, reader, howAsked(), hits, () -> answer(question, hits, reader, this.prompt));
+    }
+
+    /** Section 23: what changes an answer besides the question and the pieces. All of it goes into the cache's key. */
+    private String howAsked() {
+        return howAsked(this.prompts.text("policy-" + this.prompt), this.model, this.route, this.withoutSourceNumbers,
+                this.advisersNoteByCode);
+    }
+
+    static String howAsked(String instructions, String model, Routes.Route route, boolean withoutSourceNumbers,
+            boolean advisersNoteByCode) {
+        return instructions + "\nmodel " + model + ", route " + route
+                + ", without source numbers " + withoutSourceNumbers + ", advisers' note by code " + advisersNoteByCode;
     }
 
     /** The pieces the model would be given for this question and this reader. */
