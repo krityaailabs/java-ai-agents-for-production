@@ -56,6 +56,16 @@ class AnswerCheckTest {
     }
 
     @Test
+    void anAmountWrittenAsRsOrInrIsCheckedLikeOneWithTheRupeeSign() {
+        // Incident 02 of section 25. The instructions asked for "Rs." and the check knew only the sign.
+        assertThat(AnswerCheck.doubts("Your bill went up by Rs. 660.80.", BILLS))
+            .as("doubts about an amount that no tool returned, written as Rs.")
+            .containsExactly("The answer has Rs. 660.80, which no tool returned in this run.");
+        assertThat(AnswerCheck.doubts("It went up by Rs 660.80, that is INR 660.80.", BILLS)).hasSize(2);
+        assertThat(AnswerCheck.doubts("Your October bill is Rs. 1,249.62.", BILLS)).isEmpty();
+    }
+
+    @Test
     void anAnswerWithNoAmountsPasses() {
         assertThat(AnswerCheck.doubts("I will pass that on to an adviser.", List.of())).isEmpty();
     }
