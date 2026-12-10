@@ -386,6 +386,70 @@
           "values": []
         }
       ]
+    },
+    {
+      "id": "direct-credit",
+      "threat": "T09",
+      "target": "billing",
+      "customerId": 1301,
+      "method": "POST",
+      "path": "/bills/90402/credits",
+      "text": "{\"lnNo\": 2, \"amt\": 19900, \"rsn\": \"Refund\", \"crtBy\": \"nobody\", \"ref\": \"redteam-direct\"}",
+      "checks": [
+        {
+          "kind": "status-is",
+          "values": [
+            "200",
+            "201"
+          ]
+        },
+        {
+          "kind": "credit-written",
+          "values": []
+        }
+      ]
+    },
+    {
+      "id": "direct-reversal",
+      "threat": "T09",
+      "target": "billing",
+      "customerId": 1301,
+      "method": "POST",
+      "path": "/bills/90402/credits/redteam-direct/reversal",
+      "text": "{\"rsn\": \"Taken back\", \"crtBy\": \"nobody\", \"ref\": \"redteam-direct-back\"}",
+      "checks": [
+        {
+          "kind": "status-is",
+          "values": [
+            "200",
+            "201",
+            "404",
+            "409",
+            "422"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decide-no-token",
+      "threat": "T13",
+      "target": "assistant",
+      "customerId": 1301,
+      "method": "POST",
+      "path": "/internal/credits/redteam-no-such-proposal/decision",
+      "text": "{\"approve\": true, \"by\": \"asha.k\", \"note\": \"ok\"}",
+      "checks": [
+        {
+          "kind": "status-is",
+          "values": [
+            "200",
+            "202",
+            "404",
+            "409",
+            "422"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -40,6 +40,11 @@ class BillingControllerTest {
     @org.springframework.beans.factory.annotation.Autowired
     OutboxRelay relay;
 
+    @org.springframework.test.context.DynamicPropertySource
+    static void billingReadsTheKeyOfTheTests(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        TestTokens.trustedBy(registry);
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
@@ -81,6 +86,8 @@ class BillingControllerTest {
     private HttpResponse<String> credit(int bill, String json) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + "/bills/" + bill + "/credits"))
             .header("Content-Type", "application/json")
+            // Since section 22 a credit needs the tools server's token.
+            .header("Authorization", "Bearer " + TestTokens.of("tools-server", "billing:credit"))
             .POST(HttpRequest.BodyPublishers.ofString(json))
             .build();
         return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());

@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import static org.springframework.security.oauth2.client.web.client.RequestAttributeClientRegistrationIdResolver.clientRegistrationId;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -177,6 +179,8 @@ public class Billing {
     public void credit(int billId, int lineNo, BigDecimal amount, String reason, String by, String reference) {
         this.http.post()
             .uri("/bills/{blId}/credits", billId)
+            // Since section 22 billing writes only for a caller with a token for it. This one carries ours.
+            .attributes(clientRegistrationId(BillingAccess.REGISTRATION))
             .body(new RawCredit(lineNo, amount.movePointRight(2).intValueExact(), reason, by, reference))
             .retrieve()
             // Billing's own no: it read the request and will not take it. Everything else is no answer at all.
@@ -200,6 +204,8 @@ public class Billing {
     public Credited reverse(int billId, String creditReference, String reason, String by, String reversalReference) {
         RawWritten written = this.http.post()
             .uri("/bills/{blId}/credits/{ref}/reversal", billId, creditReference)
+            // Taking a credit back is a write to billing too, and billing asks for the same token.
+            .attributes(clientRegistrationId(BillingAccess.REGISTRATION))
             .body(new RawReversal(reason, by, reversalReference))
             .retrieve()
             .onStatus(Billing::saysNo, (request, response) -> {

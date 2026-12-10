@@ -103,6 +103,14 @@ class PrivilegeMapTest {
     }
 
     @Test
+    void aTokenThatMayWriteToBillingCountsAsAWrite() {
+        var tools = PrivilegeMap.of(REPOSITORY).stream().filter(line -> line.client().equals("tools-server")).findFirst().orElseThrow();
+        // No model runs under it, so no rule is broken. Under a model's host the same scope would break the first rule.
+        assertThat(tools.writes()).containsExactly("credits in billing");
+        assertThat(tools.model()).isFalse();
+    }
+
+    @Test
     void theRulesSeeAModelThatCouldWriteAndTwoHostsUnderOneName() {
         var writer = new Line("an agent", "one-client", Set.of("credits:apply"), Set.of(), Set.of("applyCredit"), Set.of(), true,
                 Set.of("applyCredit"), Set.of("applyCredit"));

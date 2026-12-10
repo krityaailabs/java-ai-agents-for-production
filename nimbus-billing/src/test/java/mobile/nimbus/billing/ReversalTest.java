@@ -41,9 +41,16 @@ class ReversalTest {
     @Value("${local.server.port}")
     int port;
 
+    /** Section 22: a write to billing needs the tools server's token. These tests send one. */
+    @org.springframework.test.context.DynamicPropertySource
+    static void billingReadsTheKeyOfTheTests(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        TestTokens.trustedBy(registry);
+    }
+
     HttpResponse<String> post(String path, String json) throws Exception {
         return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + path))
             .header("Content-Type", "application/json")
+            .header("Authorization", "Bearer " + TestTokens.of("tools-server", "billing:credit"))
             .POST(HttpRequest.BodyPublishers.ofString(json))
             .build(), HttpResponse.BodyHandlers.ofString());
     }
