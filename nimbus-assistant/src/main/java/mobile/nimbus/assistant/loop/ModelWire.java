@@ -26,7 +26,17 @@ public class ModelWire implements Model {
 
     static final JsonMapper JSON = JsonMapper.builder().build();
 
-    public record Usage(int inputTokens, int outputTokens) {
+    /**
+     * @param details everything the provider said about the tokens of the call, as it said it: the
+     *        cached part of the input, the cache writes, the reasoning. Null when the provider sent none.
+     * @param model the model that answered, as the provider names it; null when nobody answered
+     * @param tier the service tier that the provider says it used; null when nobody answered
+     */
+    public record Usage(int inputTokens, int outputTokens, JsonNode details, String model, String tier) {
+
+        public Usage(int inputTokens, int outputTokens) {
+            this(inputTokens, outputTokens, null, null, null);
+        }
     }
 
     /**
@@ -93,6 +103,11 @@ public class ModelWire implements Model {
         this.timeout = timeout;
     }
 
+    /** The model that every call of this class asks for. */
+    public String model() {
+        return this.model;
+    }
+
     /** A message from the person who is asking, in the provider's format. */
     public static JsonNode userMessage(String text) {
         return JSON.createObjectNode().put("role", "user").put("content", text);
@@ -157,7 +172,8 @@ public class ModelWire implements Model {
         }
     }
 
-    static Reply read(int status, String text) {
+    /** What the provider sent back, read. Public since section 23: the meter reads the answers of the by-hand clients with it. */
+    public static Reply read(int status, String text) {
         JsonNode body;
         try {
             body = JSON.readTree(text);
@@ -166,7 +182,8 @@ public class ModelWire implements Model {
             return new Reply(status, List.of(), new Usage(0, 0), "the answer was not JSON");
         }
         var usage = new Usage(body.path("usage").path("input_tokens").asInt(0),
-                body.path("usage").path("output_tokens").asInt(0));
+                body.path("usage").path("output_tokens").asInt(0), body.hasNonNull("usage") ? body.get("usage") : null,
+                body.path("model").asString(null), body.path("service_tier").asString(null));
         if (status != 200 || body.hasNonNull("error")) {
             return new Reply(status, List.of(), usage, body.path("error").path("message").asString("HTTP " + status));
         }

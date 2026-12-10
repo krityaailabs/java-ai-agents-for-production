@@ -255,3 +255,22 @@ is written in a POM.
 | Lists the threats are mapped to | OWASP Top 10 for LLM Applications, 2026 edition (published 2026-08-04), and the OWASP Top 10 for Agentic Applications for 2026 | genai.owasp.org, read on the date above |
 | MCP's security advice | "Security Best Practices" of the 2026-07-28 revision: SSRF, scope minimisation | modelcontextprotocol.io, read on the date above |
 
+
+## Observability and cost (s23)
+
+Checked on 2026-12-02. Everything on the Java side is managed by Spring Boot 4.2.0; nothing has a
+version of its own in our POMs.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| Meters | Micrometer 1.18.0, `spring-boot-starter-actuator`, `micrometer-registry-prometheus` (Prometheus client 1.10.0) | Managed by Spring Boot 4.2.0 (its BOM); `/actuator/prometheus` on the management port, run in lecture 23.2 |
+| Traces | `spring-boot-starter-opentelemetry`: Micrometer Tracing 1.8.0 with its OpenTelemetry bridge, OpenTelemetry SDK 1.68.0, OTLP over HTTP | The Spring Boot reference, "Tracing": the starter for OpenTelemetry with OTLP. Property names read from the configuration metadata in the 4.2.0 jars: `management.tracing.sampling.probability` (default 0.1), `management.opentelemetry.tracing.export.otlp.endpoint` (no default), `management.tracing.export.enabled` |
+| Model calls as observations | Spring AI 2.1.0 observes its own chat model as `gen_ai.client.operation` and counts `gen_ai.client.token.usage` as input, output and total. It has no cost, no reasoning tokens and no cache tokens on a meter, and does not observe a call that does not go through it | The Spring AI reference, "Observability", 2.1.0; the sources jar of `spring-ai-openai` 2.1.0 (`ResponsesItemMapper.toUsage`) |
+| Answers kept in memory | Caffeine 3.3.1 | Managed by Spring Boot 4.2.0 |
+| Collector | `otel/opentelemetry-collector-contrib:0.166.0` (its `tail_sampling` processor) | Release of 2026-11-24 on GitHub; pulled and its configuration validated with the image's `validate` command |
+| Trace store and screen | `jaegertracing/jaeger:2.23.0`, in memory | Release of 2026-11-05; without `--config` the image starts its all-in-one configuration with OTLP |
+| Meter store and alert rules | `prom/prometheus:v3.16.0`, with `promtool` in the image | Release of 2026-11-04 (v3.17.0 was a release candidate on 2026-12-02) |
+| Dashboard | `grafana/grafana:13.3.2` | Release of 2026-11-24 |
+| Prices of `gpt-6-luna`, per 1M tokens | input $0.10, cached input $0.01, cache write $0.125 (30 minutes) or $0.25 (12 hours), output $0.50; flex and batch half, fast twice | The provider's pricing page and model page, read 2026-12-02. In `nimbus.prices.*` with that date |
+| Prompt caching | On by default from 1,024 input tokens. A write is charged at 1.25 times the input price instead of the input price; a read at a tenth. `prompt_cache_options.mode=explicit` with no breakpoint means no write and no read | The provider's guide "Prompt caching" and the reference of `POST /responses`, read 2026-12-02 |
+| Reasoning effort of `gpt-6-luna` | none, low, medium (the default), high, xhigh, max; reasoning tokens are billed as output | The provider's model page and its guide on reasoning, read 2026-12-02 |

@@ -4,9 +4,9 @@ import java.time.Duration;
 import java.util.List;
 
 import mobile.nimbus.assistant.loop.Model;
-import mobile.nimbus.assistant.loop.ModelWire;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import mobile.nimbus.assistant.loop.Tool;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -20,18 +20,19 @@ import tools.jackson.databind.JsonNode;
 @Component
 public class SwitchedModel implements Model {
 
-    private final ModelWire wire;
+    private final Model model;
 
     private final Switches switches;
 
-    public SwitchedModel(ModelWire wire, Switches switches) {
-        this.wire = wire;
+    /** @param model the observed model of section 23: a call that is switched off is not sent, and not counted */
+    public SwitchedModel(@Qualifier("meteredModel") Model model, Switches switches) {
+        this.model = model;
         this.switches = switches;
     }
 
     @Override
     public Reply call(String instructions, List<JsonNode> conversation, List<Tool> tools, Duration timeout) {
-        return this.switches.on(Switches.MODEL) ? this.wire.call(instructions, conversation, tools, timeout) : Reply.offBySwitch();
+        return this.switches.on(Switches.MODEL) ? this.model.call(instructions, conversation, tools, timeout) : Reply.offBySwitch();
     }
 
 }

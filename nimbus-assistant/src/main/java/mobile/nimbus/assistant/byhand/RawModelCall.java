@@ -7,6 +7,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+import io.micrometer.observation.ObservationRegistry;
+import mobile.nimbus.assistant.meter.MeteredModel;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -41,12 +44,15 @@ public class RawModelCall {
 
     private final String model;
 
+    private final ObservationRegistry observations;
+
     public RawModelCall(@Value("${spring.ai.openai.base-url:https://api.openai.com/v1}") String baseUrl,
             @Value("${spring.ai.openai.api-key}") String apiKey,
-            @Value("${spring.ai.openai.responses.model}") String model) {
+            @Value("${spring.ai.openai.responses.model}") String model, ObservationRegistry observations) {
         this.baseUrl = baseUrl;
         this.apiKey = apiKey;
         this.model = model;
+        this.observations = observations;
     }
 
     public HttpResponse<String> send(String instructions, String input) throws IOException, InterruptedException {
@@ -56,6 +62,7 @@ public class RawModelCall {
             .header("Authorization", "Bearer " + this.apiKey)
             .POST(HttpRequest.BodyPublishers.ofString(BODY.formatted(this.model, instructions, input)))
             .build();
-        return this.http.send(request, HttpResponse.BodyHandlers.ofString());
+        // Section 23: this call is timed and priced like every other call to the model.
+        return MeteredModel.byHand(this.observations, this.model, () -> this.http.send(request, HttpResponse.BodyHandlers.ofString()));
     }
 }

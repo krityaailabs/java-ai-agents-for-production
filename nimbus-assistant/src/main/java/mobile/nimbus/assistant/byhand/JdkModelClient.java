@@ -6,6 +6,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import io.micrometer.observation.ObservationRegistry;
+import mobile.nimbus.assistant.meter.MeteredModel;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,12 +33,15 @@ public class JdkModelClient implements ModelClient {
 
     private final String model;
 
+    private final ObservationRegistry observations;
+
     public JdkModelClient(@Value("${spring.ai.openai.base-url:https://api.openai.com/v1}") String baseUrl,
             @Value("${spring.ai.openai.api-key}") String apiKey,
-            @Value("${spring.ai.openai.responses.model}") String model) {
+            @Value("${spring.ai.openai.responses.model}") String model, ObservationRegistry observations) {
         this.baseUrl = baseUrl;
         this.apiKey = apiKey;
         this.model = model;
+        this.observations = observations;
     }
 
     /** A request for the configured model, ready to be adjusted. */
@@ -93,6 +98,7 @@ public class JdkModelClient implements ModelClient {
             .header("Authorization", "Bearer " + this.apiKey)
             .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(request)))
             .build();
-        return this.http.send(http, HttpResponse.BodyHandlers.ofString());
+        // Section 23: this call is timed and priced like every other call to the model.
+        return MeteredModel.byHand(this.observations, this.model, () -> this.http.send(http, HttpResponse.BodyHandlers.ofString()));
     }
 }

@@ -21,6 +21,7 @@ import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
 import dev.langchain4j.service.tool.ToolExecutionErrorHandler;
 import dev.langchain4j.service.tool.ToolExecutor;
 import mobile.nimbus.assistant.loop.Tool;
+import mobile.nimbus.assistant.meter.LangChainCalls;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -83,7 +84,7 @@ public class LangChainTeam implements Design {
     public LangChainTeam(TeamParts parts, Specialists specialists,
             @Value("${spring.ai.openai.base-url:https://api.openai.com/v1}") String baseUrl,
             @Value("${spring.ai.openai.api-key}") String apiKey, @Value("${spring.ai.openai.responses.model}") String model,
-            @Value("${nimbus.team.langchain4j.response-strategy}") String strategy) {
+            @Value("${nimbus.team.langchain4j.response-strategy}") String strategy, LangChainCalls calls) {
         this.parts = parts;
         this.specialists = specialists;
         this.strategy = SupervisorResponseStrategy.valueOf(strategy.toUpperCase(Locale.ROOT));
@@ -94,6 +95,8 @@ public class LangChainTeam implements Design {
             .modelName(model)
             .reasoningEffort("low")
             .store(false)
+            // Section 23: every call of this model is observed and priced like the others.
+            .listeners(calls)
             .build();
     }
 
