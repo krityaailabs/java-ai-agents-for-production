@@ -236,3 +236,29 @@ cat nimbus-security/target/redteam/summary.txt
 It adds customers 1301 to 1305 to the database for its own attacks. `bash ci/redteam/redteam.sh`
 starts what is not running and runs the suite, as the pipeline does.
 
+
+## What the model calls cost (section 23)
+
+The assistant's meters are on a port of their own, which only this machine can reach:
+`curl -s localhost:8098/actuator/prometheus | grep ^nimbus_`. Every model call is counted by
+feature, model and kind of token (`nimbus_model_tokens_total`), and priced from `nimbus.prices.*`
+(`nimbus_model_cost_usd_total`, prices with the date they were read).
+
+Traces, the meters on a dashboard, and the alert list run in a compose project of their own, which
+never touches the Nimbus services:
+
+```
+docker compose -f docker/observe/compose.yml up -d        # collector, Jaeger, Prometheus, Grafana
+./mvnw -q -pl nimbus-assistant spring-boot:run -Dspring-boot.run.profiles=replay,observe
+```
+
+Jaeger shows the traces on http://localhost:16686, Prometheus the meters and the alerts on
+http://localhost:9090, Grafana the dashboard on http://localhost:3030. The tests of the alert list:
+
+```
+docker compose -f docker/observe/compose.yml run --rm rules-test
+```
+
+A week of the advisers' questions, as the old screen and the new one send them:
+`java labs/s23/Traffic.java apart` and `java labs/s23/Traffic.java calls`. What each costs for
+every right answer: `curl -s -X POST "localhost:8080/internal/meter/calls?mode=calls&takes=3"`.

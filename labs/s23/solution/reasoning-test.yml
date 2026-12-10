@@ -1,0 +1,27 @@
+
+  # Lab 23, part 4: the tests of the solution, added at the end of alerts-test.yml.
+  # policy: 60 reasoning tokens in every 100 it generates. It fires.
+  # selfservice: 20 in every 100. It does not.
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_model_tokens_total{feature="policy", model="gpt-6-luna", kind="reasoning"}'
+        values: '0+60x150'
+      - series: 'nimbus_model_tokens_total{feature="policy", model="gpt-6-luna", kind="output"}'
+        values: '0+40x150'
+      - series: 'nimbus_model_tokens_total{feature="selfservice", model="gpt-6-luna", kind="reasoning"}'
+        values: '0+20x150'
+      - series: 'nimbus_model_tokens_total{feature="selfservice", model="gpt-6-luna", kind="output"}'
+        values: '0+80x150'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: ReasoningOverHalfTheOutput
+        exp_alerts: []
+      - eval_time: 130m
+        alertname: ReasoningOverHalfTheOutput
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              feature: policy
+            exp_annotations:
+              summary: "More than half of what policy generates is reasoning"
+              first_look: "The reasoning effort of the route that this feature calls the model on"

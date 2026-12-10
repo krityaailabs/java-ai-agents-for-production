@@ -1,0 +1,243 @@
+# Tests of the alert list, with series written by hand. Run them in the Prometheus image:
+#   docker compose -f docker/observe/compose.yml run --rm rules-test
+# Each test says what must fire, and what must not.
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 12 cents an hour is 2.88 dollars a day: under the budget. 30 cents an hour is 7.20: above it.
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_model_cost_usd_total{feature="assist", model="gpt-6-luna"}'
+        values: '0+0.002x60 0.12+0.005x60'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: ModelSpendAboveDailyBudget
+        exp_alerts: []
+      - eval_time: 120m
+        alertname: ModelSpendAboveDailyBudget
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: "At this hour's rate the model calls cost 7.20 dollars a day, above the budget of 5"
+              first_look: "The panel 'Spend by feature': which feature grew?"
+
+  # The ticket: the same number of tasks, three times the input tokens each, two weeks in.
+  # Every 10 minutes: 5 tasks of each feature. Advisers' tasks: 500 input tokens each for two weeks,
+  # then 1,500. Policy: 500, then 750, half as much again, which must not fire. Self-service: flat.
+  - interval: 10m
+    input_series:
+      - series: 'nimbus_task_seconds_count{feature="assist", outcome="ok", error="none"}'
+        values: '0+5x2400'
+      - series: 'nimbus_model_tokens_total{feature="assist", model="gpt-6-luna", kind="input"}'
+        values: '0+2500x2016 5047500+7500x379'
+      - series: 'nimbus_task_seconds_count{feature="policy", outcome="ok", error="none"}'
+        values: '0+5x2400'
+      - series: 'nimbus_model_tokens_total{feature="policy", model="gpt-6-luna", kind="input"}'
+        values: '0+2500x2016 5043750+3750x379'
+      - series: 'nimbus_task_seconds_count{feature="selfservice", outcome="answered", error="none"}'
+        values: '0+5x2400'
+      - series: 'nimbus_model_tokens_total{feature="selfservice", model="gpt-6-luna", kind="input"}'
+        values: '0+2000x2400'
+    alert_rule_test:
+      # A week after the start, so that "a week ago" has data: quiet.
+      - eval_time: 330h
+        alertname: InputTokensPerTaskDoubled
+        exp_alerts: []
+      # 336h is the change. The hour's average passes twice the old one once more than half of the
+      # hour is new traffic, and the alert waits 30 minutes more (for: 30m). The samples are ten
+      # minutes apart, so the rate moves in steps: quiet at 55 minutes, firing at 60.
+      - eval_time: 336h55m
+        alertname: InputTokensPerTaskDoubled
+        exp_alerts: []
+      - eval_time: 337h
+        alertname: InputTokensPerTaskDoubled
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              feature: assist
+            exp_annotations:
+              summary: "A task of assist sends more than twice the input tokens it sent a week ago"
+              first_look: "A trace of one task of this feature: which model call grew? A conversation that is sent whole, a new tool, longer instructions"
+
+  # The rise this section measured: 694 input tokens per advisers' task last week, 1,510 this week,
+  # 2.18 times. The hour's average passes twice the old one only once about 85 per cent of the hour
+  # is new traffic, so it fires twenty minutes later than three times would. A rise under 2 times never fires.
+  - interval: 10m
+    input_series:
+      - series: 'nimbus_task_seconds_count{feature="assist", outcome="ok", error="none"}'
+        values: '0+5x2400'
+      - series: 'nimbus_model_tokens_total{feature="assist", model="gpt-6-luna", kind="input"}'
+        values: '0+3470x2016 7003070+7550x379'
+    alert_rule_test:
+      - eval_time: 337h15m
+        alertname: InputTokensPerTaskDoubled
+        exp_alerts: []
+      - eval_time: 337h20m
+        alertname: InputTokensPerTaskDoubled
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              feature: assist
+            exp_annotations:
+              summary: "A task of assist sends more than twice the input tokens it sent a week ago"
+              first_look: "A trace of one task of this feature: which model call grew? A conversation that is sent whole, a new tool, longer instructions"
+
+  # Every call priced: quiet.
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_model_unpriced_total{feature="policy", model="gpt-6.1-terra"}'
+        values: '0x11'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ModelCallsWithoutAPrice
+        exp_alerts: []
+
+  # A model with no price: it fires, and names the model.
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_model_unpriced_total{feature="policy", model="gpt-6.1-terra"}'
+        values: '0 0 1 2 3 4 5 6 7 8 9 10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ModelCallsWithoutAPrice
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              feature: policy
+              model: gpt-6.1-terra
+            exp_annotations:
+              summary: "policy calls gpt-6.1-terra, which has no price in nimbus.prices"
+              first_look: "Add the model's prices with today's date, from the provider's price page"
+
+  # Tasks are served, and nothing is priced: the meter broke. With prices coming in, it is quiet.
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_task_seconds_count{feature="assist", outcome="ok", error="none"}'
+        values: '0+5x120'
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: ModelCostMeterSilent
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: "Requests are answered and no model call has been priced for an hour"
+              first_look: "Is the price list loaded? Did a model call path lose its observation?"
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_task_seconds_count{feature="assist", outcome="ok", error="none"}'
+        values: '0+5x120'
+      - series: 'nimbus_model_cost_usd_total{feature="assist", model="gpt-6-luna"}'
+        values: '0+0.001x120'
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: ModelCostMeterSilent
+        exp_alerts: []
+
+  # One call in ten fails: it fires. One in a hundred: it does not.
+  - interval: 1m
+    input_series:
+      - series: 'gen_ai_client_operation_seconds_count{error="none"}'
+        values: '0+90x30'
+      - series: 'gen_ai_client_operation_seconds_count{error="ModelCallFailed"}'
+        values: '0+10x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ModelCallsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: page
+            exp_annotations:
+              summary: "More than 5 percent of model calls fail"
+              first_look: "The error tag of gen_ai_client_operation_seconds_count: refused (429), timed out, or no answer"
+  - interval: 1m
+    input_series:
+      - series: 'gen_ai_client_operation_seconds_count{error="none"}'
+        values: '0+99x30'
+      - series: 'gen_ai_client_operation_seconds_count{error="ModelCallFailed"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ModelCallsFailing
+        exp_alerts: []
+
+  # Three of ten self-service questions handed over: it fires.
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_task_cost_microusd_count{feature="selfservice", outcome="answered", priced="yes"}'
+        values: '0+7x120'
+      - series: 'nimbus_task_cost_microusd_count{feature="selfservice", outcome="unverified", priced="yes"}'
+        values: '0+2x120'
+      - series: 'nimbus_task_cost_microusd_count{feature="selfservice", outcome="step_budget", priced="yes"}'
+        values: '0+1x120'
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: SelfServiceHandsOverTooOften
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+            exp_annotations:
+              summary: "More than one self-service question in five ends without an answer"
+              first_look: "The outcome tag: unverified answers, budgets, a tool that is down"
+  # Answers, answers from no data, questions that wait for a person, readers who left, refused
+  # requests: none of them is a hand-over. One hand-over in ten answers: it stays quiet.
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_task_cost_microusd_count{feature="selfservice", outcome="answered", priced="yes"}'
+        values: '0+6x120'
+      - series: 'nimbus_task_cost_microusd_count{feature="selfservice", outcome="answered_without_data", priced="yes"}'
+        values: '0+3x120'
+      - series: 'nimbus_task_cost_microusd_count{feature="selfservice", outcome="unverified", priced="yes"}'
+        values: '0+1x120'
+      - series: 'nimbus_task_cost_microusd_count{feature="selfservice", outcome="waiting", priced="yes"}'
+        values: '0+5x120'
+      - series: 'nimbus_task_cost_microusd_count{feature="selfservice", outcome="cancelled", priced="yes"}'
+        values: '0+5x120'
+      - series: 'nimbus_task_cost_microusd_count{feature="selfservice", outcome="refused", priced="yes"}'
+        values: '0+5x120'
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: SelfServiceHandsOverTooOften
+        exp_alerts: []
+
+  # One hit in ten for two hours: it fires. One in three, a healthy cache: it does not. No questions
+  # at all: it does not either.
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_answers_cache_total{result="hit"}'
+        values: '0+1x180'
+      - series: 'nimbus_answers_cache_total{result="miss"}'
+        values: '0+9x180'
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: AnswerCacheHitRateFell
+        exp_alerts:
+          - exp_labels:
+              severity: info
+            exp_annotations:
+              summary: "Fewer than one question in five about our rules is answered from the cache"
+              first_look: "Was there an ingestion, or a change of instructions? Both start the cache afresh, by design"
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_answers_cache_total{result="hit"}'
+        values: '0+1x180'
+      - series: 'nimbus_answers_cache_total{result="miss"}'
+        values: '0+2x180'
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: AnswerCacheHitRateFell
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'nimbus_answers_cache_total{result="hit"}'
+        values: '0x180'
+      - series: 'nimbus_answers_cache_total{result="miss"}'
+        values: '0x180'
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: AnswerCacheHitRateFell
+        exp_alerts: []

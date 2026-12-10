@@ -1,0 +1,14 @@
+
+      # Lab 23, part 4: one solution, added at the end of alerts.yml. Reasoning is paid for as
+      # output and nobody reads it. When it is more than half of what a feature generates, look at
+      # the reasoning effort of the route that the feature calls the model on.
+      - alert: ReasoningOverHalfTheOutput
+        expr: |
+          sum by (feature) (rate(nimbus_model_tokens_total{kind="reasoning"}[1h]))
+          / sum by (feature) (rate(nimbus_model_tokens_total{kind=~"output|reasoning"}[1h])) > 0.5
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: "More than half of what {{ $labels.feature }} generates is reasoning"
+          first_look: "The reasoning effort of the route that this feature calls the model on"

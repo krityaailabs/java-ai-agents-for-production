@@ -1,0 +1,101 @@
+# Section 23: the alert list. Each alert says what it watches, why it matters, and the first thing
+# to look at. Every threshold here is a starting value for a laptop: write down why you change one.
+# The rules have tests: alerts-test.yml, run with promtool:
+#   docker compose -f docker/observe/compose.yml run --rm rules-test
+groups:
+  - name: nimbus-model-cost
+    rules:
+      # Money, before the invoice does it. 24 times the last hour's spend is what the day will
+      # cost if the hour goes on. Our budget for a day: 5 dollars.
+      - alert: ModelSpendAboveDailyBudget
+        expr: sum(rate(nimbus_model_cost_usd_total[1h])) * 86400 > 5
+        for: 15m
+        labels:
+          severity: page
+        annotations:
+          summary: "At this hour's rate the model calls cost {{ $value | printf \"%.2f\" }} dollars a day, above the budget of 5"
+          first_look: "The panel 'Spend by feature': which feature grew?"
+
+      # The ticket of section 23: as many requests as before, more tokens in each. The input tokens
+      # of one task of a feature, now against the same hour a week ago.
+      - alert: InputTokensPerTaskDoubled
+        expr: |
+          (
+            sum by (feature) (rate(nimbus_model_tokens_total{kind=~"input|cached|cache_write"}[1h]))
+            / sum by (feature) (rate(nimbus_task_seconds_count[1h]))
+          )
+          > 2 * (
+            sum by (feature) (rate(nimbus_model_tokens_total{kind=~"input|cached|cache_write"}[1h] offset 1w))
+            / sum by (feature) (rate(nimbus_task_seconds_count[1h] offset 1w))
+          )
+        for: 30m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "A task of {{ $labels.feature }} sends more than twice the input tokens it sent a week ago"
+          first_look: "A trace of one task of this feature: which model call grew? A conversation that is sent whole, a new tool, longer instructions"
+
+      # A model the price list does not know: someone changed the model or the tier, and the
+      # cost on the dashboard is now too low. Never let unknown cost look like no cost.
+      - alert: ModelCallsWithoutAPrice
+        expr: sum by (feature, model) (increase(nimbus_model_unpriced_total[15m])) > 0
+        labels:
+          severity: ticket
+        annotations:
+          summary: "{{ $labels.feature }} calls {{ $labels.model }}, which has no price in nimbus.prices"
+          first_look: "Add the model's prices with today's date, from the provider's price page"
+
+      # The meter itself. Tasks are being served, and no model call has been priced for an hour.
+      # Only features whose every task calls the model: an hour of answers from our cache prices nothing.
+      - alert: ModelCostMeterSilent
+        expr: |
+          sum(rate(nimbus_task_seconds_count{feature=~"selfservice|assist"}[1h])) > 0
+          unless sum(rate(nimbus_model_cost_usd_total[1h])) > 0
+        for: 30m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Requests are answered and no model call has been priced for an hour"
+          first_look: "Is the price list loaded? Did a model call path lose its observation?"
+
+  - name: nimbus-model-health
+    rules:
+      # Failed model calls cost time and often money: a timed-out call may still be billed.
+      - alert: ModelCallsFailing
+        expr: |
+          sum(rate(gen_ai_client_operation_seconds_count{error!="none"}[10m]))
+          / sum(rate(gen_ai_client_operation_seconds_count[10m])) > 0.05
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: "More than 5 percent of model calls fail"
+          first_look: "The error tag of gen_ai_client_operation_seconds_count: refused (429), timed out, or no answer"
+
+      # The self-service channel hands questions to advisers instead of answering. Each one costs
+      # model calls and an adviser's time: the cost of a task that did not succeed. The hand-overs
+      # are named: a question that waits for a person, or whose reader left, is not one.
+      - alert: SelfServiceHandsOverTooOften
+        expr: |
+          sum(rate(nimbus_task_cost_microusd_count{feature="selfservice", outcome=~"unverified|step_budget|token_budget|time_budget|model_failed|repeated_call|broken"}[1h]))
+          / sum(rate(nimbus_task_cost_microusd_count{feature="selfservice", outcome=~"answered|answered_without_data|unverified|step_budget|token_budget|time_budget|model_failed|repeated_call|broken"}[1h])) > 0.2
+        for: 30m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "More than one self-service question in five ends without an answer"
+          first_look: "The outcome tag: unverified answers, budgets, a tool that is down"
+
+      # The cache of answers from our rules stopped helping: new instructions, a re-ingestion, or a
+      # key that changed. The cost of the policy feature rises with it.
+      - alert: AnswerCacheHitRateFell
+        expr: |
+          sum(rate(nimbus_answers_cache_total{result="hit"}[1h]))
+          / sum(rate(nimbus_answers_cache_total[1h])) < 0.2
+          and sum(rate(nimbus_answers_cache_total[1h])) > 0
+        for: 1h
+        labels:
+          severity: info
+        annotations:
+          summary: "Fewer than one question in five about our rules is answered from the cache"
+          first_look: "Was there an ingestion, or a change of instructions? Both start the cache afresh, by design"
