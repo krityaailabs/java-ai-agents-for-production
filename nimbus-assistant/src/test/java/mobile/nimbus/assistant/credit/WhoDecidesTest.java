@@ -148,6 +148,18 @@ class WhoDecidesTest {
     }
 
     @Test
+    void aLoginTooLongForBillingsRowIsRefusedBeforeAnythingIsDecided() throws Exception {
+        // Incident 10 of section 25. Billing's row has 80 characters for "credit-desk for " and the login.
+        String login = "lakshminarasimhan.venkatasubramanian.raghavendraprasad.srinivasan";
+        assertThat(login).hasSize(65);
+
+        HttpResponse<String> answer = decide(adviser(login), "{\"approve\": true}");
+
+        assertThat(answer.statusCode()).as("the decision of an adviser whose login billing cannot store").isEqualTo(422);
+        assertNothingDecided();
+    }
+
+    @Test
     void theYesToAToolCallOfSectionFourNeedsTheSameLogin() throws Exception {
         String host = TestLogins.token("selfservice-app", TestLogins.THIS_SERVICE, Instant.now().plusSeconds(300), "bills:read");
 
