@@ -34,4 +34,12 @@ public class Hosts {
         return new AccessTokens(id, secret, scope, issuer);
     }
 
+    /** Section 22: the credit agent, a client of its own. Until then it used the self-service assistant's token. */
+    @Bean
+    AccessTokens creditAgentTokens(@Value("${nimbus.credits.agent.client-id}") String id,
+            @Value("${nimbus.credits.agent.client-secret}") String secret, @Value("${nimbus.credits.agent.scope}") String scope,
+            @Value("${nimbus.access.trusted-issuer}") String issuer) {
+        return new AccessTokens(id, secret, scope, issuer);
+    }
+
 }

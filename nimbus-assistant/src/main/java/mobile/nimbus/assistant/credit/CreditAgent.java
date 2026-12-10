@@ -1,10 +1,12 @@
 package mobile.nimbus.assistant.credit;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import mobile.nimbus.assistant.access.AccessTokens;
 import mobile.nimbus.assistant.guard.HandOvers;
 import mobile.nimbus.assistant.guard.Policies;
 import mobile.nimbus.assistant.guard.Screened;
@@ -19,12 +21,16 @@ import mobile.nimbus.assistant.loop.Model;
 import mobile.nimbus.assistant.loop.RemoteTool;
 import mobile.nimbus.assistant.loop.RunListener;
 import mobile.nimbus.assistant.loop.Tool;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
  * Project 2: the agent for a customer who wants a charge taken back. It is the loop of the
  * self-service assistant a second time, with other instructions, other tools and a budget of its
- * own. It is the same host as that assistant, and reaches the tools server with the same token.
+ * own. It lives in the same service as that assistant. Since section 22 it reaches the tools server
+ * in a name of its own, with a token of its own.
  */
 @Component
 public class CreditAgent {
@@ -51,6 +57,18 @@ public class CreditAgent {
     /** Section 17: where the runs are written down while they work. Null in the tests of section 15. */
     private final Runs runs;
 
+    /**
+     * Section 22: in the service, the agent reaches the tools server in its own name, with a token of its own,
+     * and not with the self-service assistant's.
+     */
+    @Autowired
+    public CreditAgent(Model model, @Value("${nimbus.tools.url:http://localhost:8085/mcp}") String tools,
+            @Value("${nimbus.tools.timeout:3s}") Duration timeout, @Qualifier("creditAgentTokens") AccessTokens tokens,
+            CreditSettings settings, Credits credits, Runs runs, HandOvers handOvers, Switches switches) {
+        this(model, new McpWire(tools, timeout, tokens, "nimbus-credit-agent"), settings, credits, runs, handOvers, switches);
+    }
+
+
     public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, HandOvers handOvers, Switches switches) {
         this(model, wire, settings, credits, null, handOvers, switches);
     }
@@ -58,7 +76,6 @@ public class CreditAgent {
     /** Section 17: the proposals, to see whether a run that is taken over had parked its proposal already. */
     private final Credits credits;
 
-    @org.springframework.beans.factory.annotation.Autowired
     public CreditAgent(Model model, McpWire wire, CreditSettings settings, Credits credits, Runs runs, HandOvers handOvers,
             Switches switches) {
         this.runs = runs;
