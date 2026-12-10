@@ -25,7 +25,7 @@ public class MeterConfig {
     Model meteredModel(ModelWire wire, ObservationRegistry observations, Routes routes) {
         Settings settings = routes.of("loop")
             .map(route -> new Settings(route.effort() == null || route.effort().isBlank() ? Settings.AS_BEFORE.effort() : route.effort(),
-                    Routes.orNull(route.tier())))
+                    Routes.orNull(route.tier()), route.cacheOff()))
             .orElse(Settings.AS_BEFORE);
         return new MeteredModel(wire, observations, settings);
     }

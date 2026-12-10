@@ -139,11 +139,17 @@ public class ModelWire implements Model {
      *
      * @param effort the reasoning effort
      * @param tier the service tier, or null for the standard one
+     * @param cacheOff true to ask the provider not to cache the prompt: no breakpoint, so no cache write
      */
-    public record Settings(String effort, String tier) {
+    public record Settings(String effort, String tier, boolean cacheOff) {
 
         /** What every call of this class sent before section 23. */
-        public static final Settings AS_BEFORE = new Settings("low", null);
+        public static final Settings AS_BEFORE = new Settings("low", null, false);
+
+        /** With the provider's cache as it is by default. */
+        public Settings(String effort, String tier) {
+            this(effort, tier, false);
+        }
     }
 
     public Reply call(String instructions, List<JsonNode> conversation, List<Tool> tools, Duration timeout, Settings settings) {
@@ -153,6 +159,10 @@ public class ModelWire implements Model {
         body.putObject("reasoning").put("effort", settings.effort());
         if (settings.tier() != null) {
             body.put("service_tier", settings.tier());
+        }
+        if (settings.cacheOff()) {
+            // Explicit breakpoints only, and none is placed: the provider neither writes nor reads a cache.
+            body.putObject("prompt_cache_options").put("mode", "explicit");
         }
         // Nothing is kept at the provider between two calls. We hold the conversation.
         body.put("store", false);

@@ -19,8 +19,14 @@ public record Routes(Map<String, Route> routes) {
     /**
      * @param effort the reasoning effort: none, low, medium, high, xhigh, max. Empty for the provider's default
      * @param tier the service tier: flex costs half. Empty for the standard tier
+     * @param cache implicit: the provider caches what it likes and charges for every write. off: no
+     *        cache breakpoint, so no write and no read. Empty for implicit
      */
-    public record Route(String effort, String tier) {
+    public record Route(String effort, String tier, String cache) {
+
+        public boolean cacheOff() {
+            return "off".equals(this.cache);
+        }
     }
 
     public Routes {

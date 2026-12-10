@@ -34,7 +34,7 @@ class RoutesTest extends ProviderStandIn {
     }
 
     static Routes.Route route(String effort, String tier) {
-        return new Routes.Route(effort, tier);
+        return new Routes.Route(effort, tier, null);
     }
 
     /** What the loop sends when the properties hold these routes: through the bean that reads them. */
