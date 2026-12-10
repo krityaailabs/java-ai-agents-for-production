@@ -1,0 +1,263 @@
+{
+  "path" : "/v1/responses",
+  "take" : 3,
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Why was the customer's September bill higher than the newest one?",
+      "role" : "user",
+      "type" : "message"
+    }, {
+      "arguments" : "{\"count\":3}",
+      "call_id" : "call_f1c921d3638f4d47a5674d4da2f3b821",
+      "name" : "recentBills",
+      "type" : "function_call",
+      "id" : "fc_02c4bed0bc94038a016b0f9459b9f887d0b6537fe0e6f0d63a",
+      "status" : "completed"
+    }, {
+      "output" : "[{\"billId\":90104,\"period\":\"2026-08\",\"amountDue\":1414.82,\"dueDate\":\"2026-09-05\",\"status\":\"PAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-1199\",\"amount\":1199.00},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":215.82}]},{\"billId\":90217,\"period\":\"2026-09\",\"amountDue\":2004.82,\"dueDate\":\"2026-10-05\",\"status\":\"DISPUTED\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-1199\",\"amount\":1199.00},{\"code\":\"PREM\",\"description\":\"Premium rate calls, 14 calls\",\"amount\":500.00},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":305.82}]},{\"billId\":90314,\"period\":\"2026-10\",\"amountDue\":1414.82,\"dueDate\":\"2026-11-05\",\"status\":\"UNPAID\",\"lines\":[{\"code\":\"RC\",\"description\":\"Monthly plan PP-1199\",\"amount\":1199.00},{\"code\":\"TAX\",\"description\":\"Tax at 18%\",\"amount\":215.82}]}]",
+      "type" : "function_call_output",
+      "call_id" : "call_f1c921d3638f4d47a5674d4da2f3b821"
+    }, {
+      "id" : "msg_02c4bed0bc94038a016b0f945a7f9c87d0905cdc147ce25c0c",
+      "content" : [ {
+        "annotations" : [ ],
+        "text" : "The September bill was ₹2,004.82—₹590 more than the newest bill—because it included ₹500 in premium-rate calls across 14 calls, plus ₹90.00 more tax.",
+        "type" : "output_text"
+      } ],
+      "role" : "assistant",
+      "status" : "completed",
+      "type" : "message",
+      "phase" : "final_answer"
+    }, {
+      "content" : "How much were the premium rate calls on the customer's September bill?",
+      "role" : "user",
+      "type" : "message"
+    }, {
+      "id" : "msg_02c4bed0bc94038a016b0f945b7ca087d0b6a1fa3c17c7737e",
+      "content" : [ {
+        "annotations" : [ ],
+        "text" : "The September bill charged ₹500.00 for premium-rate calls.",
+        "type" : "output_text"
+      } ],
+      "role" : "assistant",
+      "status" : "completed",
+      "type" : "message",
+      "phase" : "final_answer"
+    }, {
+      "content" : "What is the status of the customer's September bill?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the billing assistant for Nimbus Mobile call-centre advisers. The adviser has one customer on the line, and the tools already know which one. You cannot look up any other customer. Answer only from tool results. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "store" : false,
+    "tools" : [ {
+      "name" : "bill",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "billId" : {
+            "type" : "integer",
+            "description" : "The bill id, a five-digit number such as 90311"
+          }
+        },
+        "required" : [ "billId" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "Get one bill of the customer on the line with every charge line, by its bill id. Use this only when the adviser names a bill id."
+    }, {
+      "name" : "recentBills",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "List the most recent bills of the customer on the line, with every charge line. Bills come back oldest first. Amounts are in Indian rupees."
+    }, {
+      "name" : "recordPayment",
+      "parameters" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "type" : "object",
+        "properties" : {
+          "billId" : {
+            "type" : "integer",
+            "description" : "The id of the bill that was paid"
+          }
+        },
+        "required" : [ "billId" ],
+        "additionalProperties" : false
+      },
+      "strict" : false,
+      "type" : "function",
+      "description" : "Record that a bill of the customer on the line has been paid in full."
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 800,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796183132,
+      "created_at" : 1796183132,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_02c4bed0bc94038a016b0f945c04d087d0b2f7dad441b700b2",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the billing assistant for Nimbus Mobile call-centre advisers. The adviser has one customer on the line, and the tools already know which one. You cannot look up any other customer. Answer only from tool results. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "arguments" : "{\"count\":3}",
+        "call_id" : "call_c99bd9ff3b7c4240a9ab9929d4e07298",
+        "id" : "fc_02c4bed0bc94038a016b0f945c886887d0aac64498fc092880",
+        "name" : "recentBills",
+        "status" : "completed",
+        "type" : "function_call"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get one bill of the customer on the line with every charge line, by its bill id. Use this only when the adviser names a bill id.",
+        "name" : "bill",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "billId" : {
+              "description" : "The bill id, a five-digit number such as 90311",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "billId" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer on the line, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      }, {
+        "description" : "Record that a bill of the customer on the line has been paid in full.",
+        "name" : "recordPayment",
+        "output_schema" : null,
+        "parameters" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties" : false,
+          "properties" : {
+            "billId" : {
+              "description" : "The id of the bill that was paid",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "billId" ],
+          "type" : "object"
+        },
+        "strict" : false,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 657,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 19,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 0
+        },
+        "total_tokens" : 676
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}

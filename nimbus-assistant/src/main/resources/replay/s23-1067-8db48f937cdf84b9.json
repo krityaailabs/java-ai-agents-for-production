@@ -1,0 +1,230 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "model" : "gpt-6-luna",
+    "instructions" : "You answer questions from a Nimbus Mobile customer in the self-service app: about their own bills, and about our plans, fees and rules. Nobody checks your answer before the customer reads it. For the customer's own bills, answer only from what the bill tools return. For plans, prices, fees and rules, call policyPieces and answer only from the numbered extracts it returns, which are from our policy documents. A question can need both. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the extracts do not answer the question, and one of them holds a rule that is close to it and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each extract names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. The customer cannot see the extracts. Never write \"source\", \"extract\" or a number of one in the answer; say \"our rules\" if you need a word. Do not answer from what you know otherwise. Amounts are in Indian rupees; write them with the rupee sign. If neither the tools nor the extracts answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+    "reasoning" : {
+      "effort" : "low"
+    },
+    "prompt_cache_options" : {
+      "mode" : "explicit"
+    },
+    "store" : false,
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "role" : "user",
+      "content" : "When will my line be cut off if I do not pay?"
+    }, {
+      "arguments" : "{\"question\":\"If a customer does not pay their bill, when is their line suspended or service cut off? Include any timing and relevant conditions.\"}",
+      "call_id" : "call_b122f14eaef24af7a8461e4f381d1bf2",
+      "id" : "fc_012d8603e4e9f150016b0fb259dc2887d0ab2674c9a015c2c0",
+      "name" : "policyPieces",
+      "status" : "completed",
+      "type" : "function_call"
+    }, {
+      "type" : "function_call_output",
+      "call_id" : "call_b122f14eaef24af7a8461e4f381d1bf2",
+      "output" : "{\"extracts\":\"Sources:\\n\\n[1] from the document \\\"Late payment\\\", version 2026-01\\nLate payment: Suspension\\n\\nIf a bill is still unpaid 45 days after its due date, outgoing calls and data are suspended. Incoming calls and emergency calls continue to work. The service is restored within two hours of payment. No fee is charged for restoring the service.\\n\\n[2] from the document \\\"Late payment\\\", version 2026-01\\nLate payment: Payment plans\\n\\nA customer who cannot pay a bill of more than ₹2,000 can ask to pay it in up to three monthly parts. No late payment fee is charged while a payment plan is being kept.\\n\\n[3] from the document \\\"Late payment\\\", version 2026-01\\nLate payment: Waiving the fee\\n\\nA customer who has paid every bill on time for the previous 12 months can ask for the fee to be waived. The fee is waived once in any 12 months. An adviser can do this during the call.\\n\\n[4] from the document \\\"Disputing a charge\\\", version 2026-02\\nDisputing a charge: Time limit\\n\\nA charge can be disputed within 60 days of the date of the bill on which it appears. After 60 days a dispute is accepted only if the customer could not have known about the charge earlier.\\n\\nQuestion: If a customer does not pay their bill, when is their line suspended or service cut off? Include any timing and relevant conditions.\",\"amounts\":[2000]}"
+    } ],
+    "tools" : [ {
+      "type" : "function",
+      "name" : "amountDue",
+      "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : { },
+        "required" : [ ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "policyPieces",
+      "description" : "Search Nimbus Mobile's policy documents: plans, prices of packs and add-ons, fees, late payment, disputes, fair use, and what the codes on a bill mean. Returns numbered extracts.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "description" : "What to look for, as a question"
+          }
+        },
+        "required" : [ "question" ],
+        "additionalProperties" : false
+      }
+    }, {
+      "type" : "function",
+      "name" : "recentBills",
+      "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+      "strict" : true,
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only."
+          }
+        },
+        "required" : [ "count" ],
+        "additionalProperties" : false
+      }
+    } ]
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 879,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796190811,
+      "created_at" : 1796190811,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_012d8603e4e9f150016b0fb25ae90887d0a79f3ced189f63f8",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You answer questions from a Nimbus Mobile customer in the self-service app: about their own bills, and about our plans, fees and rules. Nobody checks your answer before the customer reads it. For the customer's own bills, answer only from what the bill tools return. For plans, prices, fees and rules, call policyPieces and answer only from the numbered extracts it returns, which are from our policy documents. A question can need both. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the extracts do not answer the question, and one of them holds a rule that is close to it and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each extract names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. The customer cannot see the extracts. Never write \"source\", \"extract\" or a number of one in the answer; say \"our rules\" if you need a word. Do not answer from what you know otherwise. Amounts are in Indian rupees; write them with the rupee sign. If neither the tools nor the extracts answer the question, say that you will pass it on to an adviser. Reply in at most three short sentences, with no markdown.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "If your bill is still unpaid 45 days after its due date, outgoing calls and data will be suspended. Incoming and emergency calls will still work, and service will be restored within two hours after you pay, with no restoration fee.",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_012d8603e4e9f150016b0fb25b306c87d08fa282cba0882e93",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_options" : {
+        "mode" : "explicit",
+        "ttl" : "30m"
+      },
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "low",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "type" : "text"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ {
+        "description" : "Get what the customer owes on the newest bill: the amount in Indian rupees, the due date and whether the bill is paid. It returns no charge lines.",
+        "name" : "amountDue",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : { },
+          "required" : [ ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "Search Nimbus Mobile's policy documents: plans, prices of packs and add-ons, fees, late payment, disputes, fair use, and what the codes on a bill mean. Returns numbered extracts.",
+        "name" : "policyPieces",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "question" : {
+              "description" : "What to look for, as a question",
+              "type" : "string"
+            }
+          },
+          "required" : [ "question" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      }, {
+        "description" : "List the most recent bills of the customer, with every charge line. Bills come back oldest first. Amounts are in Indian rupees.",
+        "name" : "recentBills",
+        "output_schema" : null,
+        "parameters" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "count" : {
+              "description" : "How many bills, counting back from the newest. Billing keeps three. Use 1 for the latest bill only.",
+              "format" : "int32",
+              "type" : "integer"
+            }
+          },
+          "required" : [ "count" ],
+          "type" : "object"
+        },
+        "strict" : true,
+        "type" : "function"
+      } ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 922,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 51,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 0
+        },
+        "total_tokens" : 973
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
