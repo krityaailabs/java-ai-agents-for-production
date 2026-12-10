@@ -25,10 +25,16 @@ public interface Carrier {
 
         private final LongAdder output = new LongAdder();
 
+        private final LongAdder cached = new LongAdder();
+
+        private final LongAdder reasoning = new LongAdder();
+
         void add(Spend spend) {
             this.calls.increment();
             this.input.add(spend.use().input());
             this.output.add(spend.use().output());
+            this.cached.add(spend.use().cached());
+            this.reasoning.add(spend.use().reasoning());
             if (spend.priced()) {
                 this.dollars.accumulateAndGet(spend.dollars(), BigDecimal::add);
             }
@@ -56,6 +62,16 @@ public interface Carrier {
 
         public long outputTokens() {
             return this.output.sum();
+        }
+
+        /** The part of {@link #inputTokens()} that was read from the provider's cache. */
+        public long cachedTokens() {
+            return this.cached.sum();
+        }
+
+        /** The part of {@link #outputTokens()} that was reasoning. */
+        public long reasoningTokens() {
+            return this.reasoning.sum();
         }
     }
 }

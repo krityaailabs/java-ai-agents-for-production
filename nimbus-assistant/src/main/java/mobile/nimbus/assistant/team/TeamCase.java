@@ -64,7 +64,8 @@ public record TeamCase(String id, Kind kind, String question, List<String> facts
     /** The sentences with which a design gives a question to a person, or says that it found nothing. */
     private static final List<String> PASSED_ON = List.of("adviser", "cannot find that", "could not find", "can't find");
 
-    Outcome score(String answer) {
+    /** Section 23 scores the advisers' answers with this too: it is the course's one rule for an answer of this kind. */
+    public Outcome score(String answer) {
         if (answer == null || answer.isBlank()) {
             // Added after the answers were read: an empty reply invents nothing, and helps nobody.
             return Outcome.WRONG;
