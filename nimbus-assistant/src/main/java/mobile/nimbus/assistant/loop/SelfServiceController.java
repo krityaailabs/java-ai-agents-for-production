@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import io.micrometer.context.ContextExecutorService;
 import java.util.concurrent.Future;
 
 import mobile.nimbus.assistant.guard.Screen;
@@ -39,7 +41,8 @@ public class SelfServiceController {
 
     private final Progress progress;
 
-    private final ExecutorService runs = Executors.newVirtualThreadPerTaskExecutor();
+    // The run's thread carries what the request's thread was observing, so that its model calls count for this request.
+    private final ExecutorService runs = ContextExecutorService.wrap(Executors.newVirtualThreadPerTaskExecutor());
 
     private final Screen screen;
 

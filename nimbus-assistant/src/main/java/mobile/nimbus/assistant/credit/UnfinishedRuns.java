@@ -4,6 +4,7 @@ import java.time.Instant;
 
 import mobile.nimbus.assistant.guard.Switches;
 import mobile.nimbus.assistant.loop.AgentLoop.Run;
+import mobile.nimbus.assistant.meter.Tasks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -69,7 +70,8 @@ public class UnfinishedRuns {
             log.info("RUN {} for customer {} taken over (execution {}), going on from where it was written down", kept.id(),
                     kept.customerId(), kept.attempts());
             try {
-                Run run = this.agent.goOn(kept, event -> log.debug("EVENT {}", event));
+                // Section 23: nobody's request is waiting here, so the job opens the task itself. Its model calls are the credits' cost.
+                Run run = Tasks.asTask("credits", () -> this.agent.goOn(kept, event -> log.debug("EVENT {}", event)));
                 log.info("RUN {} for customer {} finished after the takeover: {}", kept.id(), kept.customerId(), run.stop());
             }
             catch (RuntimeException broken) {

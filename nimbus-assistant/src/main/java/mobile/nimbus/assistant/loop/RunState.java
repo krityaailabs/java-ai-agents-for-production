@@ -10,6 +10,7 @@ import mobile.nimbus.assistant.loop.AgentLoop.Run;
 import mobile.nimbus.assistant.loop.AgentLoop.Step;
 import mobile.nimbus.assistant.loop.AgentLoop.StopReason;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
+import mobile.nimbus.assistant.meter.Tasks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
@@ -346,6 +347,7 @@ final class RunState {
         long worked = (this.workedWhenWritten >= 0 ? this.workedWhenWritten : System.nanoTime() - this.started) / 1_000_000;
         log.info("LOOP run for customer {}: {} after {} model calls, {} tool calls, {} tokens, {} ms", this.customerId,
                 StopReason.WAITING, this.modelCalls, this.toolCalls, tokens(), worked);
+        Tasks.ended(StopReason.WAITING.name());
         return new Run(answer, StopReason.WAITING, this.modelCalls, this.toolCalls, this.inputTokens, this.outputTokens,
                 worked, null, List.copyOf(this.steps));
     }
@@ -356,6 +358,7 @@ final class RunState {
         log.info("LOOP run for customer {}: {} after {} model calls, {} tool calls, {} tokens, {} ms", this.customerId,
                 stop, this.modelCalls, this.toolCalls, tokens(), millis());
         tell(new RunEvent.Stopped(millis(), stop, answer));
+        Tasks.ended(stop.name());
         return new Run(answer, stop, this.modelCalls, this.toolCalls, this.inputTokens, this.outputTokens, millis(),
                 withheld, List.copyOf(this.steps));
     }

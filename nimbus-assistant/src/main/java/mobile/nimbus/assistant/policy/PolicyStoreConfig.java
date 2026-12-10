@@ -1,5 +1,7 @@
 package mobile.nimbus.assistant.policy;
 
+import io.micrometer.observation.ObservationRegistry;
+import mobile.nimbus.assistant.meter.QuietSearches;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.VectorStore;
@@ -23,8 +25,12 @@ public class PolicyStoreConfig {
 
     @Bean
     @ConditionalOnProperty(name = "nimbus.policies.store", havingValue = "pgvector", matchIfMissing = true)
-    VectorStore policyStore(JdbcTemplate jdbc, EmbeddingModel embeddings) {
+    VectorStore policyStore(JdbcTemplate jdbc, EmbeddingModel embeddings, ObservationRegistry observations) {
         return PgVectorStore.builder(jdbc, embeddings)
+            // Section 23: without the registry, a search is a no-op observation, and the embedding call inside it
+            // loses the request it belongs to. Its span must not carry the question: QuietSearches.
+            .observationRegistry(observations)
+            .customObservationConvention(new QuietSearches())
             .vectorTableName(TABLE)
             // Said here, so that the store does not embed a test sentence at every start to find out.
             .dimensions(DIMENSIONS)
@@ -36,7 +42,10 @@ public class PolicyStoreConfig {
     /** For tests that should need no database: the same interface, kept in memory. */
     @Bean
     @ConditionalOnProperty(name = "nimbus.policies.store", havingValue = "memory")
-    VectorStore policyStoreInMemory(EmbeddingModel embeddings) {
-        return SimpleVectorStore.builder(embeddings).build();
+    VectorStore policyStoreInMemory(EmbeddingModel embeddings, ObservationRegistry observations) {
+        return SimpleVectorStore.builder(embeddings)
+            .observationRegistry(observations)
+            .customObservationConvention(new QuietSearches())
+            .build();
     }
 }
