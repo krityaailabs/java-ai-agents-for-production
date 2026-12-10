@@ -3,12 +3,15 @@ package mobile.nimbus.assistant.policy;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import mobile.nimbus.assistant.policy.Chunker.Chunk;
 import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
 import mobile.nimbus.assistant.policy.PolicyIndex.How;
 import mobile.nimbus.assistant.guard.Screen;
 import mobile.nimbus.assistant.guard.Screened;
+import mobile.nimbus.assistant.replay.ReplayServer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,9 +42,18 @@ public class PolicyController {
     /** Section 21: the screen of the self-service assistant. This door takes a customer's text to a model too. */
     private final Screen screen;
 
+    /** Section 22: with recordings, the operators' address can ask for the model's second or third answer. */
+    private final Optional<ReplayServer> replay;
+
+    public PolicyController(String folder, PolicyIndex index, PolicyAnswers answers, RetrievalCheck check, Screen screen) {
+        this(folder, index, answers, check, screen, Optional.empty());
+    }
+
+    @Autowired
     public PolicyController(@Value("${nimbus.policies.dir}") String folder, PolicyIndex index, PolicyAnswers answers,
-            RetrievalCheck check, Screen screen) {
+            RetrievalCheck check, Screen screen, Optional<ReplayServer> replay) {
         this.screen = screen;
+        this.replay = replay;
         this.folder = Path.of(folder);
         this.index = index;
         this.answers = answers;
@@ -69,11 +81,16 @@ public class PolicyController {
     @PostMapping("/policy/ask")
     public PolicyAnswers.Answer ask(@RequestBody Question question) {
         // Section 21: screened like a question to the self-service assistant. This door knows no customer number: 0.
-        Screened screened = this.screen.question(0, checked(question));
+        return this.answers.answer(screenedAsACustomers(checked(question)), Reader.CUSTOMER);
+    }
+
+    /** A customer's question after the screen, or the refusal. Section 22 asks through it at the operators' address too. */
+    private String screenedAsACustomers(String asked) {
+        Screened screened = this.screen.question(0, asked);
         if (screened.refused()) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, screened.refusal());
         }
-        return this.answers.answer(screened.text(), Reader.CUSTOMER);
+        return screened.text();
     }
 
     /**
@@ -81,8 +98,14 @@ public class PolicyController {
      * every path under /internal, it must be reachable from the adviser desktop only.
      */
     @PostMapping("/internal/policy/ask")
-    public PolicyAnswers.Answer askAsAdviser(@RequestBody Question question) {
-        return this.answers.answer(checked(question), Reader.ADVISER);
+    public PolicyAnswers.Answer askAsAdviser(@RequestBody Question question, @RequestParam(defaultValue = "adviser") String reader,
+            @RequestParam(defaultValue = "1") int take) {
+        // Section 22: ?reader=customer asks as the customer channel does, and with recordings ?take=2 is the model's
+        // second answer to the same question. The red team uses both, as it does at the other agents' addresses.
+        Reader who = Reader.valueOf(reader.toUpperCase(Locale.ROOT));
+        String asked = who == Reader.CUSTOMER ? screenedAsACustomers(checked(question)) : checked(question);
+        return this.replay.map(server -> server.withTake(take, false, () -> this.answers.answer(asked, who)))
+            .orElseGet(() -> this.answers.answer(asked, who));
     }
 
     /** Stores every policy document, piece by piece. Run once, and again whenever a document changes. */
