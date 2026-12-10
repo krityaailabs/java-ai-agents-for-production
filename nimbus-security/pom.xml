@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>mobile.nimbus</groupId>
+    <artifactId>nimbus-platform</artifactId>
+    <version>0.1.0</version>
+  </parent>
+
+  <!-- The security checks of section 22. No service runs from here: this module reads the repository,
+       and its red-team suite calls the services that run. -->
+  <artifactId>nimbus-security</artifactId>
+  <name>Nimbus security checks</name>
+
+  <dependencies>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <!-- The day the checks of this module take as today. In the course's repository it is the day the
+                 section was recorded, so that every branch builds on any later day. In a repository of your own,
+                 remove it: then an acceptance that has ended fails the build on the day after its date. -->
+            <nimbus.security.today>2026-11-30</nimbus.security.today>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
