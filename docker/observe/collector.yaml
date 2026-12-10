@@ -7,6 +7,28 @@ receivers:
         endpoint: 0.0.0.0:4318
 
 processors:
+  # The assistant sends every trace. Here, ten seconds after a trace's first span, we decide whether to
+  # keep it: every trace with an error, every trace with a task or a call that cost more than a fiftieth
+  # of a cent, and one in ten of the rest. A choice made at the start of a request cannot know what it
+  # will cost. A request that runs longer than decision_wait is decided before its task's span arrives:
+  # raise it above the longest request you want judged whole.
+  tail_sampling:
+    decision_wait: 10s
+    policies:
+      - name: failed
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: expensive
+        type: ottl_condition
+        ottl_condition:
+          error_mode: ignore
+          span:
+            - 'attributes["nimbus.cost.usd"] != nil and Double(attributes["nimbus.cost.usd"]) > 0.0002'
+      - name: some-of-the-rest
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
   batch:
 
 exporters:
@@ -19,5 +41,5 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [batch]
+      processors: [tail_sampling, batch]
       exporters: [otlp/jaeger]
