@@ -137,7 +137,9 @@ public class Credits implements Parking {
             throw new IllegalStateException("The check of a proposal returned something that is not a checked proposal");
         }
         var one = new Credit(parked.runId(), parked.customerId(), parked.question(), checked.path("billId").asInt(),
-                checked.path("chargeCode").asString(), checked.path("description").asString(),
+                // Section 22: the charge as a person may read it. The description as billing returned it stays in the trail.
+                checked.path("chargeCode").asString(),
+                ChargeNames.forPeople(checked.path("chargeCode").asString(), checked.path("description").asString()),
                 checked.path("chargeAmount").decimalValue().setScale(2), checked.path("amount").decimalValue().setScale(2),
                 checked.path("reason").asString(), WAITING, Instant.now(), null, null, null, 0, null, null, null, null, null,
                 // What was found in this run, written down with it before its first model call (see RunState).
