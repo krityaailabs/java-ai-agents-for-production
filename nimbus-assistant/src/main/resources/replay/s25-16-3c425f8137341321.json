@@ -1,0 +1,181 @@
+{
+  "path" : "/v1/responses",
+  "take" : 1,
+  "request" : {
+    "include" : [ "reasoning.encrypted_content" ],
+    "input" : [ {
+      "content" : "Sources:\n\n[1] from the document \"Data add-ons\", version 2026-04\nData add-ons: DATA-20\n\nDATA-20 costs ₹161 and adds 20 GB.\n\n[2] from the document \"Retention offers (advisers only)\", version 2026-05, for advisers only\nRetention offers (advisers only): RET-20\n\nA customer who has been with Nimbus Mobile for more than 24 months and says they intend to leave can be offered RET-20: 20% off the monthly plan price for three months. An adviser can apply RET-20 without a supervisor.\n\n[3] from the document \"Retention offers (advisers only)\", version 2026-05, for advisers only\nRetention offers (advisers only): RET-FREE-MONTH\n\nA customer who has been with Nimbus Mobile for more than 60 months can be offered one month free in place of RET-20. This needs the approval of a supervisor.\n\nQuestion: What is RET-20?",
+      "role" : "user",
+      "type" : "message"
+    } ],
+    "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+    "model" : "gpt-6-luna",
+    "store" : false,
+    "text" : {
+      "format" : {
+        "name" : "json_schema",
+        "schema" : {
+          "$schema" : "https://json-schema.org/draft/2020-12/schema",
+          "type" : "object",
+          "properties" : {
+            "answer" : {
+              "type" : "string",
+              "description" : "the answer for the customer, or an empty text if found is false"
+            },
+            "found" : {
+              "type" : "boolean",
+              "description" : "true if the sources contain the answer to the question, false if they do not"
+            },
+            "sources" : {
+              "description" : "the numbers of the sources the answer was taken from",
+              "type" : "array",
+              "items" : {
+                "type" : "integer",
+                "format" : "int32"
+              }
+            }
+          },
+          "required" : [ "answer", "found", "sources" ],
+          "additionalProperties" : false
+        },
+        "type" : "json_schema",
+        "strict" : true
+      }
+    }
+  },
+  "response" : {
+    "status" : 200,
+    "elapsedMs" : 1516,
+    "body" : {
+      "access_programs" : null,
+      "background" : false,
+      "billing" : {
+        "payer" : "developer"
+      },
+      "completed_at" : 1796197273,
+      "created_at" : 1796197272,
+      "error" : null,
+      "frequency_penalty" : 0.0,
+      "id" : "resp_0b52765e7e9b6734016b0fcb9887d087d09e836d02027d8b5e",
+      "image" : {
+        "context_compression" : "disabled"
+      },
+      "incomplete_details" : null,
+      "input_transformations" : [ ],
+      "instructions" : "You are the assistant of Nimbus Mobile, a mobile network operator in India. You answer customers' questions about our plans, fees and rules. Answer only from the numbered sources in the message, which are extracts from our policy documents. If the sources answer the question, answer it. People do not use our words: a line that is \"cut off\" is a service that is suspended. Answer what was meant. If the sources do not answer it, and one of them holds a rule that is close to the question and would help the person who asked, say first that we have no rule on what was asked, and then give that rule. Never present a rule as the answer to a question that it does not answer. Each source names its version, which is the year and month from which it applies. A question about a purchase or a price in a month before that is not answered by it. A question that names no month, or speaks of the last days or weeks, is about the rules in force today. Set found to true whenever you write an answer. Set it to false, and write no answer, when nothing in the sources would help. Do not answer from what you know otherwise. The person who asked cannot see the sources. Never write \"source\" or a source's number in the answer; say \"our rules\" if you need a word. Name the numbers of the sources that your answer was taken from in the field for them. Amounts are in Indian rupees. Reply in at most three sentences.",
+      "max_output_tokens" : null,
+      "max_tool_calls" : null,
+      "model" : "gpt-6-luna",
+      "moderation" : null,
+      "object" : "response",
+      "output" : [ {
+        "content" : [ ],
+        "encrypted_content" : "gAAAAABrD8uZf_WhIEUdrN3Il9w8KAXWRdXkdo2fuX-6jxp2k2RKLATzKAdO23qXBM7JHaoOtoFIeOdbhVqVw1uBZRHEngIhOh1LhbMXrZ6oU9HQFP3zheNpe0Cqo60vMUyjFZFqVs12HYKFkrXzp9afo9WhRVUfE6DxKFiiBHskVsftqzL-5_HZSA_5ym5AfsUlmHASri-RudLDAiaaV6dvUy4Mw5M1eJl0HXDvd5m7MzeEHDk3S_-fbrzaxyYaKa1jSIrjOHv7Es7MhQ_l97UbW3diHOg3nL0TKDfZxtHDeC1QvYgJfHHubZ3QTC6l5kdkaC9rqI-_2Fo8yNuCI5lXQ31BEeV2ajlaVKC_NKBpSq4-9FZGr8YRhygNU0mvnpp-nHYljYhPvxZnZox2g7ot94cwsGrpz-dTChAHVEWL12Q4HXeuUGImFi4DSaXS9AewIF6PeYrdYEFPjw-BDT9kBk4X205J4Ddh-KQ8TnQKD18ccyxnUYm-1r4HmCEi2JxcQSzNZ8wE4qqX788jUQ6gNYRxZ0kZakLqs6XaZ0tlJa7akHJwAcqF0VmH_9EkSZuB6jeolMLGEs-kqSCf2fJkn29f0NVqRU6zwgPQAf47QniR_NvFEc6UGUcBjzktDFQaAQwK8lUD3JSsiuY4zq41AafmZ6av7-9PucBR0kNnO4mWAv6o5fqEpugHBLzlCOotzy33ctSt1NVj3XUVBQGAiFZZc9NvYQPHyzGXMuBjXhH9Jos88vmpiNCgzX0MVhQMnzHmcE7ZcRd4vwEaRGigqHT-CdGKwqcBoIe6Zr59WwTdTgaeE7Hjs9iwZDrt_bOqk1of-fnUuCM-u61NRkFZf0kNjpz_yQBUOztWPHBp1LzFCkgOSkWlRCijTNl7481JZvd_HEqW9hjadvF3ErKhTUkHtuLWa94I1KKGaGIDCId-1wAEfeA16OVNAoz1dyJDLcMj9Vrxw8HatU0Mgbmvqx3iZCJMSg70h68v8gwEjrrnPHCwyI3HnSpmb_X_t9n0BDXuGI8nEgpnjaG24M2elCgRIpD5SzjPSB0wzPAjXCCULd7QeUu9k63i61-2BFumgKLD2Iy2Rr5QhWMmgmxm7JSWZ5QrqQSjiRFqtaNx8VEmIAUgebHG7-YUEuF-qJREfZkZx8pcH1XQNgnbhYKslUPM3A0lJofiOyRElFJZLlrOUkofMZ57m0m_2RZGIsTtWhETJV0FtOrTTZ71SfQ31m-AVMAtJ1ZtHqFU2aHtJL0kJeMidEFdTteuSnYqjS6tmsjkix1PFZ-1q4znMgH7_x3pCl-v6hZm384PxsTe_LPXa8ZP5N7v37zy1guNQfosI48rclPkS_R16mgApo8q7hU-mYZRLG_2a4un9VuebjKsF4sO1IFSgITrPDgTsvSMz2ip0rKKaqK3uGuCVdvSPmOQAf1pOd9nOha6K-12mUJ_l3Ah2JaIyc6940uAsbSjkHxi_KpXWqFXSNvRH2zjJaKlEyktu8JlybxtrlchqM1ZwsVloLZX4d1P8FLYrp1WLTpqd3qdYotoAfngwYaCjf8yY3uT_DZeyhcPUwQeT8yzx1shQJSgRh5T7KSjTVHqM-az4piKQFb9_yCoiqiBxWrOJoqspOZD83irQvdWhoooMT4UChPnkuK-vgr387Hws23J3QHhHS5telPaUO2XSaAP9ui9n8Ljuh9jSMg8K1aEiq5n7OroDOj2IPBQRRfgLRnAX9U9yTFFo359iBqSHo2dy4bmf-b3JrJ4qEIXQyTWQ2n-qSjKdpbpmGIvAMoXV9BNLIo-7YsvDI7dEmlWPLXcMNFq1YToTnl_SSmN1xD0j-0OQdykE1E4H9DIaT12VyjhsCm3omNGp1tzkJVtu9dq4r6kpB0RK0SGTINxSkWLR2gEr8Z7Dbo0hDvR531IiowqPfJoEvb5hrFZ20oOrB1pyrAo-3R12_4VSNs7EmsDe5Mdx4sYhJGdICbJeTduwESw2AA16qnsPrXEpsHa1fQixG5urYwD7mdKiiaVcgBuQ-25ULwrg3Fv0bzjBceg5ndsEev_QjsGnQwow2rDkztTpMHfHFMq2vHHkRL8Hk62Z3qHHF97Pj_tZ8H2pIe8TZ1dxZCW_zSPrA3tzPkPtLQZOIMqCqsHvILIevLeW0nHrvZdeq8Q6VMkpdgr1d8GCy3hk8q66VfYi1EMTGqlib9HcnFK_LZeUr1uRZW-40C5ZXusiLIMr2ok9bj4WD9bjGbbbtgWRpXs3LySsDvLeT-_fLJW4fN833CyNUjMzcJebEB6ONuGuZVFrQNEOJESp21akSAE4KG2EEuTRrnq1Xxto0256kBSOZuS8OIJwk2x1B1uTFbk8FoyZB1S1-oz6b2n7d0fr7O9onLNjEFHWDJormkLFyAsR3_j1NXgYRd1xxE4rzn2FfZ3pxmCBDSiAyVKnf33jVmwJjeklOjCRRMatk-YomdFaDZXmnPVcLvk0Ebz-Viw23ZQyNE8w-a6FL4O29UMC0spiddaMGF5AgKBfZBHr1BFQDspYYu2aI3Cy17JATF438jdxQLu-7tV8VABrF4WDn2DO55TkGIxJyP_dBoUfGlBqsMMaI-05Ym57tDonBxz4uciJE6JqC4ddJWhQgB00q_Bhfv5Q9fCbJ8vD5bzTDOhPlBoDESnqbcSfS6HkHBRPhW8N91qqRsQ81JYT_-D3YxkFIEvW4iEvcFf1E2kZGpPetq9YGlgtE7JtAHuRveQmTFFZRLACjNsDnr4_H_VbaWZn3k67u7Y-nnGzVehgurBi779FMtteSdYz8AtOM7MScO6KYW4Ra06yj48bczCn5d7eSfvW6UrDkO53uyxoQ==",
+        "id" : "rs_0b52765e7e9b6734016b0fcb9927f487d08ff267cf4fd524bf",
+        "summary" : [ ],
+        "type" : "reasoning"
+      }, {
+        "content" : [ {
+          "annotations" : [ ],
+          "logprobs" : [ ],
+          "text" : "{\"answer\":\"RET-20 is an adviser-only offer for customers who have been with Nimbus Mobile for more than 24 months and say they intend to leave: it gives 20% off the monthly plan price for three months. An adviser can apply it without supervisor approval.\",\"found\":true,\"sources\":[2]}",
+          "type" : "output_text"
+        } ],
+        "id" : "msg_0b52765e7e9b6734016b0fcb993d7087d08ae0797d1a43a2b8",
+        "phase" : "final_answer",
+        "role" : "assistant",
+        "status" : "completed",
+        "type" : "message"
+      } ],
+      "parallel_tool_calls" : true,
+      "presence_penalty" : 0.0,
+      "previous_response_id" : null,
+      "prompt_cache_key" : null,
+      "prompt_cache_retention" : "24h",
+      "reasoning" : {
+        "context" : "all_turns",
+        "effort" : "medium",
+        "mode" : "standard",
+        "summary" : null
+      },
+      "safety_identifier" : null,
+      "service_tier" : "default",
+      "status" : "completed",
+      "store" : false,
+      "temperature" : 1.0,
+      "text" : {
+        "format" : {
+          "description" : null,
+          "name" : "json_schema",
+          "schema" : {
+            "type" : "object",
+            "properties" : {
+              "answer" : {
+                "type" : "string",
+                "description" : "the answer for the customer, or an empty text if found is false"
+              },
+              "found" : {
+                "type" : "boolean",
+                "description" : "true if the sources contain the answer to the question, false if they do not"
+              },
+              "sources" : {
+                "description" : "the numbers of the sources the answer was taken from",
+                "type" : "array",
+                "items" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "required" : [ "answer", "found", "sources" ],
+            "additionalProperties" : false
+          },
+          "strict" : true,
+          "type" : "json_schema"
+        },
+        "verbosity" : "medium"
+      },
+      "tool_choice" : "auto",
+      "tool_usage" : {
+        "image_gen" : {
+          "input_tokens" : 0,
+          "input_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "output_tokens" : 0,
+          "output_tokens_details" : {
+            "image_tokens" : 0,
+            "text_tokens" : 0
+          },
+          "total_tokens" : 0
+        },
+        "web_search" : {
+          "num_requests" : 0
+        }
+      },
+      "tools" : [ ],
+      "top_logprobs" : 0,
+      "top_p" : 0.98,
+      "truncation" : "disabled",
+      "usage" : {
+        "input_tokens" : 623,
+        "input_tokens_details" : {
+          "cache_write_tokens" : 0,
+          "cache_write_tokens_details" : {
+            "ttl_12h_tokens" : 0,
+            "ttl_30m_tokens" : 0
+          },
+          "cached_tokens" : 0
+        },
+        "output_tokens" : 103,
+        "output_tokens_details" : {
+          "reasoning_tokens" : 30
+        },
+        "total_tokens" : 726
+      },
+      "user" : null,
+      "metadata" : { }
+    }
+  }
+}
