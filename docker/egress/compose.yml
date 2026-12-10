@@ -1,0 +1,39 @@
+# Section 22: what a network lets a container reach. Nothing of the Nimbus system runs here, and no
+# port is published: it is a separate project with two networks and a server of its own.
+#   docker compose -f docker/egress/compose.yml up -d records
+#   docker compose -f docker/egress/compose.yml run --rm probe-inside
+#   docker compose -f docker/egress/compose.yml run --rm probe-outside
+# To remove it again: docker compose -f docker/egress/compose.yml rm -sf records, then
+#   docker network rm nimbus-egress_inside nimbus-egress_outside
+name: nimbus-egress
+
+services:
+  # Stands in for a system that only the inside may reach, as billing should be for the tools server.
+  records:
+    image: eclipse-temurin:21-jdk
+    command: ["jwebserver", "-b", "0.0.0.0", "-p", "8082", "-d", "/tmp"]
+    networks: [inside]
+
+  # A container on the inside network, as the tools server would be.
+  probe-inside:
+    image: eclipse-temurin:21-jdk
+    volumes: ["../../labs/s22:/labs:ro"]
+    command: ["java", "/labs/Probe.java", "records:8082", "host.docker.internal:8082", "example.com"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [inside]
+    profiles: [probe]
+
+  # The same container on an ordinary network, as every container of docker-compose.yml is.
+  probe-outside:
+    image: eclipse-temurin:21-jdk
+    volumes: ["../../labs/s22:/labs:ro"]
+    command: ["java", "/labs/Probe.java", "records:8082", "host.docker.internal:8082", "example.com"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [outside]
+    profiles: [probe]
+
+networks:
+  # internal: no route out of this network. Containers on it reach each other and nothing else.
+  inside:
+    internal: true
+  outside: {}
