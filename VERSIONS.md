@@ -240,3 +240,18 @@ not manage: its own BOM is imported in `nimbus-integration/pom.xml` and nowhere 
 | Apache HttpClient | 5.6.5 | Comes with `camel-http`. It sends a request again by itself once, a second later, after an answer of 503 or 429, a POST too: seen in lecture 20.4. `camel.component.http.automatic-retries-disabled=true` turns it off |
 | Not used: `camel-spring-ai-chat` | 4.22.3, built on Spring AI 2.0.3 | Its POM on Maven Central. The course pins Spring AI 2.1.0: the agent stays in the assistant, and the routes call it over HTTP |
 | Testcontainers | `testcontainers-rabbitmq`, `testcontainers-postgresql` 2.0.5 | Managed by Spring Boot 4.2.0. The broker and the database for the tests of `nimbus-integration` |
+## Security architecture (s22)
+
+Checked on 2026-11-30. Two starters were added; both are managed by Spring Boot 4.2.0, so no version
+is written in a POM.
+
+| Item | Value | How it was confirmed |
+|---|---|---|
+| Billing checks a token for a credit | `spring-boot-starter-security-oauth2-resource-server` (Spring Security 7.2.0) | Its reference, "Specifying the Authorization Server JWK Set Uri Directly": with `jwk-set-uri` and `issuer-uri` both set, nothing is fetched at start and the issuer is still checked |
+| The tools server asks for a token of its own | `spring-boot-starter-security-oauth2-client` (Spring Security 7.2.0): `OAuth2ClientHttpRequestInterceptor` on a `RestClient`, `RequestAttributeClientRegistrationIdResolver.clientRegistrationId(..)`, `RestClientClientCredentialsTokenResponseClient` | The reference page "Authorized Client Features" of 7.2.0, and the classes in the jar |
+| Where the JVM connects | `java.net.ProxySelector.setDefault(..)`; the JDK's HTTP client reads it when a client is built, and it is asked for `socket://host:port` before a plain socket connects | The Java 21 API documentation of `HttpClient.Builder.proxy` and `ProxySelector`; run in `EgressTest` |
+| The provider's HTTP client | OkHttp, which asks `ProxySelector.getDefault()` when no proxy is set | OkHttp's source of `OkHttpClient.Builder.proxySelector`; the provider's Java SDK uses OkHttp by default |
+| A network with no way out | Docker Compose `internal: true` | The Compose file reference, "networks"; run in lecture 22.7 |
+| Lists the threats are mapped to | OWASP Top 10 for LLM Applications, 2026 edition (published 2026-08-04), and the OWASP Top 10 for Agentic Applications for 2026 | genai.owasp.org, read on the date above |
+| MCP's security advice | "Security Best Practices" of the 2026-07-28 revision: SSRF, scope minimisation | modelcontextprotocol.io, read on the date above |
+

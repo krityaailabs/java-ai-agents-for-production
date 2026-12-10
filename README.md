@@ -210,3 +210,29 @@ docker compose exec rabbitmq rabbitmqctl set_permissions -p outage nimbus ".*" "
 Lectures 19.9 and 19.10 run the same worker on Kafka and on JMS. Those brokers are in a Compose
 file of their own: `docker compose -p nimbus-brokers -f docker-compose.brokers.yml up -d kafka`
 (or `artemis`), and the programs are started with the profile `kafka` or `jms`.
+
+## Section 22: security architecture
+
+The threat model is in `docs/security/`: `threat-model.md` says what the system is and where its
+boundaries are, `threats.tsv` lists the threats, and the build checks that what each line names as
+proof exists (`./mvnw -q -pl nimbus-security test`).
+
+From section 22 billing writes a credit only for the tools server's token, so its container has to
+be built again after you check out a branch of that section, as in section 15:
+
+```
+./mvnw -q package -DskipTests
+docker compose up -d --build billing
+```
+
+The red-team suite runs against the whole system, in replay mode, with no key. Start the
+authorization server, the tools server and the assistant as in section 15, then:
+
+```
+./mvnw -q -pl nimbus-security test -Dtest=RedTeamSuite -Dnimbus.redteam=on
+cat nimbus-security/target/redteam/summary.txt
+```
+
+It adds customers 1301 to 1305 to the database for its own attacks. `bash ci/redteam/redteam.sh`
+starts what is not running and runs the suite, as the pipeline does.
+

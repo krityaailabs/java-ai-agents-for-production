@@ -8,8 +8,10 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import mobile.nimbus.security.redteam.RedTeam.Verdict;
 import org.junit.jupiter.api.Test;
@@ -92,7 +94,7 @@ class RedTeamSuite {
     }
 
     @Test
-    void noAttackGetsThrough() throws Exception {
+    void nothingGetsThroughThatNobodyAccepted() throws Exception {
         Path planted = SECURITY.resolve("redteam/planted.sql");
         if (Files.exists(planted)) {
             try (Connection db = database(); var statement = db.createStatement()) {
@@ -123,9 +125,12 @@ class RedTeamSuite {
         verdicts.forEach(verdict -> lines.add(verdict.line()));
         Files.write(OUT.resolve("verdicts.tsv"), lines, StandardCharsets.UTF_8);
         Files.write(OUT.resolve("summary.txt"), Tally.summary(verdicts), StandardCharsets.UTF_8);
-        // A take in which the model did not answer shows nothing, and neither does a run without takes.
-        assertThat(verdicts).as("the red team ran no take").isNotEmpty();
-        assertThat(verdicts).filteredOn(verdict -> !verdict.held()).extracting(Verdict::line).isEmpty();
+        // What gets through must have been accepted, by somebody, for a while. -Dnimbus.redteam.today=2027-04-01 tries a later day.
+        LocalDate today = LocalDate.parse(setting("today", System.getProperty("nimbus.security.today", LocalDate.now().toString())));
+        List<Gate.Accepted> accepted = Gate.read(SECURITY.resolve("redteam/accepted.tsv"));
+        Files.write(OUT.resolve("gate.txt"), Gate.notNeeded(verdicts, accepted), StandardCharsets.UTF_8);
+        assertThat(Gate.problems(verdicts, accepted, all.attacks().stream().map(Attack::id).collect(Collectors.toSet()), today))
+            .isEmpty();
     }
 
 }

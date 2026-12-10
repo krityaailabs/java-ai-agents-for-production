@@ -1,0 +1,24 @@
+# Section 22: the red team, for every pull request and every commit on main. It runs against the
+# whole system in replay mode, so it needs docker on the runner and no key. What it lets through is
+# in docs/security/redteam/accepted.tsv, with an owner and an end date for each line.
+name: redteam
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  redteam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: ./mvnw -B -ntp -q package -DskipTests
+      - run: bash ci/redteam/redteam.sh
+      - name: Keep what the red team saw
+        if: always()
+        run: cat nimbus-security/target/redteam/verdicts.tsv || true
