@@ -190,6 +190,19 @@ class BillingControllerTest {
     }
 
     @Test
+    void aCreditWrittenBeforeCreditsHadAReferenceStillCountsAgainstItsLine() throws Exception {
+        // Written the way billing wrote credits before section 15: no reference.
+        // On a line that no other test of this class writes to. On the late fee of 90313 this test passed on the
+        // broken query too, whenever the test that credits the whole late fee had run first (section 25, incident 03).
+        this.jdbc.sql("INSERT INTO bl_adj (bl_id, ln_no, amt, rsn, crt_by, crt_ts) VALUES (90315, 2, 8982, 'Old goodwill', 'a test', now())")
+            .update();
+
+        var more = credit(90315, "{\"lnNo\":2,\"amt\":1,\"rsn\":\"Tax charged twice\",\"crtBy\":\"a test\",\"ref\":\"t-7\"}");
+
+        assertThat(more.statusCode()).isEqualTo(422);
+    }
+
+    @Test
     void aSecondTryOfACreditThatUsedUpItsLineIsAnsweredAndNotRefused() throws Exception {
         String whole = "{\"lnNo\":2,\"amt\":14382,\"rsn\":\"Tax charged twice\",\"crtBy\":\"a test\",\"ref\":\"t-6\"}";
 

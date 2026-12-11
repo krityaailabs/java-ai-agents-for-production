@@ -115,8 +115,9 @@ public class BillingController {
                 || credit.rsn().length() > 200 || credit.crtBy().length() > 80 || credit.ref().length() > 64) {
             return ResponseEntity.unprocessableEntity().build();
         }
-        // The credits on this line under other references. A second try of this one is answered below, from its row.
-        int credited = this.jdbc.sql("SELECT COALESCE(SUM(amt), 0) FROM bl_adj WHERE bl_id = ? AND ln_no = ? AND ref <> ?")
+        // The credits on this line under other references, and those written before credits had one (their ref is NULL,
+        // and "ref <> ?" would leave them out). A second try of this one is answered below, from its row.
+        int credited = this.jdbc.sql("SELECT COALESCE(SUM(amt), 0) FROM bl_adj WHERE bl_id = ? AND ln_no = ? AND ref IS DISTINCT FROM ?")
             .params(blId, credit.lnNo(), credit.ref())
             .query(Integer.class)
             .single();
