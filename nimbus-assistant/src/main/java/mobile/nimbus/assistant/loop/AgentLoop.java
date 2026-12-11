@@ -47,6 +47,11 @@ public class AgentLoop {
             If the tools cannot answer the question, say that you will pass it on to an adviser. \
             Reply in at most three short sentences, with no markdown.""";
 
+    /** The sentence about amounts in SYSTEM, and the one for the channels that cannot show the rupee sign. */
+    static final String RUPEE_SIGN = "Amounts are in Indian rupees; write them with the rupee sign.";
+
+    static final String AS_RS = "Amounts are in Indian rupees; write them as Rs. and the amount, for example Rs. 1,249.62.";
+
     /** How often the model may ask for the same tool with the same arguments in one run. */
     static final int MAX_SAME_CALL = 2;
 
@@ -144,12 +149,21 @@ public class AgentLoop {
     }
 
     /** The self-service assistant, with the company's rules for its answers. */
+    public AgentLoop(Model model, List<Tool> tools, Budget budget, Set<String> ourHosts, boolean parallelTools, Rules rules) {
+        this(model, tools, budget, ourHosts, parallelTools, false, rules);
+    }
+
+    /**
+     * @param amountsAsRs write amounts as Rs. and the amount: the text messages that carry our answers cannot
+     *        show the rupee sign, and the app should say the same as the message
+     */
     @Autowired
     public AgentLoop(Model model, List<Tool> tools, Budget budget,
             @Value("${nimbus.loop.our-hosts:}") Set<String> ourHosts,
             @Value("${nimbus.loop.parallel-tools:true}") boolean parallelTools,
+            @Value("${nimbus.loop.amounts-as-rs:false}") boolean amountsAsRs,
             @Qualifier("selfServiceRules") Rules rules) {
-        this(model, tools, budget, ourHosts, parallelTools, SYSTEM, null, rules);
+        this(model, tools, budget, ourHosts, parallelTools, amountsAsRs ? SYSTEM.replace(RUPEE_SIGN, AS_RS) : SYSTEM, null, rules);
     }
 
     /**
