@@ -77,6 +77,54 @@ class EvidenceTest {
         assertThat(page().problems()).containsExactly("test failed: mobile.nimbus.B.three");
     }
 
+    void signedFiles() throws Exception {
+        Files.createDirectories(root.resolve("docs/eval"));
+        Files.writeString(root.resolve("docs/eval/accepted.tsv"), "# comment\ncase\tuntil\taccepted by\twhy\n"
+                + "pack-by-mistake\t2026-12-31\towner of the roaming rules\tone month\n");
+        Files.createDirectories(root.resolve("docs/security"));
+        Files.writeString(root.resolve("docs/security/threats.tsv"), "id\tthreat\twhere\tstride\towasp\tstatus\towner\tcontrols\tevidence\n"
+                + "T08\tx\tF1\tT\tLLM01\taccepted\tadvisers' desk\tshown as the request\tcase:a,until:2027-03-31\n"
+                + "T09\tx\tF1\tT\tLLM01\tpartly\tbilling team\ta token\tuntil:2020-01-01\n");
+        Files.createDirectories(root.resolve("docs/decisions"));
+        Files.writeString(root.resolve("docs/decisions/0008-a-loop.md"), "# 0008 A loop\n\nStatus: accepted\nDecided: 2026-11-27\n"
+                + "Owner: the owner of the self-service assistant\nLook again by: 2027-02-28\n");
+        Files.writeString(root.resolve("docs/decisions/0001-old.md"), "# 0001 Old\n\nStatus: replaced by 0008\n"
+                + "Owner: nobody now\nLook again by: 2020-01-01\n");
+    }
+
+    @Test
+    void theEvidenceSaysUntilWhenItHolds() throws Exception {
+        signedFiles();
+
+        Evidence.Page page = Evidence.page(run, root, "2026-12-11", "abc1234");
+
+        assertThat(page.release()).isTrue();
+        assertThat(page.holdsUntil()).isEqualTo(new Evidence.Signed("accepted evaluation failure pack-by-mistake",
+                "owner of the roaming rules", java.time.LocalDate.parse("2026-12-31")));
+        assertThat(Evidence.signed(root)).extracting(Evidence.Signed::what).containsExactlyInAnyOrder(
+                "accepted evaluation failure pack-by-mistake", "accepted threat T08", "decision record 0008");
+    }
+
+    @Test
+    void aSignatureThatHasEndedStopsTheRelease() throws Exception {
+        signedFiles();
+
+        Evidence.Page page = Evidence.page(run, root, "2027-01-15", "abc1234");
+
+        assertThat(page.release()).isFalse();
+        assertThat(page.problems()).containsExactly("accepted evaluation failure pack-by-mistake: signed by "
+                + "owner of the roaming rules until 2026-12-31, which has passed");
+        assertThat(page.holdsUntil().what()).isEqualTo("decision record 0008");
+    }
+
+    @Test
+    void theLastDayOfASignatureStillHolds() throws Exception {
+        signedFiles();
+
+        assertThat(Evidence.page(run, root, "2026-12-31", "abc1234").release()).isTrue();
+        assertThat(Evidence.page(run, root, "2027-01-01", "abc1234").release()).isFalse();
+    }
+
     @Test
     void aBuildWithoutTestReportsIsNotAPass() throws Exception {
         Files.delete(root.resolve("module-a/target/surefire-reports/TEST-mobile.nimbus.A.xml"));

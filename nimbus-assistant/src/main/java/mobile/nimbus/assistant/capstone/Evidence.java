@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -19,7 +20,8 @@ import org.w3c.dom.NodeList;
  * One page of evidence for a release of the whole system, from what {@code ci/release/release.sh} left
  * in its folder: for each step its exit code and its output, and the test reports of every module.
  * It judges no answer and no attack: each gate has decided already. It says whether every gate ran
- * and passed. A step that did not run is not a pass.
+ * and passed, and whether everything a person signed is still valid on the release's day. A step that
+ * did not run is not a pass, and a signature that has ended is not a decision.
  *
  * Run from the repository's root:
  * java -cp nimbus-assistant/target/classes mobile.nimbus.assistant.capstone.Evidence target/release 2026-12-11 abc1234
@@ -42,7 +44,7 @@ public final class Evidence {
     record Tests(int run, int failed, int skipped, List<String> failing) {
     }
 
-    record Page(String day, String commit, List<Step> steps, Tests tests, List<String> problems) {
+    record Page(String day, String commit, List<Step> steps, Tests tests, List<String> problems, Signed holdsUntil) {
         boolean release() {
             return problems.isEmpty();
         }
@@ -52,6 +54,58 @@ public final class Evidence {
     static int attacksSent(Step redteam) {
         return redteam.output().stream().map(ATTACKS::matcher).filter(Matcher::find)
                 .mapToInt(m -> Integer.parseInt(m.group(1))).max().orElse(0);
+    }
+
+    /** Something a person signed, valid until a day: an accepted failure, an acceptance, a record to look at again. */
+    record Signed(String what, String who, LocalDate until) {
+    }
+
+    /**
+     * Every signed date in the repository. The gates read some of them, each on its own clock, and only
+     * where the gate looks: an accepted evaluation failure counts only for a case that fails in this run,
+     * and in replay a case fails as it was recorded.
+     */
+    static List<Signed> signed(Path root) throws IOException {
+        List<Signed> all = new ArrayList<>();
+        for (String[] row : rows(root.resolve("docs/eval/accepted.tsv"), "case")) {
+            all.add(new Signed("accepted evaluation failure " + row[0], row[2], LocalDate.parse(row[1])));
+        }
+        for (String[] row : rows(root.resolve("docs/security/redteam/accepted.tsv"), "attack")) {
+            all.add(new Signed("accepted red-team check " + row[0] + "/" + row[1], row[4], LocalDate.parse(row[5])));
+        }
+        for (String[] row : rows(root.resolve("docs/security/threats.tsv"), "id")) {
+            Matcher until = UNTIL.matcher(row[8]);
+            if (row[5].equals("accepted") && until.find()) {
+                all.add(new Signed("accepted threat " + row[0], row[6], LocalDate.parse(until.group(1))));
+            }
+        }
+        Path records = root.resolve("docs/decisions");
+        if (Files.isDirectory(records)) {
+            try (Stream<Path> files = Files.list(records)) {
+                for (Path file : files.filter(f -> f.getFileName().toString().matches("\\d{4}-.*\\.md")).sorted().toList()) {
+                    String text = Files.readString(file, StandardCharsets.UTF_8);
+                    Matcher look = LOOK_AGAIN.matcher(text), owner = OWNER.matcher(text);
+                    if (text.contains("\nStatus: accepted") && look.find() && owner.find()) {
+                        all.add(new Signed("decision record " + file.getFileName().toString().substring(0, 4), owner.group(1).strip(), LocalDate.parse(look.group(1))));
+                    }
+                }
+            }
+        }
+        return all;
+    }
+
+    static final Pattern UNTIL = Pattern.compile("until:(\\d{4}-\\d{2}-\\d{2})");
+    static final Pattern LOOK_AGAIN = Pattern.compile("\nLook again by: (\\d{4}-\\d{2}-\\d{2})");
+    static final Pattern OWNER = Pattern.compile("\nOwner: ([^\n]+)");
+
+    /** The rows of a tab-separated file, without comment lines and without the header that starts with the given word. */
+    private static List<String[]> rows(Path file, String header) throws IOException {
+        if (!Files.exists(file)) {
+            return List.of();
+        }
+        return Files.readAllLines(file, StandardCharsets.UTF_8).stream()
+                .filter(l -> !l.isBlank() && !l.startsWith("#") && !l.startsWith(header + "\t"))
+                .map(l -> l.split("\t", -1)).toList();
     }
 
     static Step step(Path folder, String name) throws IOException {
@@ -130,7 +184,17 @@ public final class Evidence {
         for (String test : tests.failing()) {
             problems.add("test failed: " + test);
         }
-        return new Page(day, commit, steps, tests, problems);
+        LocalDate today = LocalDate.parse(day);
+        Signed holdsUntil = null;
+        for (Signed one : signed(root)) {
+            if (one.until().isBefore(today)) {
+                problems.add(one.what() + ": signed by " + one.who() + " until " + one.until() + ", which has passed");
+            }
+            else if (holdsUntil == null || one.until().isBefore(holdsUntil.until())) {
+                holdsUntil = one;
+            }
+        }
+        return new Page(day, commit, steps, tests, problems, holdsUntil);
     }
 
     static List<String> text(Page page) {
@@ -146,6 +210,11 @@ public final class Evidence {
         }
         Tests t = page.tests();
         lines.add(String.format("- tests     %d run, %d failed, %d skipped", t.run(), t.failed(), t.skipped()));
+        if (page.holdsUntil() != null) {
+            Signed first = page.holdsUntil();
+            lines.add("");
+            lines.add("Holds until " + first.until() + ": " + first.what() + ", signed by " + first.who() + ".");
+        }
         if (!page.problems().isEmpty()) {
             lines.add("");
             lines.add("Why not:");
