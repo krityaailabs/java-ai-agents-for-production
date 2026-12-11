@@ -147,9 +147,9 @@ public class AssistController {
         if (conversation == null) {
             conversation = this.conversations.open(question.customerId());
         }
-        else if (!this.conversations.belongsTo(conversation, question.customerId())) {
-            // Unknown, or about another customer: the answer is the same, so nobody learns which.
-            return ResponseEntity.notFound().build();
+        else if (!this.conversations.isOpen(conversation)) {
+            // Expired or unknown: the adviser goes on in a new conversation instead of an error page.
+            conversation = this.conversations.open(question.customerId());
         }
         Optional<String> open = this.pending.openIn(conversation);
         if (open.isPresent()) {
