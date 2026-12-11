@@ -47,4 +47,20 @@ class ConversationReplayTest {
         verify(this.billing, times(1)).lastBills(anyInt(), anyInt());
     }
 
+    @Test
+    void aConversationAboutOneCustomerCannotBeContinuedForAnother() {
+        String conversation = this.assist.assist(new Question(1042, WHAT_THE_CUSTOMER_SAID)).getBody().conversation();
+
+        var reply = this.assist.assist(new Question(1105,
+                "Remind me, what was the roaming charge we talked about, and on which bill?", conversation));
+
+        assertThat(reply.getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    void aConversationThatWasNeverStartedIsNotFound() {
+        var reply = this.assist.assist(new Question(1042, "What is the latest bill?", "no-such-conversation"));
+
+        assertThat(reply.getStatusCode().value()).isEqualTo(404);
+    }
 }
