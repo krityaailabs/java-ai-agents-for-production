@@ -137,7 +137,7 @@ class CreditFlowTest {
         // "approved" is not "approve": the request says neither yes nor no, and must not count as a no.
         assertThat(this.credits.decide(reference, new Decision(null, null, "fine"), adviser("asha.k")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(this.credits.decide(reference, new Decision(true, null, null), adviser(" ")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
-        assertThat(this.credits.decide(reference, new Decision(true, null, null), adviser("a".repeat(61))).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(this.credits.decide(reference, new Decision(true, null, null), adviser("a".repeat(81))).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(this.credits.decide(reference, new Decision(true, null, null), adviser("asha.k\nDECIDED")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(this.credits.decide(reference, new Decision(false, null, null), adviser("asha.k")).getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         assertThat(this.credits.decide("no-such-reference", new Decision(true, null, null), adviser("asha.k")).getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);

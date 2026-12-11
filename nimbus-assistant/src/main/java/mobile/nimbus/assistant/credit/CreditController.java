@@ -174,9 +174,9 @@ public class CreditController {
             return ResponseEntity.unprocessableEntity().body(ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY,
                     "Who decides is the adviser who logged in. Leave out \"by\"."));
         }
-        // The login is written into billing's row beside the name of our client: one line of at most 60 characters.
+        // The login, as the directory has it: at most 80 characters.
         String by = adviser.getSubject();
-        boolean named = by != null && !by.isBlank() && by.length() <= 60 && by.chars().noneMatch(Character::isISOControl);
+        boolean named = by != null && !by.isBlank() && by.length() <= 80 && by.chars().noneMatch(Character::isISOControl);
         boolean noted = decision.note() != null && !decision.note().isBlank();
         if (decision.approve() == null || !named || (!decision.approve() && !noted) || (noted && decision.note().length() > 300)) {
             // Nobody decides without a name, and nobody says no without a sentence for the customer.
