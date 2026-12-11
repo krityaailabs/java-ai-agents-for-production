@@ -129,8 +129,10 @@ class BillingControllerTest {
         assertThat(second.statusCode()).isEqualTo(200);
         assertThat(second.body()).isEqualTo(first.body());
         assertThat(send("GET", "/bills/90311/credits").body().split("\"adjId\"", -1)).hasSize(2);
+        // From section 17 the message is a row of the outbox, written with the credit: one for the one credit.
         String adjId = first.body().replaceAll(".*\"adjId\":([0-9]+).*", "$1");
-        verify(this.rabbit).convertAndSend(BillingApplication.EXCHANGE, "bill.credited", (Object) ("{\"blId\":90311,\"adjId\":" + adjId + "}"));
+        assertThat(this.jdbc.sql("SELECT count(*) FROM bl_outbox WHERE topic = 'bill.credited' AND body = ?")
+            .param("{\"blId\":90311,\"adjId\":" + adjId + "}").query(Integer.class).single()).isEqualTo(1);
     }
 
     @Test
@@ -166,6 +168,29 @@ class BillingControllerTest {
             assertThat(send("GET", "/bills/" + bill + "/credits").body().split("\"lnNo\":1,", -1)).hasSize(2);
             this.jdbc.sql("DELETE FROM bl_adj WHERE bl_id = ?").param(bill).update();
         }
+    }
+
+    @Test
+    void theMessageAboutACreditIsSentOnlyOnceItsRowIsCommitted() throws Exception {
+        // From section 17 the message is sent by the outbox's relay. What a reader of the message sees in the database
+        // at the moment it is sent, on a connection of its own: the credit, committed.
+        var seen = new java.util.concurrent.atomic.AtomicInteger(-1);
+        org.mockito.stubbing.Answer<Object> look = call -> {
+            // Another thread, so the question is not asked inside the sender's own transaction.
+            seen.set(java.util.concurrent.CompletableFuture.supplyAsync(() ->
+                this.jdbc.sql("SELECT count(*) FROM bl_adj WHERE ref = 't-8'").query(Integer.class).single()).get());
+            return null;
+        };
+        org.mockito.Mockito.doAnswer(look).when(this.sender).send(org.mockito.ArgumentMatchers.argThat(message -> message.body().contains("\"blId\":90215")));
+        // Section 25, incident 11: and the same look if the message leaves by the broker's template, past the outbox.
+        org.mockito.Mockito.doAnswer(look).when(this.rabbit).convertAndSend(org.mockito.ArgumentMatchers.eq(BillingApplication.EXCHANGE),
+                org.mockito.ArgumentMatchers.eq("bill.credited"), org.mockito.ArgumentMatchers.<Object>any());
+
+        var written = credit(90215, "{\"lnNo\":1,\"amt\":100,\"rsn\":\"Goodwill\",\"crtBy\":\"a test\",\"ref\":\"t-8\"}");
+        this.relay.pass();
+
+        assertThat(written.statusCode()).isEqualTo(201);
+        assertThat(seen.get()).isEqualTo(1);
     }
 
     @Test

@@ -107,6 +107,40 @@ class OutboxTest {
     }
 
     @Test
+    void aCreditLeavesItsMessageInTheOutboxAndTheRelaySendsItOnce() throws Exception {
+        var written = credit(90311, "{\"lnNo\":3,\"amt\":16100,\"rsn\":\"Never ordered\",\"crtBy\":\"a test\",\"ref\":\"o-1\"}");
+        assertThat(written.statusCode()).isEqualTo(201);
+        assertThat(unsent()).isEqualTo(1);
+
+        assertThat(relay().pass()).isEqualTo(1);
+        assertThat(relay().pass()).isZero();
+
+        assertThat(this.confirmed).singleElement().satisfies(message -> {
+            assertThat(message.topic()).isEqualTo("bill.credited");
+            assertThat(message.body()).startsWith("{\"blId\":90311,\"adjId\":");
+        });
+        assertThat(unsent()).isZero();
+    }
+
+    @Test
+    void whileTheBrokerIsDownTheCreditIsWrittenAndItsMessageWaitsAndThenGoesOut() throws Exception {
+        this.brokerDownFor.set(3);
+        var written = credit(90214, "{\"lnNo\":1,\"amt\":100,\"rsn\":\"Goodwill\",\"crtBy\":\"a test\",\"ref\":\"o-2\"}");
+        OutboxRelay relay = relay();
+
+        // The customer's credit does not wait for the broker.
+        assertThat(written.statusCode()).isEqualTo(201);
+        for (int pass = 0; pass < 3; pass++) {
+            assertThat(relay.pass()).isZero();
+            assertThat(unsent()).isEqualTo(1);
+        }
+        assertThat(relay.pass()).isEqualTo(1);
+
+        assertThat(this.confirmed).hasSize(1);
+        assertThat(unsent()).isZero();
+    }
+
+    @Test
     void aMessageThatTheBrokerTookWhileItsConfirmWasLostGoesOutAgainUnderTheSameId() {
         new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.datasource.DataSourceTransactionManager(this.dataSource))
             .executeWithoutResult(transaction -> this.outbox.add("bill.credited", "{\"blId\":90215,\"adjId\":1}"));
