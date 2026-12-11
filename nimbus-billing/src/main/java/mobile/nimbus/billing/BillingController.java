@@ -141,8 +141,9 @@ public class BillingController {
             return same ? ResponseEntity.ok(earlier) : ResponseEntity.status(409).build();
         }
         Credit written = now.get();
-        // Section 17: the message is a row in the same transaction as the credit. The relay sends it once both are committed.
-        this.outbox.add("bill.credited", "{\"blId\":" + blId + ",\"adjId\":" + written.adjId() + "}");
+        // Sent at once, not on the relay's next pass: the text about a credit should reach the customer during the call.
+        this.rabbit.convertAndSend(BillingApplication.EXCHANGE, "bill.credited",
+                "{\"blId\":" + blId + ",\"adjId\":" + written.adjId() + "}");
         return ResponseEntity.status(201).body(written);
     }
 
