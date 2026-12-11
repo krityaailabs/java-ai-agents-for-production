@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -25,6 +26,11 @@ public class Security {
             @Value("${nimbus.tools.resource}") String resource) throws Exception {
         return http
             .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+            // A token is checked on every request, so there is nothing to remember, and no cookie.
+            .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // The protection against forged requests from a browser works with a session. No browser logs in
+            // here, and with it switched on every request without a token left a session behind in memory.
+            .csrf(csrf -> csrf.disable())
             .oauth2ResourceServer(server -> server
                 .jwt(Customizer.withDefaults())
                 // What a client reads after a 401: which server this is, and who issues tokens for it.
