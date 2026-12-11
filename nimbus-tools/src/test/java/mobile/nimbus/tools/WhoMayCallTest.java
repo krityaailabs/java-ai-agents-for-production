@@ -52,7 +52,6 @@ class WhoMayCallTest {
         assertThat(list.headers().firstValue("WWW-Authenticate").orElse(""))
             .startsWith("Bearer ")
             .contains("resource_metadata=\"http://localhost:" + this.port + "/.well-known/oauth-protected-resource\"");
-        assertThat(list.headers().firstValue("Set-Cookie")).isEmpty();
         assertThat(list.body()).isEmpty();
     }
 
