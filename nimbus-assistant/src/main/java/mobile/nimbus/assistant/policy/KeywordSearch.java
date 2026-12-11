@@ -30,8 +30,8 @@ public interface KeywordSearch {
          * a cut word again changes some of them ("guarantee" would no longer find "guarantee").
          * ts_rank_cd then puts first the pieces in which the words occur more often. It does not
          * allow for the length of a piece, and it does not know that a word is rare.
-         * Many pieces get the same rank. Among those the order is by the primary key, so that the
-         * same question gives the same list every time.
+         * Many pieces get the same rank. Among those the order is by document and section, so that
+         * the same question gives the same list every time and after every ingestion.
          */
         private static final String SQL = """
                 select id::text, content, metadata ->> 'document' as document, metadata ->> 'section' as section,
@@ -43,7 +43,7 @@ public interface KeywordSearch {
                  where to_tsvector('english', content) @@ words
                    and metadata ->> 'audience' = any (string_to_array(?, ','))
                    and metadata ->> 'status' = 'CURRENT'
-                 order by score desc, id
+                 order by score desc, document, section
                  limit ?
                 """.formatted(PolicyStoreConfig.TABLE);
 
