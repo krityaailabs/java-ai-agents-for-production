@@ -98,8 +98,8 @@ public class AccessTokens {
             return false;
         }
         try {
-            String held = this.tokens.get(asked.toString());
-            if (status == 401 && shown != null && held != null && !held.equals(shown)) {
+            // Another request was refused at the same moment and has fetched a token already: use that one.
+            if (status == 401 && this.tokens.containsKey(asked.toString())) {
                 return true;
             }
             return askAfter(asked, status, challenge);
