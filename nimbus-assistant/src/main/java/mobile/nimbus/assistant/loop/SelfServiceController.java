@@ -124,9 +124,6 @@ public class SelfServiceController {
                 throw fatal;
             }
         });
-        // When the reader is gone or the stream has been open too long, the run is told to stop.
-        emitter.onError(gone -> running.cancel(true));
-        emitter.onTimeout(() -> running.cancel(true));
         return ResponseEntity.ok(emitter);
     }
 
@@ -148,11 +145,8 @@ public class SelfServiceController {
                 // Not a reader who has gone: the event could not be written. That is a bug, and it is not hidden.
                 throw failed;
             }
-            // Nobody is reading. A thread is told to stop by interrupting it, and this is the run's thread.
-            if (!Thread.currentThread().isInterrupted()) {
-                log.info("STREAM the reader is gone, the run is cancelled: {}", gone.toString());
-                Thread.currentThread().interrupt();
-            }
+            // Nobody is reading. That happens all the time on a phone, and it is not an error.
+            log.debug("STREAM the reader is gone: {}", gone.toString());
         }
     }
 
