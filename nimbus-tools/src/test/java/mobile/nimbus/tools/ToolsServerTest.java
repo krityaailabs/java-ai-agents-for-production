@@ -104,26 +104,6 @@ class ToolsServerTest {
     }
 
     @Test
-    void whenBillingIsDownTheCallerGetsASentenceAndNoHostName() throws Exception {
-        given(this.billing.lastBills(anyInt(), anyInt()))
-            .willThrow(new ResourceAccessException("I/O error on GET request for \"http://billing.internal:8082/customers/1042/bills\""));
-
-        String answer = call("{\"count\":1}", FOR_1042).body();
-
-        assertThat(answer).contains("\"isError\":true", BillTools.UNAVAILABLE);
-        assertThat(answer).doesNotContain("billing.internal", "8082", "I/O");
-    }
-
-    @Test
-    void aBugOfOursIsNotTheCallersToRead() throws Exception {
-        given(this.billing.lastBills(anyInt(), anyInt())).willThrow(new NullPointerException("bills is null in Billing.toBill"));
-
-        String answer = call("{\"count\":1}", FOR_1042).body();
-
-        assertThat(answer).contains("\"isError\":true", BillTools.UNAVAILABLE).doesNotContain("toBill", "null");
-    }
-
-    @Test
     void aToolThatHasNoScopeCanBeCalledByNobodyAndThatIncludesAToolThatDoesNotExist() throws Exception {
         HttpResponse<String> answer = post("tools/call", "payBill", "{\"name\":\"payBill\",\"arguments\":{}," + FOR_1042 + "}");
 

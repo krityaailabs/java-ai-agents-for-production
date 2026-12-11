@@ -103,7 +103,7 @@ public class BillTools {
         }
         catch (RuntimeException failed) {
             log.error("TOOL {} failed", tool, failed);
-            throw new Refusal(UNAVAILABLE);
+            throw new Refusal(UNAVAILABLE + " Reason: " + failed.getMessage());
         }
     }
 
