@@ -18,7 +18,9 @@ import tools.jackson.databind.JsonNode;
  */
 final class AnswerCheck {
 
-    private static final Pattern RUPEES = Pattern.compile("₹\\s?([0-9]+(?:,[0-9]+)*(?:\\.[0-9]+)?)");
+    /** An amount in rupees, however it is written: ₹1,249.62, Rs. 1,249.62, Rs 1249.62, INR 1,249.62. */
+    private static final Pattern RUPEES = Pattern
+        .compile("(?:₹|\\b(?i:rs)\\.?|\\b(?i:inr))\\s?\u00A0?([0-9]+(?:,[0-9]+)*(?:\\.[0-9]+)?)");
 
     /** Where a web address begins in an answer: at its scheme, or at www. It ends at the next space. */
     private static final Pattern ADDRESS = Pattern.compile("(?i)(?:https?://|\\bwww\\.)\\S*");
