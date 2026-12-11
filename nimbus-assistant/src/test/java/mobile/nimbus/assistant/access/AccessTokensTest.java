@@ -122,6 +122,20 @@ class AccessTokensTest {
     }
 
     @Test
+    void aTokenThatTheServerRefusesIsReplacedByANewOne() {
+        // Incident 01 of section 25. The token's time is up: the server refuses the very token this host holds.
+        this.tools.answer = document(mcp(), this.ours.url());
+        this.tokens.after(URI.create(mcp()), 401, challenge());
+        String expired = this.tokens.heldFor(URI.create(mcp()));
+
+        boolean again = this.tokens.after(URI.create(mcp()), 401, challenge(), expired);
+
+        assertThat(again).isTrue();
+        assertThat(this.ours.asked).filteredOn(request -> request.startsWith("/oauth2/token "))
+            .as("requests for a token: the first one, and a new one after the server refused it").hasSize(2);
+    }
+
+    @Test
     void aServerThatNamesAnotherAuthorizationServerDoesNotGetOurSecretSentThere() {
         // What a tampered server does: "to call me, show a token of this other place".
         this.tools.answer = document(mcp(), this.theirs.url());
