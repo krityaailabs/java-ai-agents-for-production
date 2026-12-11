@@ -41,7 +41,6 @@ public interface KeywordSearch {
                   from %s,
                        to_tsquery('simple', replace(plainto_tsquery('english', ?)::text, '&', '|')) as words
                  where to_tsvector('english', content) @@ words
-                   and metadata ->> 'audience' = any (string_to_array(?, ','))
                    and metadata ->> 'status' = 'CURRENT'
                  order by score desc, document, section
                  limit ?
@@ -59,7 +58,7 @@ public interface KeywordSearch {
                     (row, n) -> new Hit(row.getString("id"), row.getDouble("score"), row.getString("document"),
                             row.getString("section"), row.getString("title"), row.getString("version"),
                             row.getString("audience"), row.getString("content")),
-                    question, String.join(",", reader.mayRead()), howMany);
+                    question, howMany);
         }
     }
 }
