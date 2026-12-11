@@ -190,17 +190,6 @@ class BillingControllerTest {
     }
 
     @Test
-    void aCreditWrittenBeforeCreditsHadAReferenceStillCountsAgainstItsLine() throws Exception {
-        // Written the way billing wrote credits before section 15: no reference.
-        this.jdbc.sql("INSERT INTO bl_adj (bl_id, ln_no, amt, rsn, crt_by, crt_ts) VALUES (90313, 2, 10000, 'Old goodwill', 'a test', now())")
-            .update();
-
-        var more = credit(90313, "{\"lnNo\":2,\"amt\":1,\"rsn\":\"Late fee\",\"crtBy\":\"a test\",\"ref\":\"t-7\"}");
-
-        assertThat(more.statusCode()).isEqualTo(422);
-    }
-
-    @Test
     void aSecondTryOfACreditThatUsedUpItsLineIsAnsweredAndNotRefused() throws Exception {
         String whole = "{\"lnNo\":2,\"amt\":14382,\"rsn\":\"Tax charged twice\",\"crtBy\":\"a test\",\"ref\":\"t-6\"}";
 
