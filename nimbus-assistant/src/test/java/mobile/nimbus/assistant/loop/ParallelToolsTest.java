@@ -145,21 +145,13 @@ class ParallelToolsTest {
     static class FiveSeconds extends MeetingTool {
 
         volatile boolean interrupted;
-        private final CountDownLatch cutOff = new CountDownLatch(1);
 
         FiveSeconds(String name) {
             super(name, null);
         }
 
-        /** The loop interrupts and moves on; the interrupt reaches this thread a moment later. */
         boolean wasCutOff() {
-            try {
-                return this.cutOff.await(2, TimeUnit.SECONDS);
-            }
-            catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
+            return this.interrupted;
         }
 
         @Override
@@ -170,7 +162,6 @@ class ParallelToolsTest {
             }
             catch (InterruptedException cutOff) {
                 this.interrupted = true;
-                this.cutOff.countDown();
                 throw new IllegalStateException("cut off", cutOff);
             }
         }
