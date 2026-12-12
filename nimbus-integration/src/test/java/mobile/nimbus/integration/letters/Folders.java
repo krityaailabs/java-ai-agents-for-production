@@ -52,7 +52,9 @@ final class Folders {
             return List.of();
         }
         try (Stream<Path> files = Files.list(dir)) {
-            return files.filter(Files::isRegularFile).map(f -> f.getFileName().toString()).sorted().toList();
+            // Not the files that the route is still writing (".writing-…"): a letter counts once it has its own name.
+            return files.filter(Files::isRegularFile).map(f -> f.getFileName().toString())
+                .filter(name -> !name.startsWith(".")).sorted().toList();
         }
         catch (IOException ex) {
             throw new UncheckedIOException(ex);

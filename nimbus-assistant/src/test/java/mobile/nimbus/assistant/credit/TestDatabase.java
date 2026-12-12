@@ -49,7 +49,7 @@ final class TestDatabase {
         return new mobile.nimbus.assistant.guard.Switches(client(), Duration.ofSeconds(30), Duration.ofMillis(500));
     }
 
-    static Credits credits(DriverManagerDataSource source) {
+    static Credits credits(javax.sql.DataSource source) {
         JdbcClient jdbc = JdbcClient.create(source);
         return new Credits(jdbc, new DataSourceTransactionManager(source), new CreditAudit(jdbc), Duration.ofHours(72));
     }

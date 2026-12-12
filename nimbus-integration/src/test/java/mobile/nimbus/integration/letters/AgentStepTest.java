@@ -39,7 +39,8 @@ class AgentStepTest {
                 {"letterId":"L-7","team":"porting","customerId":1210,"billId":null,"question":"","dropped":[]}""");
         FOLDERS.drop("L-7", "Will I get a final bill before you release my number? Customer 1210.");
 
-        Folders.waitFor(() -> !FOLDERS.in("porting").isEmpty(), Duration.ofSeconds(10));
+        // The route writes ".writing-L-7.txt" first and then renames it: wait for the letter's own name (final pass, 2026-12-12).
+        Folders.waitFor(() -> FOLDERS.in("porting").contains("L-7.txt"), Duration.ofSeconds(10));
 
         assertThat(FOLDERS.in("porting")).containsExactly("L-7.txt");
         // The rules would have said billing: the letter has the word "bill".

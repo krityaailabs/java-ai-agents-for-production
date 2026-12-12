@@ -104,7 +104,14 @@ public class ReplayServer implements DisposableBean {
     public ReplayServer(ReplayProperties properties) throws IOException {
         this.properties = properties;
         loadRecordings();
-        this.server = HttpServer.create(new InetSocketAddress("localhost", properties.port()), 0);
+        try {
+            this.server = HttpServer.create(new InetSocketAddress("localhost", properties.port()), 0);
+        }
+        catch (java.net.BindException taken) {
+            // Said plainly: otherwise the start fails three beans further up, at the first one that needs this server.
+            throw new IllegalStateException("The replay server cannot listen on port " + properties.port()
+                    + ": another program has it (often a second run of the same tests). Stop it, or set nimbus.replay.port.", taken);
+        }
         this.server.createContext("/", this::handle);
         this.server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         this.server.start();

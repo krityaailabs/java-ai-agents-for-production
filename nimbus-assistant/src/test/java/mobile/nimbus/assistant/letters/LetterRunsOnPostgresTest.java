@@ -11,12 +11,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import com.zaxxer.hikari.HikariDataSource;
 import mobile.nimbus.assistant.letters.LetterRuns.Claim;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -33,11 +34,24 @@ class LetterRunsOnPostgresTest {
 
     static LetterRuns runs;
 
+    static HikariDataSource source;
+
     @BeforeAll
     static void theTablesOfTheAssistant() {
-        var source = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        // A pool, as the service has: a new connection for each of the 400 claims would use up the machine's local
+        // ports when the tests run several times in a row (final pass, 2026-12-12).
+        source = new HikariDataSource();
+        source.setJdbcUrl(postgres.getJdbcUrl());
+        source.setUsername(postgres.getUsername());
+        source.setPassword(postgres.getPassword());
+        source.setMaximumPoolSize(25);
         new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(source);
         runs = new LetterRuns(JdbcClient.create(source), Duration.ofMinutes(2), Clock.systemUTC());
+    }
+
+    @AfterAll
+    static void closeThePool() {
+        source.close();
     }
 
     @Test

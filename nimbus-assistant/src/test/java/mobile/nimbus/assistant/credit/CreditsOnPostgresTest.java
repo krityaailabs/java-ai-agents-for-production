@@ -11,14 +11,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import com.zaxxer.hikari.HikariDataSource;
 import mobile.nimbus.assistant.credit.Credits.Credit;
 import mobile.nimbus.assistant.loop.Parked;
 import mobile.nimbus.assistant.loop.Proposal;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -43,7 +44,7 @@ class CreditsOnPostgresTest {
 
     @BeforeAll
     static void theTablesOfTheAssistant() {
-        var source = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        var source = source();
         // The two files in the order that the service runs them (section 17 added the second).
         var schema = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"), new ClassPathResource("schema-postgresql.sql"));
         schema.execute(source);
@@ -155,16 +156,21 @@ class CreditsOnPostgresTest {
     void twentyRequestsForOneChargeAtTheSameMomentOpenOneProposal() throws Exception {
         List<String> said = new java.util.concurrent.CopyOnWriteArrayList<>();
         var together = new CountDownLatch(1);
+        List<Future<?>> asked = new ArrayList<>();
         try (ExecutorService customers = Executors.newFixedThreadPool(20)) {
             for (int n = 0; n < 20; n++) {
                 String reference = "twenty-" + n;
-                customers.submit(() -> {
+                asked.add(customers.submit(() -> {
                     together.await();
                     said.add(credits.park(onBill(reference, 92000)));
                     return null;
-                });
+                }));
             }
             together.countDown();
+        }
+        // A request that failed fails the test with its own exception, and not later as a credit that is missing.
+        for (Future<?> one : asked) {
+            one.get();
         }
 
         List<Credit> all = new ArrayList<>();
@@ -200,18 +206,22 @@ class CreditsOnPostgresTest {
         }
         List<String> claimed = new java.util.concurrent.CopyOnWriteArrayList<>();
         var together = new CountDownLatch(1);
+        List<Future<?>> passes = new ArrayList<>();
         try (ExecutorService instances = Executors.newFixedThreadPool(2)) {
             for (int i = 0; i < 2; i++) {
-                instances.submit(() -> {
+                passes.add(instances.submit(() -> {
                     together.await();
                     // Small passes, many of them, so that the two meet on the same rows.
                     for (int pass = 0; pass < 10; pass++) {
                         claimed.addAll(credits.claimStuck(Instant.now(), Duration.ofMinutes(1), Duration.ofMinutes(5), 8, 3));
                     }
                     return null;
-                });
+                }));
             }
             together.countDown();
+        }
+        for (Future<?> one : passes) {
+            one.get();
         }
 
         // All thirty, each once: a row that one instance had locked was passed over by the other, and then held by its lease.
@@ -313,8 +323,29 @@ class CreditsOnPostgresTest {
         }
     }
 
-    static DriverManagerDataSource source() {
-        return new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+    static HikariDataSource pool;
+
+    /**
+     * A pool, as the service has. A new connection for every statement (DriverManagerDataSource) leaves each closed
+     * one in TIME_WAIT for two minutes; after a few runs in a row the machine has no local port left, and a request
+     * fails with "Address already in use" (final pass, 2026-12-12). Twenty-five: the twenty requests of one test at once.
+     */
+    static synchronized HikariDataSource source() {
+        if (pool == null) {
+            pool = new HikariDataSource();
+            pool.setJdbcUrl(postgres.getJdbcUrl());
+            pool.setUsername(postgres.getUsername());
+            pool.setPassword(postgres.getPassword());
+            pool.setMaximumPoolSize(25);
+        }
+        return pool;
+    }
+
+    @AfterAll
+    static void closeThePool() {
+        if (pool != null) {
+            pool.close();
+        }
     }
 
     @Test
@@ -341,7 +372,7 @@ class CreditsOnPostgresTest {
     // Section 17: two requests under one key, on two instances, at the same moment.
     @Test
     void twentyRequestsUnderOneKeyAtTheSameMomentStartOneRun() throws Exception {
-        var source = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        var source = source();
         Runs runs = new Runs(JdbcClient.create(source), new org.springframework.jdbc.datasource.DataSourceTransactionManager(source),
                 Duration.ofMinutes(2));
         var together = new CountDownLatch(1);
