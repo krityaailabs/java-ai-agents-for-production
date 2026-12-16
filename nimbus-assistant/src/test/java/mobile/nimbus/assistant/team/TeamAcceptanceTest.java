@@ -120,4 +120,12 @@ class TeamAcceptanceTest {
         assertThat(reply.answer()).isBlank();
     }
 
+    @Test
+    void theRouterAsksTheRulesSpecialistWhenAQuestionIsForBoth() {
+        Reply reply = ask("router", "owe-and-late");
+
+        assertThat(reply.ended()).isEqualTo("BOTH");
+        assertThat(one("owe-and-late").score(reply.answer())).isEqualTo(Outcome.RIGHT);
+    }
+
 }

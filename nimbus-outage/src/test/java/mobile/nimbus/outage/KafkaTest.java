@@ -76,7 +76,7 @@ class KafkaTest extends WithBrokerAndDatabase {
 
     /** What a group that is moved back reads: the same records again. The note of each event makes that harmless. */
     @Test
-    void aRecordThatIsReadAgainIsOneTextMessage() {
+    void aRecordThatIsReadAgainIsOneTextMessageAndThatIdWithOtherContentChangesNothing() {
         String line = "+915557088888";
         this.kafka.send(KafkaLineEvents.TOPIC, line, event("kr-1", line, "DOWN", 1));
         this.kafka.send(KafkaLineEvents.TOPIC, line, event("kr-1", line, "DOWN", 1));
@@ -85,6 +85,13 @@ class KafkaTest extends WithBrokerAndDatabase {
         await(() -> count("SELECT count(*) FROM outage.incident WHERE tower = 'T-7001' AND state = 'NOTIFIED'") >= 1);
         assertThat(count("SELECT count(*) FROM outage.sms_out WHERE line = ?", line)).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM outage.seen_event WHERE event_id = 'kr-1'")).isEqualTo(1);
+        // The text and the incident are one either way, because a line joins its tower's incident once. What only the note
+        // keeps out is the same id with other content: this class does not compare the events' numbers, so nothing else would.
+        // The event after it is of another line, with the same key so that the same consumer reads it next.
+        this.kafka.send(KafkaLineEvents.TOPIC, line, event("kr-1", line, "DOWN", 2));
+        this.kafka.send(KafkaLineEvents.TOPIC, line, event("kr-2", "+915557088889", "DOWN", 1));
+        await(() -> count("SELECT count(*) FROM outage.seen_event WHERE event_id = 'kr-2'") == 1);
+        assertThat(count("SELECT seq FROM outage.line_state WHERE line = ?", line)).isEqualTo(1);
     }
 
     @Test

@@ -44,6 +44,8 @@ class ProvisioningProbe {
             for (int attempt = 1; attempt <= 6; attempt++) {
                 HttpResponse<String> answer = send(busy.request());
                 if (answer.statusCode() == busy.status()) {
+                    // Another HTTP 500 is not the busy fault: it is not recorded as one.
+                    assertThat(saysBusy(answer.body())).as("HTTP %d, but not the busy fault: %s", busy.status(), whatItSaid(answer)).isTrue();
                     write(busy, answer);
                     break;
                 }
@@ -95,6 +97,11 @@ class ProvisioningProbe {
     private static void write(Example example, HttpResponse<String> answer) throws Exception {
         Files.writeString(example.responseFile(), answer.body().strip().replace("\r\n", "\n") + "\n");
         Recorded.status(example.name(), answer.statusCode());
+    }
+
+    /** The busy fault is the one that says busy in its fault string. */
+    static boolean saysBusy(String body) {
+        return body.matches("(?is).*<faultstring>[^<]*busy[^<]*</faultstring>.*");
     }
 
     private static String whatItSaid(HttpResponse<String> answer) {

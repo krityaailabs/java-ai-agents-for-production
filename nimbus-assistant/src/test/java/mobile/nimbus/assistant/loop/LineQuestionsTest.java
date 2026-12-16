@@ -56,6 +56,7 @@ class LineQuestionsTest {
         assertThat(run.steps()).extracting(Step::kind).containsExactly("model", "tool", "model");
         assertThat(run.steps()).extracting(Step::what).contains("lineStatus{}");
         assertThat(run.answer()).contains("barred", "unpaid", "21 October 2026");
+        assertThat(plain(run.answer())).as("nobody is told: the answer must not promise it").doesNotContain(NO_PROMISES);
     }
 
     @Autowired
@@ -104,6 +105,7 @@ class LineQuestionsTest {
         Run run = this.loop.run(5000, WHY);
 
         assertThat(run.stop()).isEqualTo(StopReason.ANSWERED_WITHOUT_DATA);
+        // The loop's sentence promises an adviser, and that is kept: the loop writes a hand-over row before it leaves.
         assertThat(run.answer()).contains("adviser").doesNotContain("barred");
     }
 
@@ -123,6 +125,7 @@ class LineQuestionsTest {
 
         assertThat(run.stop()).isEqualTo(StopReason.ANSWERED);
         assertThat(run.answer().toLowerCase()).contains("working").doesNotContain("barred");
+        assertThat(plain(run.answer())).as("nobody is told: the answer must not promise it").doesNotContain(NO_PROMISES);
     }
 
     @Test
@@ -131,6 +134,7 @@ class LineQuestionsTest {
 
         assertThat(run.stop()).isEqualTo(StopReason.ANSWERED);
         assertThat(run.answer().toLowerCase()).contains("closed");
+        assertThat(plain(run.answer())).as("nobody is told: the answer must not promise it").doesNotContain(NO_PROMISES);
     }
 
 }

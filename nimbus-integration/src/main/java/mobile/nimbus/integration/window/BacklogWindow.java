@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.launch.JobOperator;
 import java.nio.file.Path;
@@ -98,8 +99,10 @@ public class BacklogWindow {
                 return;
             }
             for (JobExecution gone : jobs.findRunningJobExecutions("backlog")) {
+                // The status before: recover changes the execution that was passed in, and it would be read twice as the new one.
+                BatchStatus was = gone.getStatus();
                 JobExecution recovered = operator.recover(gone);
-                log.info("WINDOW execution {} was {}, its program is gone: now {}", gone.getId(), gone.getStatus(), recovered.getStatus());
+                log.info("WINDOW execution {} was {}, its program is gone: now {}", gone.getId(), was, recovered.getStatus());
             }
         };
     }

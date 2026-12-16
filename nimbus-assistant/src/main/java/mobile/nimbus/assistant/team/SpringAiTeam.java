@@ -79,7 +79,7 @@ public class SpringAiTeam implements Design {
      *
      * @param hops where a call of the supervisor is noted; null for a tool of a specialist
      */
-    private record Asked(Tool tool, int customerId, List<String> hops) implements ToolCallback {
+    record Asked(Tool tool, int customerId, List<String> hops) implements ToolCallback {
 
         @Override
         public ToolDefinition getToolDefinition() {

@@ -16,7 +16,7 @@ what it answered on the day we asked: one request and one response for each case
 - To record again on purpose, add `-Dnimbus.contract.write=true`, read the difference with
   `git diff contracts/provisioning`, and commit it with the change to the translation that it needs.
   Read it before you commit it: in record mode the first HTTP 500 that the working request gets is
-  taken for the busy fault, whatever its text says.
+  taken for the busy fault only if its fault string says busy; any other text stops the run.
 
 The case `busy` cannot be asked for. The probe sends a request up to six times and waits for
 the fault to come by.

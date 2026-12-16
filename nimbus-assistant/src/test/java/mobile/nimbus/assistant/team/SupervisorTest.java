@@ -1,8 +1,12 @@
 package mobile.nimbus.assistant.team;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -15,6 +19,8 @@ import mobile.nimbus.assistant.loop.Model;
 import mobile.nimbus.assistant.loop.ModelWire.Reply;
 import mobile.nimbus.assistant.loop.ModelWire.Usage;
 import mobile.nimbus.assistant.loop.Tool;
+import mobile.nimbus.assistant.policy.PolicyAnswers;
+import mobile.nimbus.assistant.policy.PolicyIndex.Hit;
 import mobile.nimbus.assistant.team.Specialists.HandBack;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -195,6 +201,66 @@ class SupervisorTest {
         // As data, the same amount is a number in the result of askBills.
         assertThat(data.ended()).isEqualTo("ANSWERED");
         assertThat(data.answer()).contains("₹1,249.62");
+    }
+
+    /** The bills specialist of these tests: it calls its tool once, then says what the test says. */
+    private static HandBack billsSaying(String finalAnswer, Budget budget) {
+        Model model = (instructions, conversation, tools, timeout) ->
+                conversation.stream().anyMatch(item -> item.has("output")) ? says(finalAnswer) : asksFor("amountDue", "{}");
+        var parts = new TeamParts(model, List.of(new AmountDue()), name -> name, budget, budget);
+        return new Specialists(parts, question -> new HandBack(true, "unused", List.of())).bills(1042, "What do I owe?");
+    }
+
+    @Test
+    void theBillsSpecialistVouchesForTheAmountsOfAnAnswerThatItsCheckPassed() {
+        HandBack back = billsSaying("You owe ₹1,249.62.", ROOMY);
+
+        assertThat(back.answered()).isTrue();
+        assertThat(back.amounts()).usingComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+            .containsExactly(new BigDecimal("1249.62"));
+    }
+
+    @Test
+    void theBillsSpecialistVouchesForNothingWhenItsLoopDidNotEndAnswered() {
+        // ₹999 is in no tool result, so the check holds the answer back and the loop ends UNVERIFIED.
+        HandBack back = billsSaying("You owe ₹999.", ROOMY);
+
+        assertThat(back.answered()).isFalse();
+        assertThat(back.amounts()).isEmpty();
+    }
+
+    @Test
+    void theBillsSpecialistVouchesForNothingWhenItsCheckIsSwitchedOff() {
+        // The loop ends ANSWERED, but nobody compared the amounts with the tool results, so nothing is vouched for.
+        HandBack back = billsSaying("You owe ₹1,249.62.", new Budget(6, 1_000_000, Duration.ofSeconds(30), false, 1));
+
+        assertThat(back.answered()).isTrue();
+        assertThat(back.amounts()).isEmpty();
+    }
+
+    @Test
+    void theRulesSpecialistVouchesOnlyForAmountsThatStandInThePiecesItWasGiven() {
+        PolicyAnswers answers = mock(PolicyAnswers.class);
+        var piece = new Hit("late-1", 1.0, "late-payment", "2", "Late fee", "1", "customer", "A late fee of ₹100 is added.");
+        when(answers.pieces(any(), any())).thenReturn(List.of(piece));
+        when(answers.answer(any(), any(), any(), any()))
+            .thenReturn(new PolicyAnswers.Answer("The fee is ₹100, and ₹250 as a deposit.", true, List.of()));
+        var parts = new TeamParts((instructions, conversation, tools, timeout) -> says("unused"), List.of(new AmountDue()), name -> name,
+                ROOMY, ROOMY);
+
+        HandBack back = new Specialists(parts, answers, "prompt").rules("What if I pay late?");
+
+        assertThat(back.amounts()).usingComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+            .containsExactly(new BigDecimal("100"));
+    }
+
+    @Test
+    void springAisToolsAskForTheCustomerOfTheRequestAndNotForAFixedOne() {
+        var tool = new AmountDue();
+
+        new SpringAiTeam.Asked(tool, 2077, null).call("{}");
+
+        assertThat(tool.askedFor).containsExactly(2077);
     }
 
 }

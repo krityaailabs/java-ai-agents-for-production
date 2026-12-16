@@ -13,6 +13,9 @@ import mobile.nimbus.assistant.access.AccessTokens;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -51,6 +54,9 @@ public class McpWire {
 
     private final Duration timeout;
 
+    /** A tool that may take longer than the others: its name, and how long this host waits for it. */
+    private final Map<String, Duration> timeouts;
+
     private final AccessTokens tokens;
 
     private final String clientName;
@@ -58,17 +64,30 @@ public class McpWire {
     @Autowired
     public McpWire(@Value("${nimbus.tools.url:http://localhost:8085/mcp}") String url,
             @Value("${nimbus.tools.timeout:3s}") Duration timeout,
-            @Qualifier("selfServiceTokens") AccessTokens tokens) {
-        this(url, timeout, tokens, "nimbus-selfservice");
+            @Qualifier("selfServiceTokens") AccessTokens tokens, Environment environment) {
+        this(url, timeout, tokens, "nimbus-selfservice",
+                Binder.get(environment).bind("nimbus.tools.timeouts", Bindable.mapOf(String.class, Duration.class)).orElse(Map.of()));
+    }
+
+    public McpWire(String url, Duration timeout, AccessTokens tokens) {
+        this(url, timeout, tokens, "nimbus-selfservice", Map.of());
     }
 
     /**
      * @param clientName what this client calls itself to the server. It is a courtesy, not a proof: the token is the proof.
      */
     public McpWire(String url, Duration timeout, AccessTokens tokens, String clientName) {
+        this(url, timeout, tokens, clientName, Map.of());
+    }
+
+    /**
+     * @param timeouts for the tools that need more time than {@code timeout}: one request for such a tool may take as long as it says
+     */
+    public McpWire(String url, Duration timeout, AccessTokens tokens, String clientName, Map<String, Duration> timeouts) {
         this.clientName = clientName;
         this.url = URI.create(url);
         this.timeout = timeout;
+        this.timeouts = Map.copyOf(timeouts);
         this.tokens = tokens;
     }
 
@@ -145,8 +164,9 @@ public class McpWire {
     }
 
     private HttpResponse<String> post(String method, String name, ObjectNode body, String token) {
+        Duration timeout = name == null ? this.timeout : this.timeouts.getOrDefault(name, this.timeout);
         HttpRequest.Builder post = HttpRequest.newBuilder(this.url)
-            .timeout(this.timeout)
+            .timeout(timeout)
             .header("Content-Type", "application/json")
             .header("Accept", "application/json, text/event-stream")
             .header("MCP-Protocol-Version", VERSION)
@@ -163,11 +183,11 @@ public class McpWire {
         java.util.concurrent.CompletableFuture<HttpResponse<String>> call = this.http.sendAsync(post.build(),
                 HttpResponse.BodyHandlers.ofString());
         try {
-            return call.get(this.timeout.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+            return call.get(timeout.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
         }
         catch (java.util.concurrent.TimeoutException late) {
             call.cancel(true);
-            throw new IllegalStateException("The tools server at " + this.url + " did not answer within " + this.timeout.toMillis() + " ms", late);
+            throw new IllegalStateException("The tools server at " + this.url + " did not answer within " + timeout.toMillis() + " ms", late);
         }
         catch (InterruptedException interrupted) {
             call.cancel(true);

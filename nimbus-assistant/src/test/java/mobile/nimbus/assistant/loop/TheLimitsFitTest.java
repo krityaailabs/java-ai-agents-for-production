@@ -38,7 +38,7 @@ class TheLimitsFitTest {
             toolsServer.load(in);
         }
         Duration thePlatformMayTake = of(toolsServer, "nimbus.lines.deadline");
-        Duration thisHostWaits = of(classpath("/application-lines.properties"), "nimbus.tools.timeout");
+        Duration thisHostWaits = of(classpath("/application-lines.properties"), "nimbus.tools.timeouts.lineStatus");
         Duration aRunMayTake = of(classpath("/application.properties"), "nimbus.loop.max-duration");
 
         assertThat(thisHostWaits).as("the host gives up before the tools server does").isGreaterThan(thePlatformMayTake);

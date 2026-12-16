@@ -1,5 +1,8 @@
 package mobile.nimbus.outage;
 
+import java.time.Duration;
+
+import io.github.resilience4j.retry.Retry;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
@@ -35,12 +38,19 @@ class KafkaLineEvents {
 
     private final LineEvents events;
 
+    /** The same retry as on RabbitMQ: for the one failure that may turn out differently, the database was not there. */
+    private final Retry patience;
+
     /** For the lectures: the consumer of this partition is slower than the others, as one always is somewhere. */
     private final int slowPartition;
 
-    KafkaLineEvents(LineEvents events, @Value("${nimbus.outage.lab.slow-partition:-1}") int slowPartition) {
+    KafkaLineEvents(LineEvents events, @Value("${nimbus.outage.lab.slow-partition:-1}") int slowPartition,
+            @Value("${nimbus.outage.retry.max-attempts:5}") int maxAttempts,
+            @Value("${nimbus.outage.retry.first-wait:200ms}") Duration firstWait,
+            @Value("${nimbus.outage.retry.max-wait:2s}") Duration maxWait) {
         this.events = events;
         this.slowPartition = slowPartition;
+        this.patience = LineEventListener.patience(maxAttempts, firstWait, maxWait);
     }
 
     /** Three consumers: one for each partition of the topic. */
@@ -51,7 +61,7 @@ class KafkaLineEvents {
         if (record.partition() == this.slowPartition) {
             pause(5);
         }
-        this.events.handle(event);
+        this.patience.executeRunnable(() -> this.events.handle(event));
     }
 
     private static void pause(long millis) {

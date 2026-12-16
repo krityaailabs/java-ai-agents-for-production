@@ -10,6 +10,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -113,18 +114,33 @@ class RememberedLinesTest {
     }
 
     @Test
-    // Both get an answer. Whether the second waits for the first or asks the platform too is not pinned here:
-    // either design passes, and lecture 18.5 says which one this class has, and why.
+    // Each asks for itself: the second does not wait for the first, as lecture 18.5 says. The system behind lets
+    // nobody out until both have arrived, so a second question that waited would never get there.
     void twoQuestionsAtTheSameMomentBothGetAnAnswer() throws Exception {
-        this.script.add(barred());
+        var bothInside = new CountDownLatch(2);
+        var calls = new AtomicInteger();
+        Lines slow = (customerId, callerWaits) -> {
+            calls.incrementAndGet();
+            bothInside.countDown();
+            try {
+                if (!bothInside.await(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("the second question did not come to the network: it waited");
+                }
+            }
+            catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            return new Known(barred().line(), this.now.get());
+        };
+        Lines remembering = new RememberedLines(slow, Duration.ofSeconds(60), this.now::get);
         var together = new CountDownLatch(1);
         try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<LineAnswer>> both = List.of(threads.submit(() -> {
                 together.await();
-                return this.lines.of(1105);
+                return remembering.of(1105);
             }), threads.submit(() -> {
                 together.await();
-                return this.lines.of(1105);
+                return remembering.of(1105);
             }));
             together.countDown();
 
@@ -132,10 +148,10 @@ class RememberedLinesTest {
                 assertThat(one.get()).isInstanceOf(Known.class);
             }
         }
-        // One call or two, depending on who was first. Never none, and never a third.
-        assertThat(this.asked.get()).isBetween(1, 2);
-        this.lines.of(1105);
-        assertThat(this.asked.get()).isBetween(1, 2);
+        assertThat(calls).hasValue(2);
+        // Then the answer is in memory, and the third question does not go to the network.
+        remembering.of(1105);
+        assertThat(calls).hasValue(2);
     }
 
     @Test

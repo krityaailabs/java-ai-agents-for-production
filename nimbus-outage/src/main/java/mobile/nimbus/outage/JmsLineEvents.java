@@ -1,7 +1,11 @@
 package mobile.nimbus.outage;
 
+import java.time.Duration;
+
+import io.github.resilience4j.retry.Retry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jms.annotation.JmsListener;
 import org.springframework.messaging.handler.annotation.Header;
@@ -27,8 +31,14 @@ class JmsLineEvents {
 
     private final LineEvents events;
 
-    JmsLineEvents(LineEvents events) {
+    /** The same retry as on RabbitMQ: for the one failure that may turn out differently, the database was not there. */
+    private final Retry patience;
+
+    JmsLineEvents(LineEvents events, @Value("${nimbus.outage.retry.max-attempts:5}") int maxAttempts,
+            @Value("${nimbus.outage.retry.first-wait:200ms}") Duration firstWait,
+            @Value("${nimbus.outage.retry.max-wait:2s}") Duration maxWait) {
         this.events = events;
+        this.patience = LineEventListener.patience(maxAttempts, firstWait, maxWait);
     }
 
     @JmsListener(destination = QUEUE, concurrency = "${nimbus.outage.jms.concurrency:3}")
@@ -36,6 +46,7 @@ class JmsLineEvents {
         if (deliveries != null && deliveries > 1) {
             log.info("OUTAGE delivery {} of this message", deliveries);
         }
-        this.events.handle(JSON.readValue(body, LineEvent.class));
+        LineEvent event = JSON.readValue(body, LineEvent.class);
+        this.patience.executeRunnable(() -> this.events.handle(event));
     }
 }
