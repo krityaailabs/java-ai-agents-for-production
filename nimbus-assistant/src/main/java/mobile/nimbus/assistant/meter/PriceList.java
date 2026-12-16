@@ -26,6 +26,13 @@ public record PriceList(String asOf, Map<String, Price> models, Map<String, BigD
     public PriceList {
         models = models == null ? Map.of() : Map.copyOf(models);
         tiers = tiers == null ? Map.of() : Map.copyOf(tiers);
+        models.forEach((model, price) -> {
+            if (!price.complete()) {
+                // At the start, with the name in it, and not as a NullPointerException inside the first customer's call.
+                throw new IllegalArgumentException("nimbus.prices.models." + model + " needs all five prices: input, cached-input, "
+                        + "cache-write30m, cache-write12h, output (0 for a kind the model does not have; a name with a dot goes in [...])");
+            }
+        });
     }
 
     /**
@@ -34,6 +41,11 @@ public record PriceList(String asOf, Map<String, Price> models, Map<String, BigD
      */
     public record Price(BigDecimal input, BigDecimal cachedInput, BigDecimal cacheWrite30m, BigDecimal cacheWrite12h,
             BigDecimal output) {
+
+        boolean complete() {
+            return this.input != null && this.cachedInput != null && this.cacheWrite30m != null && this.cacheWrite12h != null
+                    && this.output != null;
+        }
     }
 
     /**

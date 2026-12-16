@@ -7,6 +7,7 @@ import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationFilter;
 import mobile.nimbus.assistant.loop.ModelWire.Usage;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.EmptyUsage;
 import org.springframework.ai.chat.observation.ChatModelObservationContext;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.embedding.observation.EmbeddingModelObservationContext;
@@ -57,6 +58,10 @@ public class CostFilter implements ObservationFilter {
         }
         if (context instanceof ChatModelObservationContext call && call.getResponse() != null) {
             ChatResponseMetadata metadata = call.getResponse().getMetadata();
+            if (!counted(metadata.getUsage())) {
+                // Spring AI gives an answer without counts an empty usage, not none. A call we cannot price is not free.
+                return Optional.empty();
+            }
             ChatOptions options = call.getRequest().getOptions();
             String model = metadata.getModel() != null && !metadata.getModel().isEmpty() ? metadata.getModel()
                     : options == null ? null : options.getModel();
@@ -79,6 +84,10 @@ public class CostFilter implements ObservationFilter {
             return Optional.of(spend(model, null, new TokenUse(input, 0, 0, 0, 0, 0)));
         }
         return Optional.empty();
+    }
+
+    private static boolean counted(org.springframework.ai.chat.metadata.Usage usage) {
+        return usage != null && !(usage instanceof EmptyUsage);
     }
 
     private Spend spend(String model, String tier, TokenUse use) {

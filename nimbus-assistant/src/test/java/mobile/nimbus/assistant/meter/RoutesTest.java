@@ -60,4 +60,11 @@ class RoutesTest extends ProviderStandIn {
             assertThat(asBefore.has("service_tier")).isFalse();
         }
     }
+
+    @Test
+    void cacheOffInThePropertiesReachesTheRequest() {
+        JsonNode body = sentWith(new Routes(Map.of("loop", new Routes.Route("", "", "off"))));
+
+        assertThat(body.path("prompt_cache_options").path("mode").asString()).isEqualTo("explicit");
+    }
 }

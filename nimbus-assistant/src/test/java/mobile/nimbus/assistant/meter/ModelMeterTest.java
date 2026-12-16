@@ -222,4 +222,27 @@ class ModelMeterTest {
                 null);
         assertThat(TokenUse.of(reply.usage().details())).isEqualTo(new TokenUse(1000, 600, 300, 0, 100, 40));
     }
+
+    @Test
+    void aCallThatEndedWithoutAnyCountIsCountedOnItsOwnUnderItsFeature() {
+        Observation.createNotStarted(new Task.Convention(), () -> new Task("selfservice", true), this.observations).observe(() -> {
+            var call = new ModelCall("gpt-6-luna");
+            call.reply(new Reply(503, List.of(), new Usage(0, 0, null, null, null), "busy"));
+            Observation.createNotStarted("gen_ai.client.operation", () -> call, this.observations).observe(() -> {
+            });
+        });
+
+        assertThat(this.meters.find("nimbus.model.uncounted").tag("feature", "selfservice").counter().count()).isEqualTo(1);
+        assertThat(this.meters.find("nimbus.model.cost").counter()).isNull();
+    }
+
+    @Test
+    void workThatIsTakenOverIsMarkedSoThatItsCostCanBeReadApart() {
+        Tasks.asTask("credits", () -> {
+            call(CALL);
+            return "done";
+        });
+
+        assertThat(this.meters.find("nimbus.task.cost").tags("feature", "credits", "execution", "again").summary().count()).isEqualTo(1);
+    }
 }

@@ -47,7 +47,7 @@ public record TokenUse(long input, long cached, long write30m, long write12h, lo
         long writes = in.path("cache_write_tokens").asLong(0);
         JsonNode split = in.path("cache_write_tokens_details");
         long write12h = split.path("ttl_12h_tokens").asLong(0);
-        long write30m = split.has("ttl_30m_tokens") ? split.path("ttl_30m_tokens").asLong(0) : writes - write12h;
+        long write30m = split.has("ttl_30m_tokens") ? split.path("ttl_30m_tokens").asLong(0) : Math.max(0, writes - write12h);
         return new TokenUse(usage.path("input_tokens").asLong(0), in.path("cached_tokens").asLong(0), write30m, write12h,
                 usage.path("output_tokens").asLong(0), usage.path("output_tokens_details").path("reasoning_tokens").asLong(0));
     }
@@ -70,9 +70,12 @@ public record TokenUse(long input, long cached, long write30m, long write12h, lo
             long write12h = in.flatMap(details -> details._cacheWriteTokensDetails().asKnown())
                 .map(split -> known(split._ttl12hTokens()))
                 .orElse(0L);
+            // The provider's own count of the 30-minute writes, when it sends one.
+            long write30m = in.flatMap(details -> details._cacheWriteTokensDetails().asKnown())
+                .flatMap(split -> split._ttl30mTokens().asKnown())
+                .orElse(Math.max(0, writes - write12h));
             long reasoning = provider._outputTokensDetails().asKnown().map(details -> known(details._reasoningTokens())).orElse(0L);
-            // Spring AI's own count of writes may be missing while the provider's split is not: never below zero.
-            return new TokenUse(input, cached, Math.max(0, writes - write12h), write12h, output, reasoning);
+            return new TokenUse(input, cached, write30m, write12h, output, reasoning);
         }
         return new TokenUse(input, cached, writes, 0, output, 0);
     }

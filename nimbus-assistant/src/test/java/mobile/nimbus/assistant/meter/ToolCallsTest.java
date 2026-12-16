@@ -47,4 +47,11 @@ class ToolCallsTest {
 
         assertThat(tools()).containsExactly("unknown");
     }
+
+    @Test
+    void aToolThatBrokeAndWasTurnedIntoASentenceIsAnErrorOnItsMeter() {
+        ToolCalls.observed("recentBills", List.of("recentBills"), () -> "It cannot be fetched.", "It cannot be fetched."::equals);
+
+        assertThat(this.meters.find("nimbus.tool.call").timer().getId().getTag("error")).isEqualTo("ToolBroke");
+    }
 }

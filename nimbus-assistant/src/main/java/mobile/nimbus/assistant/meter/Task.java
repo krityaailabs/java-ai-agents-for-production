@@ -22,6 +22,9 @@ public final class Task extends Observation.Context implements Carrier {
 
     private volatile String outcome = "unknown";
 
+    /** Whether this is work that began in another process and is done again, or gone on with, here. */
+    private volatile boolean again;
+
     private final Carrier.Sum sum = new Carrier.Sum();
 
     Task(String feature) {
@@ -31,6 +34,14 @@ public final class Task extends Observation.Context implements Carrier {
     Task(String feature, boolean oneRun) {
         this.feature = feature;
         this.oneRun = oneRun;
+    }
+
+    void again() {
+        this.again = true;
+    }
+
+    String execution() {
+        return this.again ? "again" : "first";
     }
 
     boolean oneRun() {
@@ -80,7 +91,8 @@ public final class Task extends Observation.Context implements Carrier {
         public KeyValues getHighCardinalityKeyValues(Task task) {
             Carrier.Sum sum = task.sum();
             return KeyValues.of("nimbus.model.calls", String.valueOf(sum.calls()), "nimbus.cost.usd",
-                    sum.dollars().toPlainString(), "nimbus.cost.unpriced_calls", String.valueOf(sum.unpriced()));
+                    sum.dollars().toPlainString(), "nimbus.cost.unpriced_calls", String.valueOf(sum.unpriced()),
+                    "nimbus.task.execution", task.execution());
         }
 
         @Override

@@ -47,6 +47,11 @@ public class PolicyCosts {
             return this.attempts.stream().map(attempt -> attempt.judged().dollars()).reduce(BigDecimal.ZERO, BigDecimal::add);
         }
 
+        /** Calls of the answers and of the judge that the price list has no price for. */
+        public long unpriced() {
+            return this.attempts.stream().mapToLong(attempt -> attempt.answer().unpriced() + attempt.judged().unpriced()).sum();
+        }
+
         public long sum(java.util.function.ToLongFunction<Carrier.Sum> part) {
             return this.attempts.stream().mapToLong(attempt -> part.applyAsLong(attempt.answer())).sum();
         }
@@ -108,7 +113,7 @@ public class PolicyCosts {
     public String table(Report report) {
         long passed = report.passed();
         int n = report.attempts().size();
-        return """
+        String table = """
                 instructions %s, judge %s, %d take(s): %d answers, %d passed every check and the judge.
                 The answers: %d model calls, %d tokens in, %d out (%d of them reasoning). $%s.
                 The judge: $%s, kept apart: it is the measurement, not the work.
@@ -118,5 +123,8 @@ public class PolicyCosts {
                 report.sum(Carrier.Sum::reasoningTokens), report.answerDollars().setScale(6, RoundingMode.HALF_UP).toPlainString(),
                 report.judgeDollars().setScale(6, RoundingMode.HALF_UP).toPlainString(), AdviserCalls.per(report.answerDollars(), n),
                 AdviserCalls.per(report.answerDollars(), passed), this.prices.asOf());
+        long unpriced = report.unpriced();
+        return unpriced == 0 ? table
+                : table + "%d model calls had no price in the list and are not in the costs.\n".formatted(unpriced);
     }
 }

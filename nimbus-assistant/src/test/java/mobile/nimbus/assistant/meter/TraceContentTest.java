@@ -202,4 +202,36 @@ class TraceContentTest {
                 .doesNotContain(question).doesNotContain(probe));
         }
     }
+
+    /** The bill summary is streamed by Reactor, on threads of its own. Its model call still counts for its request. */
+    @Test
+    void aSummaryStreamedByReactorIsOneTaskWithItsModelCallInside() {
+        RestClient.create("http://localhost:" + this.port).get().uri("/customers/1042/bill-summary/stream").retrieve().body(String.class);
+
+        List<SpanData> trace = spansOfOneTrace("task summary");
+        SpanData task = trace.stream().filter(span -> span.getName().equals("task summary")).findFirst().orElseThrow();
+        assertThat(trace.stream().filter(span -> span.getName().startsWith("chat ")).toList()).isNotEmpty()
+            .allSatisfy(call -> assertThat(under(call, task, trace)).isTrue());
+    }
+
+    /** A question nobody recorded: the model call fails, and the error goes into the spans. The question must not. */
+    @Test
+    void aFailedModelCallPutsNothingThatWasSaidIntoTheTrace() {
+        String question = "Why did my neighbour pay 77 rupees on the third of May?";
+        try {
+            ask("/assist", 1042, question);
+        }
+        catch (org.springframework.web.client.RestClientResponseException expected) {
+            // The answer to the adviser is not what this test is about.
+        }
+
+        List<SpanData> trace = spansOfOneTrace("task assist");
+        assertThat(trace).anySatisfy(span -> assertThat(span.getEvents()).isNotEmpty());
+        assertThat(trace).allSatisfy(span -> {
+            assertThat(span.getAttributes().asMap().values().toString()).doesNotContain("neighbour");
+            assertThat(span.getEvents()).allSatisfy(event -> assertThat(event.getAttributes().asMap().values().toString())
+                .doesNotContain("neighbour"));
+            assertThat(span.getStatus().getDescription()).doesNotContain("neighbour");
+        });
+    }
 }

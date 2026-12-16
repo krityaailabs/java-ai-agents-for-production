@@ -29,10 +29,16 @@ public class ModelMeter implements ObservationHandler<Observation.Context> {
     @Override
     public void onStop(Observation.Context context) {
         Spend spend = context.get(Spend.class);
+        String feature = Tasks.task(context.getParentObservation()).map(Task::feature).orElse("none");
         if (spend == null) {
+            // A call that timed out or failed says nothing of its tokens. The provider may still bill it.
+            Counter.builder("nimbus.model.uncounted")
+                .description("Model calls that ended without a count of their tokens. They may have been billed")
+                .tags("feature", feature)
+                .register(this.meters)
+                .increment();
             return;
         }
-        String feature = Tasks.task(context.getParentObservation()).map(Task::feature).orElse("none");
         String model = spend.model() == null ? "unknown" : spend.model();
         TokenUse use = spend.use();
         count(feature, model, "input", use.ordinaryInput());

@@ -401,7 +401,7 @@ public class AgentLoop {
             return new Done(one.instead(), state.millis(), false);
         }
         Told told = ToolCalls.observed(one.name(), this.tools.stream().map(Tool::name).toList(),
-                () -> result(one.call(), state.customerId));
+                () -> result(one.call(), state.customerId), result -> result.text().equals(UNAVAILABLE));
         return new Done(told.text(), state.millis(), told.fromTheTool(), told.found());
     }
 

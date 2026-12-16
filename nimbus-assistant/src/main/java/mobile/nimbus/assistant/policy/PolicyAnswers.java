@@ -37,6 +37,11 @@ public class PolicyAnswers {
      * @param sources the pieces the model named for its answer, all of which it was given
      */
     public record Answer(String answer, boolean found, List<Source> sources) {
+
+        public Answer {
+            // A kept answer is read by many requests: none of them can change its list.
+            sources = sources == null ? List.of() : List.copyOf(sources);
+        }
     }
 
     /** What the model has to return. The provider holds it to this shape. */

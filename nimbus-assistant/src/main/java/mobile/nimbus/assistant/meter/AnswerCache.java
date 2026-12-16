@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -123,8 +124,14 @@ public class AnswerCache {
             return answer;
         }
         catch (RuntimeException | Error failed) {
-            // Whoever waits for this answer gets the failure too. Nothing is kept: the next request asks the model again.
-            mine.completeExceptionally(failed);
+            if (stoppedHere(failed)) {
+                // This request was stopped, the model was not at fault: whoever waits asks for itself.
+                mine.complete(null);
+            }
+            else {
+                // Whoever waits for this answer gets the failure too. Nothing is kept: the next request asks the model again.
+                mine.completeExceptionally(failed);
+            }
             throw failed;
         }
         finally {
@@ -132,8 +139,18 @@ public class AnswerCache {
         }
     }
 
+    /** Whether the request of this thread was itself cancelled or interrupted, so that the failure is its own. */
+    private static boolean stoppedHere(Throwable failed) {
+        for (Throwable at = failed; at != null; at = at.getCause()) {
+            if (at instanceof InterruptedException || at instanceof CancellationException) {
+                return true;
+            }
+        }
+        return Thread.currentThread().isInterrupted();
+    }
+
     /**
-     * The other request's answer, or null when it did not come in time. Its failure is thrown as it
+     * The other request's answer, or null when it did not come in time, or when that request was stopped. Its failure is thrown as it
      * was thrown there.
      */
     private Answer waitFor(CompletableFuture<Answer> other) {
@@ -165,12 +182,22 @@ public class AnswerCache {
 
     static String key(String question, Reader reader, String howAsked, List<Hit> pieces) {
         var key = new StringBuilder();
-        key.append(reader).append('\n').append(howAsked).append('\n').append(normal(question)).append('\n');
+        part(key, String.valueOf(reader));
+        part(key, howAsked);
+        part(key, normal(question));
         for (Hit piece : pieces) {
-            key.append(piece.document()).append('|').append(piece.section()).append('|').append(piece.title()).append('|')
-                .append(piece.audience()).append('|').append(piece.version()).append('|').append(piece.text()).append('\n');
+            for (String part : new String[] { piece.document(), piece.section(), piece.title(), piece.audience(), piece.version(),
+                    piece.text() }) {
+                part(key, part);
+            }
         }
         return sha256(key.toString());
+    }
+
+    /** Each part with its length before it: a piece's text may hold any separator we could choose. */
+    private static void part(StringBuilder key, String part) {
+        String text = String.valueOf(part);
+        key.append(text.length()).append(':').append(text);
     }
 
     /** The same question typed a little differently: case, spaces, the question mark. Not a different wording. */

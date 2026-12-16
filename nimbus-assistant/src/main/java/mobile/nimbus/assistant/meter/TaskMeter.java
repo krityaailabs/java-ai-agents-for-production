@@ -34,7 +34,8 @@ public class TaskMeter implements ObservationHandler<Task> {
             .description("What one task cost in model calls, in millionths of a US dollar")
             .baseUnit("microusd")
             .serviceLevelObjectives(BUCKETS)
-            .tags("feature", task.feature(), "outcome", task.outcome(), "priced", task.sum().unpriced() == 0 ? "yes" : "no")
+            .tags("feature", task.feature(), "outcome", task.outcome(), "priced", task.sum().unpriced() == 0 ? "yes" : "no",
+                    "execution", task.execution())
             .register(this.meters)
             .record(task.dollars().movePointRight(6).doubleValue());
     }

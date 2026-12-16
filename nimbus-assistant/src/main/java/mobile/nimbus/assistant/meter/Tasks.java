@@ -43,7 +43,8 @@ public final class Tasks {
     /**
      * Work that no request asked for, as a task of a feature: the job of section 17 that goes on with a
      * credit run whose process died. Without this its model calls would be priced under no feature. The
-     * work is one run of a loop, so the run's stop reason is how the task ended.
+     * work is one run of a loop, so the run's stop reason is how the task ended. It is marked as a second
+     * execution, on its span and on the meter of what a task costs, so that the cost of retries can be read.
      */
     public static <T> T asTask(String feature, Supplier<T> work) {
         ObservationRegistry observations = registry;
@@ -51,6 +52,7 @@ public final class Tasks {
             return work.get();
         }
         var task = new Task(feature, true);
+        task.again();
         Observation observation = Observation.createNotStarted(new Task.Convention(), () -> task, observations).start();
         try (Observation.Scope scope = observation.openScope()) {
             T value = work.get();

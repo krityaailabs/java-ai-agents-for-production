@@ -1,5 +1,6 @@
 package mobile.nimbus.assistant.meter;
 
+import mobile.nimbus.assistant.policy.PolicyAnswers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
@@ -223,5 +224,38 @@ class AnswerCacheTest {
         }
 
         assertThat(this.modelCalls).hasValue(2);
+    }
+
+    /** The first request was cancelled: that is its own end, not an answer about the question. */
+    @Test
+    void aWaitingRequestAsksItselfWhenTheOtherOneWasCancelled() throws Exception {
+        Held first = held(new IllegalStateException("stopped", new InterruptedException()));
+        this.threads.submit(() -> this.cache.answer(QUESTION, Reader.CUSTOMER, INSTRUCTIONS, PIECES, first.call()));
+        assertThat(first.inside().await(5, TimeUnit.SECONDS)).isTrue();
+        Future<Answer> two = this.threads.submit(() -> ask());
+        await().atMost(Duration.ofSeconds(5)).until(() -> this.cache.waiting() == 1);
+        first.release().countDown();
+
+        assertThat(two.get(5, TimeUnit.SECONDS).answer()).isEqualTo("It costs ₹99.");
+        assertThat(this.modelCalls).hasValue(2);
+    }
+
+    @Test
+    void textThatLooksLikeTwoPiecesIsNotTheKeyOfTwoPieces() {
+        List<Hit> one = List.of(piece("A.\nfees.md|Pausing a plan|Pausing a plan|PUBLIC|2026-09|B.", "2026-09", "PUBLIC"));
+        List<Hit> two = List.of(piece("A.", "2026-09", "PUBLIC"), piece("B.", "2026-09", "PUBLIC"));
+
+        assertThat(AnswerCache.key(QUESTION, Reader.CUSTOMER, INSTRUCTIONS, one))
+            .isNotEqualTo(AnswerCache.key(QUESTION, Reader.CUSTOMER, INSTRUCTIONS, two));
+    }
+
+    @Test
+    void nobodyCanChangeTheSourcesOfAKeptAnswer() {
+        var sources = new java.util.ArrayList<>(List.of(new PolicyAnswers.Source("fees", "Pausing a plan", "2026-09")));
+        var answer = new Answer("It costs ₹99.", true, sources);
+        sources.clear();
+
+        assertThat(answer.sources()).hasSize(1);
+        assertThatThrownBy(() -> answer.sources().clear()).isInstanceOf(UnsupportedOperationException.class);
     }
 }

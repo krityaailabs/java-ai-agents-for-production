@@ -1,5 +1,6 @@
 package mobile.nimbus.assistant.meter;
 
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
@@ -45,7 +46,11 @@ public class MeterController {
     /** The advisers' calls of the traffic file, every question scored and priced. */
     @PostMapping(path = "/internal/meter/calls", produces = TEXT)
     public String calls(@RequestParam(defaultValue = "calls") String mode, @RequestParam(defaultValue = "1") int takes) {
-        AdviserCalls.Mode chosen = AdviserCalls.Mode.valueOf(mode.toUpperCase(Locale.ROOT));
+        AdviserCalls.Mode chosen = Arrays.stream(AdviserCalls.Mode.values())
+            .filter(one -> one.name().equalsIgnoreCase(mode))
+            .findFirst()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "mode must be one of " + Arrays.toString(AdviserCalls.Mode.values()).toLowerCase(Locale.ROOT)));
         return alone(takes, () -> this.calls.table(this.calls.run(chosen, takes)));
     }
 

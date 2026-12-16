@@ -84,4 +84,35 @@ class PriceListTest {
         TokenUse use = new TokenUse(1000, 0, 300, 600, 0, 0);
         assertThat(PRICES.dollars("gpt-6-luna", "default", use)).hasValueSatisfying(dollars -> assertThat(dollars).isEqualByComparingTo("0.0001975"));
     }
+
+    @Test
+    void aModelWithAPriceMissingStopsTheStartAndIsNamed() {
+        var half = new Price(new BigDecimal("0.10"), null, null, null, new BigDecimal("0.50"));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new PriceList("2026-12-02", Map.of("gpt-6-luna", half), Map.of()))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("gpt-6-luna");
+    }
+
+    @Test
+    void writesWithoutTheSplitAreNeverCountedBelowZero() {
+        JsonNode usage = JsonMapper.builder().build().readTree("""
+                {"input_tokens": 100, "input_tokens_details": {"cache_write_tokens_details": {"ttl_12h_tokens": 40}}, "output_tokens": 1}""");
+
+        assertThat(TokenUse.of(usage)).isEqualTo(new TokenUse(100, 0, 0, 40, 1, 0));
+    }
+
+    /** A request may ask for the tier "auto": the provider then chooses, and without its answer we take the standard price. */
+    @Test
+    void theTierAutoIsPricedAsTheStandardOne() {
+        var call = new ModelCall("gpt-6-luna");
+        call.reply(new mobile.nimbus.assistant.loop.ModelWire.Reply(200, java.util.List.of(), new mobile.nimbus.assistant.loop.ModelWire.Usage(0, 0,
+                JsonMapper.builder().build().readTree("{\"input_tokens\": 1000, \"output_tokens\": 100}"), "gpt-6-luna", "auto"), null));
+
+        Spend spend = new CostFilter(PRICES).spendOf(call).orElseThrow();
+
+        assertThat(spend.priced()).isTrue();
+        // 1,000 x 0.10 + 100 x 0.50 = 150 per million
+        assertThat(spend.dollars()).isEqualByComparingTo("0.00015");
+    }
 }

@@ -84,7 +84,8 @@ public class LangChainTeam implements Design {
     public LangChainTeam(TeamParts parts, Specialists specialists,
             @Value("${spring.ai.openai.base-url:https://api.openai.com/v1}") String baseUrl,
             @Value("${spring.ai.openai.api-key}") String apiKey, @Value("${spring.ai.openai.responses.model}") String model,
-            @Value("${nimbus.team.langchain4j.response-strategy}") String strategy, LangChainCalls calls) {
+            @Value("${nimbus.team.langchain4j.response-strategy}") String strategy, LangChainCalls calls,
+            @Value("${nimbus.routes.loop.effort:}") String effort) {
         this.parts = parts;
         this.specialists = specialists;
         this.strategy = SupervisorResponseStrategy.valueOf(strategy.toUpperCase(Locale.ROOT));
@@ -93,7 +94,7 @@ public class LangChainTeam implements Design {
             .baseUrl(baseUrl)
             .apiKey(apiKey)
             .modelName(model)
-            .reasoningEffort("low")
+            .reasoningEffort(effort == null || effort.isBlank() ? "low" : effort)
             .store(false)
             // Section 23: every call of this model is observed and priced like the others.
             .listeners(calls)
