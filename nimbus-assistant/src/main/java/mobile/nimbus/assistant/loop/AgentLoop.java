@@ -114,6 +114,9 @@ public class AgentLoop {
 
     private final List<Tool> tools;
 
+    /** The names of {@link #tools}, for the meters: the only names a tool call may be counted under. */
+    private final List<String> toolNames;
+
     private final Budget budget;
 
     /** The hosts that an answer may send a customer to. With none named, an answer may hold no web address. */
@@ -177,6 +180,7 @@ public class AgentLoop {
         this.model = model;
         // In a fixed order, so that the same question is the same request on every run.
         this.tools = tools.stream().sorted((one, two) -> one.name().compareTo(two.name())).toList();
+        this.toolNames = this.tools.stream().map(Tool::name).toList();
         this.budget = budget;
     }
 
@@ -400,7 +404,7 @@ public class AgentLoop {
             // The tool does not run. The model is told why: it already has the result, or it has had its one proposal.
             return new Done(one.instead(), state.millis(), false);
         }
-        Told told = ToolCalls.observed(one.name(), this.tools.stream().map(Tool::name).toList(),
+        Told told = ToolCalls.observed(one.name(), this.toolNames,
                 () -> result(one.call(), state.customerId), result -> result.text().equals(UNAVAILABLE));
         return new Done(told.text(), state.millis(), told.fromTheTool(), told.found());
     }
@@ -527,7 +531,7 @@ public class AgentLoop {
         Tool tool = this.tools.stream().filter(one -> one.name().equals(name)).findFirst().orElse(null);
         if (tool == null) {
             return Told.byUs("There is no tool called " + name + ". The tools are: "
-                    + String.join(", ", this.tools.stream().map(Tool::name).toList()) + ".");
+                    + String.join(", ", this.toolNames) + ".");
         }
         JsonNode arguments;
         try {

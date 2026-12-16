@@ -186,11 +186,13 @@ public class BillingController {
             .query(BillingController::toCredit)
             .optional();
         if (now.isEmpty()) {
-            var earlier = this.jdbc.sql("SELECT " + CREDIT_COLUMNS + ", rev_of FROM bl_adj WHERE ref = ?")
-                .param(reversal.ref())
-                .query((row, n) -> row.getInt("rev_of") == credit.get().adjId() ? toCredit(row, n) : null)
-                .optional();
-            return earlier.isPresent() && earlier.get() != null ? ResponseEntity.ok(earlier.get()) : ResponseEntity.status(409).build();
+            // The same reference for the same credit gets what was written then. Anything else is a conflict.
+            return this.jdbc.sql("SELECT " + CREDIT_COLUMNS + " FROM bl_adj WHERE ref = ? AND rev_of = ?")
+                .params(reversal.ref(), credit.get().adjId())
+                .query(BillingController::toCredit)
+                .optional()
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(409).build());
         }
         this.outbox.add("bill.credit-reversed", "{\"blId\":" + blId + ",\"adjId\":" + now.get().adjId() + ",\"reverses\":"
                 + credit.get().adjId() + "}");

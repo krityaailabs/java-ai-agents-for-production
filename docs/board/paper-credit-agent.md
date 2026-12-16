@@ -69,9 +69,11 @@ The board looks again on 2027-03-01.
 The credit agent is run by a telecom operator in India and decides on small credits for its own
 customers. Our reading, on 2026-12-02, which is not legal advice:
 
-- The EU AI Act (Regulation (EU) 2024/1689) reaches providers and deployers in the Union, and those
-  elsewhere whose system's output is used in the Union (Article 2(1)(c)). We assume that no output of this
-  service is used in the Union. A customer who asks for a credit while roaming in the Union is the case
+- The EU AI Act (Regulation (EU) 2024/1689) reaches providers who place a system on the Union's market or put
+  it into service there, wherever they are (Article 2(1)(a)), deployers in the Union (2(1)(b)), and providers and
+  deployers elsewhere whose system's output is used in the Union (2(1)(c)). We offer the service in India, not
+  in the Union, and we assume that no output of it is used in the Union. A customer who asks for a credit
+  while roaming in the Union is the case
   that would test that assumption.
 - India's Digital Personal Data Protection Act, 2023 covers the processing of digital personal
   data in India (section 3). It comes into force in phases, and so do its Rules (G.S.R. 846(E),
