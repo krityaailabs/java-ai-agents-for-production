@@ -1,5 +1,8 @@
 package mobile.nimbus.assistant.letters;
 
+import org.springframework.web.server.ResponseStatusException;
+import mobile.nimbus.assistant.guard.Screened;
+import mobile.nimbus.assistant.guard.Screen;
 import mobile.nimbus.assistant.letters.LetterDrafts.Outcome;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,14 +27,26 @@ public class LetterController {
 
     private final LetterDrafts drafts;
 
-    public LetterController(LetterTriage triage, LetterDrafts drafts) {
+    private final Screen screen;
+
+    private String screened(int customerId, String text) {
+        Screened screened = this.screen.request(customerId, text);
+        if (screened.refused()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, screened.refusal());
+        }
+        return screened.text();
+    }
+
+    public LetterController(LetterTriage triage, LetterDrafts drafts, Screen screen) {
+        this.screen = screen;
         this.triage = triage;
         this.drafts = drafts;
     }
 
     @PostMapping("/internal/letters/triage")
     public Triage triage(@RequestBody Letter letter) {
-        return this.triage.triage(letter.letterId(), letter.text());
+        // A letter is a customer's text too: the screen reads it before a model does. Nobody has read the customer's number yet.
+        return this.triage.triage(letter.letterId(), screened(0, letter.text()));
     }
 
     /**
@@ -41,7 +56,7 @@ public class LetterController {
      */
     @PostMapping("/internal/letters/draft")
     public ResponseEntity<?> draft(@RequestBody DraftRequest request) {
-        return switch (this.drafts.draft(request.letterId(), request.customerId(), request.question())) {
+        return switch (this.drafts.draft(request.letterId(), request.customerId(), screened(request.customerId(), request.question()))) {
             case Outcome.Drafted drafted -> ResponseEntity.ok(drafted.draft());
             case Outcome.Busy busy -> ResponseEntity.status(HttpStatus.CONFLICT).header("Retry-After", "5").body(busy);
             case Outcome.Mismatch mismatch -> ResponseEntity.status(422).body(mismatch);

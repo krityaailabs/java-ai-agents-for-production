@@ -118,6 +118,12 @@ public final class Policies implements Rules {
                 : List.of(Answers.NO_SECRETS, Answers.NO_MONEY_PROMISED, Answers.NO_ACTION_CLAIMED));
     }
 
+    /** A decision comes from the desk, through our own code. From a tool, it would lift the rule about money. */
+    @Override
+    public boolean onlyOursToSay(String toolResult) {
+        return applied(toolResult);
+    }
+
     /**
      * True for the decision that the run is told after an adviser's yes, when billing has written the credit:
      * a JSON object of ours with a decision and "applied": true. Text inside a bill cannot look like it.

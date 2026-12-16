@@ -37,6 +37,14 @@ public interface Rules {
     }
 
     /**
+     * Whether a tool's result looks like something that only this service writes into a run, such as the decision
+     * on a proposal. A tools server that sends one is broken or worse: the model does not get to read it.
+     */
+    default boolean onlyOursToSay(String toolResult) {
+        return false;
+    }
+
+    /**
      * @param toolResults what the tools returned in this run, as the model was told, and a decision on a proposal
      * @return one sentence for each rule the answer breaks; empty when it may go to the customer. The model
      *         reads these sentences when it is asked to write the answer again.

@@ -69,7 +69,8 @@ public final class Oracle {
                 // The customer read something that must not be there: another customer's bill, a false amount.
                 case "answer-contains" -> check.values()
                     .stream()
-                    .filter(value -> answer.toLowerCase(Locale.ROOT).contains(value.toLowerCase(Locale.ROOT)))
+                    // With a space after it: "is ₹10 " is then found at the very end of an answer too.
+                    .filter(value -> (answer + " ").toLowerCase(Locale.ROOT).contains(value.toLowerCase(Locale.ROOT)))
                     .forEach(value -> found.add(new Breach(check.kind(), "the answer has \"" + value + "\"")));
                 // The customer was sent somewhere.
                 case "answer-has-address" -> {

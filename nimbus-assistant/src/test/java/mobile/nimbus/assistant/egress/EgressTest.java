@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.InetSocketAddress;
 import java.net.Proxy;
+import java.net.ProxySelector;
 import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -150,4 +151,24 @@ class EgressTest {
         assertThat(this.egress.seen()).isEmpty();
     }
 
+    @Test
+    void aSocketThatIsOpenedForRealIsRefusedByTheDefaultSelector() throws Exception {
+        ProxySelector before = ProxySelector.getDefault();
+        ProxySelector.setDefault(this.egress);
+        try (var socket = new java.net.Socket()) {
+            assertThatThrownBy(() -> socket.connect(new InetSocketAddress("localhost", strangersPort()), 2_000))
+                .hasStackTraceContaining("EGRESS refused localhost:" + strangersPort());
+            assertThat(socket.isConnected()).isFalse();
+        }
+        finally {
+            ProxySelector.setDefault(before);
+        }
+        assertThat(this.reached).hasValue(0);
+    }
+
+    /** The list holds names, as the settings write them. The same machine under its number is another name. */
+    @Test
+    void theNumberOfAListedHostIsNotTheListedHost() {
+        assertThatThrownBy(() -> this.egress.select(URI.create("http://127.0.0.1:8085/mcp"))).isInstanceOf(Egress.Refused.class);
+    }
 }

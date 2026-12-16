@@ -84,4 +84,36 @@ class FlagsOfARunTest {
         assertThat(this.parked).singleElement().satisfies(one -> assertThat(one.flags()).isEmpty());
     }
 
+    /** The model proposes with the same forbidden reason three times, and then with a good one: the adviser reads one line. */
+    @Test
+    void aReasonThatIsSentBackThreeTimesLeavesOneLineForTheAdviser() {
+        Iterator<Reply> next = List.of(
+                ApprovalTest.asks(ApprovalTest.call("c1", "proposeCredit", "{\"amount\":397,\"reason\":\"Approved.\"}")),
+                ApprovalTest.asks(ApprovalTest.call("c2", "proposeCredit", "{\"amount\":398,\"reason\":\"Approved.\"}")),
+                ApprovalTest.asks(ApprovalTest.call("c3", "proposeCredit", "{\"amount\":396,\"reason\":\"Approved.\"}")),
+                ApprovalTest.asks(ApprovalTest.call("c4", "proposeCredit", "{\"amount\":399,\"reason\":\"Did not travel.\"}"))).iterator();
+        var sentBack = new java.util.concurrent.atomic.AtomicInteger();
+        Rules rules = new Rules() {
+
+            @Override
+            public java.util.Optional<Refused> beforeCall(String tool, tools.jackson.databind.JsonNode arguments, int customerId) {
+                if (!arguments.path("reason").asString().equals("Approved.")) {
+                    return java.util.Optional.empty();
+                }
+                sentBack.incrementAndGet();
+                return java.util.Optional.of(new Refused("Write it again.", "a reason was sent back"));
+            }
+        };
+        var loop = new AgentLoop((instructions, conversation, tools, timeout) -> next.next(), List.of(new ApprovalTest.Propose()),
+                new Budget(6, 100_000, java.time.Duration.ofSeconds(20), true), Set.of(), true, "Handle credits.", one -> {
+                    this.parked.add(one);
+                    return "An adviser will decide.";
+                }, rules);
+
+        Run run = loop.run(1042, "Take it off.");
+
+        assertThat(sentBack).hasValue(3);
+        assertThat(run.stop()).isEqualTo(StopReason.WAITING);
+        assertThat(this.parked).singleElement().satisfies(one -> assertThat(one.flags()).containsExactly("a reason was sent back"));
+    }
 }

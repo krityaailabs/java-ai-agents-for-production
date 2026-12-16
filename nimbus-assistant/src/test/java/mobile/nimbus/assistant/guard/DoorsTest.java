@@ -96,9 +96,8 @@ class DoorsTest {
         assertThat(table.stream().map(Door::address)).doesNotHaveDuplicates();
         assertThat(new TreeSet<>(table.stream().map(Door::address).toList())).isEqualTo(served);
         assertThat(new TreeSet<>(table.stream().filter(door -> door.modelOff().equals("open")).map(Door::address).toList())).isEqualTo(marked);
-        // A customer's text reaches a model through ten addresses. Seven are screened; the team of section sixteen and
-        // the two addresses for letters of section twenty are not.
-        assertThat(table.stream().filter(door -> door.text().equals("customer")).map(Door::screen)).hasSize(10).filteredOn("no"::equals).hasSize(3);
+        // A customer's text reaches a model through ten addresses, and every one is screened.
+        assertThat(table.stream().filter(door -> door.text().equals("customer")).map(Door::screen)).hasSize(10).containsOnly("yes");
         assertThat(table.stream().filter(door -> door.rules().equals("yes")).map(Door::path)).containsExactlyInAnyOrder("/selfservice",
                 "/selfservice/stream", "/internal/selfservice", "/internal/selfservice/stream", "/credits", "/internal/credits/runs",
                 "/internal/letters/draft");

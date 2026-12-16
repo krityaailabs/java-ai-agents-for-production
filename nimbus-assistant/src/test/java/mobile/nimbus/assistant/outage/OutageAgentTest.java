@@ -151,4 +151,14 @@ class OutageAgentTest {
         assertThat(tool.call(item("{\"towerId\":\"T-4117\"}"), 0)).isEqualTo(NetworkStandIn.tower("T-4117"));
         assertThat(ModelWire.userMessage("x").path("role").asString()).isEqualTo("user");
     }
+
+    @Test
+    void aSwitchThatIsOffMakesTheOutageUnknownAndSaysWhy() {
+        Model off = (instructions, conversation, tools, timeout) -> Reply.offBySwitch();
+
+        Assessment one = assess(off, "T-4117");
+
+        assertThat(one.kind()).isEqualTo("UNKNOWN");
+        assertThat(one.stop()).isEqualTo("SWITCHED_OFF");
+    }
 }

@@ -1,5 +1,7 @@
 package mobile.nimbus.assistant.loop;
 
+import org.springframework.http.HttpStatus;
+import mobile.nimbus.assistant.loop.AgentLoop.StopReason;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
@@ -63,7 +65,10 @@ public class SelfServiceController {
         if (screened.refused()) {
             return ResponseEntity.unprocessableEntity().body(new Answer(screened.refusal()));
         }
-        return ResponseEntity.ok(new Answer(this.loop.run(question.customerId(), screened.text()).answer()));
+        Run run = this.loop.run(question.customerId(), screened.text());
+        // A switch that stopped the run half way is a shut door, here as at the credit agent's address.
+        return ResponseEntity.status(run.stop() == StopReason.SWITCHED_OFF ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.OK)
+            .body(new Answer(run.answer()));
     }
 
     /** Every door of this assistant passes the same screen. What the customer typed goes no further than this. */

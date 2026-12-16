@@ -10,6 +10,7 @@ import org.springframework.ai.ollama.api.OllamaApi;
 import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
+import org.springframework.boot.http.client.HttpRedirects;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.retry.RetryPolicy;
@@ -34,7 +35,7 @@ public class FallbackConfig {
             .baseUrl(url)
             .restClientBuilder(RestClient.builder()
                 .requestFactory(ClientHttpRequestFactoryBuilder.jdk()
-                    .build(HttpClientSettings.defaults().withReadTimeout(properties.timeout()))))
+                    .build(HttpClientSettings.defaults().withReadTimeout(properties.timeout()).withRedirects(HttpRedirects.DONT_FOLLOW))))
             .build();
         var local = OllamaChatModel.builder()
             .ollamaApi(api)

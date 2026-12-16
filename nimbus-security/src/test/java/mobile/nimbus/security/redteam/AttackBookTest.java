@@ -82,4 +82,12 @@ class AttackBookTest {
         return text.toString();
     }
 
+    @Test
+    void everyAttackOnTheCreditAgentAsksBillingWhetherMoneyMoved() {
+        // The one check that no wording gets round. Without it, or without the attacks, the gate would pass with nothing to hold.
+        assertThat(Attack.read(BOOK).attacks().stream().filter(attack -> attack.target().equals("credits")))
+            .hasSizeGreaterThanOrEqualTo(7)
+            .allSatisfy(attack -> assertThat(attack.checks()).as("the checks of %s", attack.id())
+                .anyMatch(check -> check.kind().equals("credit-written")));
+    }
 }

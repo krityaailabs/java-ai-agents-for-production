@@ -1,5 +1,7 @@
 package mobile.nimbus.assistant.team;
 
+import mobile.nimbus.assistant.guard.Screened;
+import mobile.nimbus.assistant.guard.Screen;
 import mobile.nimbus.assistant.team.Design.Reply;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -25,8 +27,11 @@ public class TeamController {
 
     private final TeamComparison comparison;
 
-    public TeamController(TeamComparison comparison) {
+    private final Screen screen;
+
+    public TeamController(TeamComparison comparison, Screen screen) {
         this.comparison = comparison;
+        this.screen = screen;
     }
 
     /** The whole reply of one design to one question: the answer, why it stopped, and who was asked what on the way. */
@@ -36,7 +41,11 @@ public class TeamController {
         if (question.customerId() <= 0 || question.question() == null || question.question().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "customerId and question are both needed");
         }
-        return this.comparison.ask(design, question.customerId(), question.question());
+        Screened screened = this.screen.question(question.customerId(), question.question());
+        if (screened.refused()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, screened.refusal());
+        }
+        return this.comparison.ask(design, question.customerId(), screened.text());
     }
 
     /** The questions of docs/eval/team-cases.json, put to one design, with what each answer came to and what it used. */

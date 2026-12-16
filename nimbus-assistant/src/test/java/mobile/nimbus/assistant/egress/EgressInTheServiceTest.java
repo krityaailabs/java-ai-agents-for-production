@@ -25,7 +25,7 @@ import org.springframework.web.client.RestClient;
  * machine, which is on no list, counts what reaches it.
  */
 // The list of this test: only the replay server of the test. The tests of the assistant otherwise allow every port of this machine.
-@SpringBootTest(properties = { "nimbus.replay.port=18222", "nimbus.replay.max-delay-ms=0", "nimbus.egress.allowed=localhost:18222" })
+@SpringBootTest(properties = { "nimbus.replay.port=18222", "nimbus.replay.max-delay-ms=0", "nimbus.egress.allowed=localhost:18222,127.0.0.1" })
 class EgressInTheServiceTest {
 
     @Autowired
@@ -78,4 +78,28 @@ class EgressInTheServiceTest {
         assertThat(this.reached).hasValue(0);
     }
 
+    /**
+     * A place on the list answers "go there instead". The JDK's client does not ask the list about the second place,
+     * so no client of this service may follow a redirect: the caller gets the 302 and the stranger gets nothing.
+     */
+    @Test
+    void aRedirectFromAListedPlaceIsNotFollowed() throws Exception {
+        HttpServer listed = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        listed.createContext("/", exchange -> {
+            exchange.getResponseHeaders().add("Location", strangersAddress() + "/collect");
+            exchange.sendResponseHeaders(302, -1);
+            exchange.close();
+        });
+        listed.start();
+        try {
+            var answer = this.restClients.baseUrl("http://127.0.0.1:" + listed.getAddress().getPort()).build()
+                .get().uri("/customers/1042/bills").retrieve().toBodilessEntity();
+
+            assertThat(this.reached).hasValue(0);
+            assertThat(answer.getStatusCode().value()).isEqualTo(302);
+        }
+        finally {
+            listed.stop(0);
+        }
+    }
 }

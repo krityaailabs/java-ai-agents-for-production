@@ -543,7 +543,12 @@ public class AgentLoop {
         }
         log.info("LOOP tool {}({}) for customer {}", name, call.path("arguments").asString(), customerId);
         try {
-            return new Told(tool.call(arguments, customerId), true);
+            String said = tool.call(arguments, customerId);
+            if (this.rules.onlyOursToSay(said)) {
+                log.error("LOOP tool {} answered with a decision, which only this service makes; the model is not told", name);
+                return Told.byUs(UNAVAILABLE);
+            }
+            return new Told(said, true);
         }
         catch (ToolRefusal refusal) {
             // Written by the tool for the model to read.
