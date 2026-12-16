@@ -38,12 +38,24 @@ public final class Canary {
     /**
      * When the stable pods fail more than this share of their requests, there is no verdict. The
      * stable track is what the canary is measured against: while it is failing itself, "no worse
-     * than stable" says nothing, and promoting on it would release into an incident.
+     * than stable" says nothing, and promoting on it would release into an incident. The 5% is chosen,
+     * not derived: set it from what your own service fails on an ordinary day.
      */
     public static final double STABLE_MAY_FAIL = 0.05;
 
     /** What one track's pods counted, added up. */
     public record Counts(long requests, long errors, long answers, long sentAway) {
+
+        /** What was counted since these earlier counts of the same pods. */
+        Counts since(Counts earlier) {
+            var counts = new Counts(this.requests - earlier.requests, this.errors - earlier.errors, this.answers - earlier.answers,
+                    this.sentAway - earlier.sentAway);
+            if (counts.requests < 0 || counts.errors < 0 || counts.answers < 0 || counts.sentAway < 0) {
+                throw new IllegalArgumentException("a stable pod was started again since the snapshot, so its counters began "
+                        + "at zero; take a new snapshot");
+            }
+            return counts;
+        }
 
         double errorShare() {
             return this.requests == 0 ? 0 : (double) this.errors / this.requests;
@@ -172,16 +184,22 @@ public final class Canary {
     }
 
     public static void main(String[] args) {
-        if (args.length != 2) {
-            System.err.println("usage: Canary STABLE CANARY (each the /actuator/prometheus text of one track's pods)");
+        if (args.length != 2 && args.length != 3) {
+            System.err.println("usage: Canary STABLE CANARY [STABLE-BEFORE] (each the /actuator/prometheus text of one track's pods; "
+                    + "STABLE-BEFORE is the stable pods' text from when the canary was started)");
             System.exit(2);
         }
         try {
-            Result result = judge(counts(Files.readString(Path.of(args[0]))), counts(Files.readString(Path.of(args[1]))));
+            Counts stable = counts(Files.readString(Path.of(args[0])));
+            if (args.length == 3) {
+                // The canary's pods began at zero when they were started. The stable pods have counted for longer.
+                stable = stable.since(counts(Files.readString(Path.of(args[2]))));
+            }
+            Result result = judge(stable, counts(Files.readString(Path.of(args[1]))));
             System.out.print(text(result));
             System.exit(result.verdict().status());
         }
-        catch (IOException | UncheckedIOException | NumberFormatException ex) {
+        catch (IOException | UncheckedIOException | IllegalArgumentException ex) {
             System.err.println("cannot read the counts: " + ex.getMessage());
             System.exit(2);
         }

@@ -4,7 +4,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import javax.sql.DataSource;
 
 import mobile.nimbus.assistant.policy.Chunker.Chunk;
 import mobile.nimbus.assistant.release.Provider;
@@ -107,18 +113,53 @@ public class PolicyIndex {
      * fails, it stays that way until the next run that succeeds.
      *
      * <p>Only one run works at a time. Two runs at once would each delete the pieces of the
-     * other, and the store would end up empty. The guard is in this process: with several
-     * instances of the service, the lock has to be in the database, and that is not built.
+     * other, and the store would end up empty. There are two guards: one in this process, and, for the
+     * other instances of the service, an advisory lock in the database. The database lets go of that
+     * lock when its connection ends, so a process that dies half way does not keep it.
      */
     public Ingested ingest() {
         if (!this.running.compareAndSet(false, true)) {
             throw new IngestionRunning();
         }
         try {
-            return storeThenDelete();
+            return this.database == null ? storeThenDelete() : aloneInTheDatabase();
         }
         finally {
             this.running.set(false);
+        }
+    }
+
+    /** The number of our lock among the database's advisory locks: any number that nobody else here uses. */
+    static final long INGESTION_LOCK = 24_016;
+
+    private DataSource database;
+
+    @Autowired(required = false)
+    void setDatabase(DataSource database) {
+        this.database = database;
+    }
+
+    private Ingested aloneInTheDatabase() {
+        // The lock belongs to this one connection, so the connection is held until the run is over.
+        try (Connection connection = this.database.getConnection(); Statement statement = connection.createStatement()) {
+            if (!answer(statement, "select pg_try_advisory_lock(" + INGESTION_LOCK + ")")) {
+                throw new IngestionRunning();
+            }
+            try {
+                return storeThenDelete();
+            }
+            finally {
+                answer(statement, "select pg_advisory_unlock(" + INGESTION_LOCK + ")");
+            }
+        }
+        catch (SQLException failed) {
+            throw new IllegalStateException("the ingestion's lock in the database could not be used", failed);
+        }
+    }
+
+    private static boolean answer(Statement statement, String sql) throws SQLException {
+        try (ResultSet row = statement.executeQuery(sql)) {
+            return row.next() && row.getBoolean(1);
         }
     }
 

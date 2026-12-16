@@ -26,6 +26,9 @@ public class Fallback implements CallAdvisor {
     /** When both models are down and the gate gave no time of its own: the gate's usual window. */
     static final Duration BOTH_DOWN_RETRY_AFTER = Duration.ofSeconds(30);
 
+    /** The answers that go to a customer with nobody in between. */
+    static final String FOR_CUSTOMERS = "policy-customer";
+
     private static final Logger log = LoggerFactory.getLogger(Fallback.class);
 
     private final ChatModelCallAdvisor local;
@@ -45,6 +48,11 @@ public class Fallback implements CallAdvisor {
     public Fallback(ChatModel local, String localModel, Set<String> features, boolean force, MeterRegistry meters) {
         this.local = ChatModelCallAdvisor.builder().chatModel(local).build();
         this.localModel = localModel;
+        if (features.contains(FOR_CUSTOMERS)) {
+            // Section 24 measured it: a weaker model's answer needs a person who checks it before a customer hears it.
+            throw new IllegalArgumentException("nimbus.fallback.features must not name " + FOR_CUSTOMERS
+                    + ": no customer is answered by the backup model");
+        }
         this.features = Set.copyOf(features);
         this.force = force;
         this.meters = meters;

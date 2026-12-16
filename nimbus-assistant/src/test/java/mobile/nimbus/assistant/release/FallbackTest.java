@@ -124,4 +124,10 @@ class FallbackTest {
             .hasRootCauseInstanceOf(java.net.ConnectException.class);
         assertThat(fallback("failed")).isEqualTo(1);
     }
+
+    @Test
+    void noConfigurationCanSendACustomersQuestionToTheBackup() {
+        assertThatThrownBy(() -> new Fallback(this.local, "mistral", java.util.Set.of("policy-adviser", "policy-customer"), false, this.meters))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("policy-customer");
+    }
 }

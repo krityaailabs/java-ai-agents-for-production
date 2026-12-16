@@ -29,7 +29,7 @@ public class Provider {
 
     /** True while the provider is left alone after a failure. */
     public boolean skipped() {
-        return this.clock.millis() < this.skipUntil.get();
+        return !remaining().isZero();
     }
 
     /** The provider just failed: leave it alone for a while. */
@@ -48,7 +48,10 @@ public class Provider {
 
     /** How long the provider is still left alone; zero when it is not. */
     public Duration remaining() {
-        return Duration.ofMillis(Math.max(0, this.skipUntil.get() - this.clock.millis()));
+        long left = this.skipUntil.get() - this.clock.millis();
+        // More than the whole window can only mean that the machine's clock was set back. Then the provider
+        // is asked again, and is not left alone for as long as the clock was wrong.
+        return left <= 0 || left > this.skipFor.toMillis() ? Duration.ZERO : Duration.ofMillis(left);
     }
 
     /**

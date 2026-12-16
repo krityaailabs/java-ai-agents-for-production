@@ -89,4 +89,39 @@ class ProviderGateTest {
         assertThat(this.state.skipped()).isFalse();
         assertThat(this.meters.counter("nimbus.provider.calls", "outcome", "refused").count()).isEqualTo(1);
     }
+
+    @Test
+    void aClockThatIsSetBackDoesNotKeepTheGateClosed() {
+        this.state.failed();
+        assertThat(this.state.skipped()).isTrue();
+
+        this.clock.now = this.clock.now.minusSeconds(3_600);
+
+        assertThat(this.state.skipped()).isFalse();
+        assertThat(this.state.remaining()).isZero();
+    }
+
+    @Test
+    void twoCallsThatFailAtTheSameMomentCloseTheGateOnceForOneWindow() throws Exception {
+        var together = new java.util.concurrent.CyclicBarrier(2);
+        this.provider.failure = () -> {
+            try {
+                together.await(5, java.util.concurrent.TimeUnit.SECONDS);
+            }
+            catch (Exception alone) {
+                throw new AssertionError("the two calls were not at the provider together", alone);
+            }
+            return TestModels.unreachable();
+        };
+        try (var threads = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var one = threads.submit(() -> ask("policy-customer"));
+            var two = threads.submit(() -> ask("policy-customer"));
+            for (var call : java.util.List.of(one, two)) {
+                assertThatThrownBy(call::get).hasRootCauseInstanceOf(java.net.ConnectException.class);
+            }
+        }
+        assertThat(this.state.remaining()).isEqualTo(Duration.ofSeconds(30));
+        assertThatThrownBy(() -> ask("policy-customer")).isInstanceOf(ProviderSkipped.class);
+        assertThat(this.provider.received).hasSize(2);
+    }
 }

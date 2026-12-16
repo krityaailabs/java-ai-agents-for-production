@@ -131,4 +131,20 @@ class CanaryTest {
         var canary = new Counts(30, 0, 30, 4);
         assertThat(Canary.judge(stable, canary).verdict()).isEqualTo(Verdict.PROMOTE);
     }
+
+    /** 100 answers on each track. Three standard errors are far apart; the limit itself is the edge. */
+    @Test
+    void theLimitIsOneSidedAtFivePercent() {
+        // z = (x/100 - 0.10) / sqrt(p(1-p) 2/100): 17 sent away against 10 give 1.45, 18 give 1.63, 19 give 1.80.
+        assertThat(Canary.judge(new Counts(100, 0, 100, 10), new Counts(100, 0, 100, 18)).verdict()).isEqualTo(Verdict.PROMOTE);
+        assertThat(Canary.judge(new Counts(100, 0, 100, 10), new Counts(100, 0, 100, 19)).verdict()).isEqualTo(Verdict.ROLL_BACK);
+    }
+
+    @Test
+    void aSnapshotLeavesOnlyWhatWasCountedSinceTheCanaryStarted() {
+        var before = new Counts(1_000, 100, 900, 400);
+        assertThat(new Counts(1_090, 101, 989, 409).since(before)).isEqualTo(new Counts(90, 1, 89, 9));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new Counts(40, 0, 40, 4).since(before))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("started again");
+    }
 }

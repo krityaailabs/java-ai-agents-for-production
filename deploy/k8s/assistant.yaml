@@ -10,10 +10,8 @@
 # and no pod sends traces: the collector of section 23 is not in the cluster either.
 # Every pod also runs the service's scheduled jobs. They are written for several instances
 # (section 17): a pod claims a row in the database before it works on it.
-# Loading the documents (ingestion, POST /internal/policy/ingest) is NOT written for several instances:
-# its guard against two runs at once is inside one process. Two pods that load at the same time can
-# each delete the other's pieces. Until that lock is in the database, as section 17's lease is, start
-# ingestion from one place only: on the laptop, or with kubectl exec in one pod.
+# Loading the documents (ingestion, POST /internal/policy/ingest) is done by one pod at a time:
+# it takes a lock in the database, and a pod that asks while another one loads is told so (409).
 #   kubectl apply -f deploy/k8s/assistant.yaml
 apiVersion: v1
 kind: Namespace
@@ -68,6 +66,14 @@ spec:
         - name: assistant
           image: nimbus-assistant:0.1.0
           imagePullPolicy: IfNotPresent
+          # What the image's user cannot do anyway, said to the cluster, which then holds it to that.
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
           ports:
             - containerPort: 8080
             - containerPort: 8098
@@ -82,12 +88,27 @@ spec:
                 secretKeyRef:
                   name: assistant-secrets
                   key: OPENAI_API_KEY
+            # Both optional: without them the pod uses the laptop defaults of application.properties.
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-secrets
+                  key: SPRING_DATASOURCE_PASSWORD
+                  optional: true
+            - name: NIMBUS_CREDITDESK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-secrets
+                  key: NIMBUS_CREDITDESK_SECRET
+                  optional: true
             - name: NIMBUS_POLICIES_PROMPT
               value: v4
           resources:
             requests:
               cpu: 500m
               memory: 1Gi
+            # No limit for the CPU, on purpose: a pod at its limit is paused, its answers and its probes
+            # with it. The request above is what the pod is sure of.
             limits:
               memory: 1Gi
           # A pod that is being stopped is taken out of the Service at the same moment as it is
@@ -127,6 +148,19 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 3
+---
+# While a node is emptied for maintenance, at least two of the stable pods keep answering.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: assistant
+  namespace: nimbus
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: nimbus-assistant
+      track: stable
 ---
 # One address for every pod with the label app=nimbus-assistant, stable or canary.
 apiVersion: v1

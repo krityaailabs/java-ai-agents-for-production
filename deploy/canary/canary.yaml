@@ -27,6 +27,14 @@ spec:
         - name: assistant
           image: nimbus-assistant:0.1.0
           imagePullPolicy: IfNotPresent
+          # What the image's user cannot do anyway, said to the cluster, which then holds it to that.
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
           ports:
             - containerPort: 8080
             - containerPort: 8098
@@ -41,6 +49,19 @@ spec:
                 secretKeyRef:
                   name: assistant-secrets
                   key: OPENAI_API_KEY
+            # Both optional: without them the pod uses the laptop defaults of application.properties.
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-secrets
+                  key: SPRING_DATASOURCE_PASSWORD
+                  optional: true
+            - name: NIMBUS_CREDITDESK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-secrets
+                  key: NIMBUS_CREDITDESK_SECRET
+                  optional: true
             # The one difference from the stable pods: the version of the instructions.
             - name: NIMBUS_POLICIES_PROMPT
               value: v5

@@ -86,4 +86,11 @@ class AnswerCountsTest {
         assertThat(leave(answer, null)).isSameAs(answer);
         assertThat(counted("false", "none")).isEqualTo(1);
     }
+
+    @Test
+    void anEmptyAnswerOfTheUsualModelIsNotCalledTheBackups() {
+        var empty = new PolicyAnswers.Answer(" " + PolicyAnswers.ADVISERS_ONLY, true, SOURCES);
+        assertThat(leave(empty, "primary")).isSameAs(empty);
+        assertThat(counted("true", "primary")).isEqualTo(1);
+    }
 }

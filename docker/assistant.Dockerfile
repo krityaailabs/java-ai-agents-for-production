@@ -20,6 +20,7 @@ COPY --from=layers /build/extracted/dependencies/ ./
 COPY --from=layers /build/extracted/application/ ./
 USER 10001
 # The heap is sized from the memory limit of the container, not from the memory of the machine.
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+# And a process that has run out of heap ends, so that the cluster starts a new one, instead of going on half broken.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "application.jar"]
