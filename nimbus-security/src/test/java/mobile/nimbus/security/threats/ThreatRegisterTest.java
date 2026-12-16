@@ -75,7 +75,11 @@ class ThreatRegisterTest {
                 "T02: every threat has an owner, also one that nobody holds yet",
                 "T02: there is no test file no/such/Test.java",
                 "T02: the id is used twice",
-                "T02: an acceptance needs a date in the future (until:YYYY-MM-DD), and this one ended on 2026-01-01");
+                "T02: an acceptance needs a date that is not over (until:YYYY-MM-DD), and this one ended on 2026-01-01");
+        // Valid on the day itself, as in the gates and in the evidence page, and over the day after.
+        var lastDay = List.of(new Threat("T01", "a", "b", "S", "-", "accepted", "head of digital", "", List.of("until:2026-11-30")));
+        assertThat(ThreatRegister.problems(lastDay, REPOSITORY, Set.of(), LocalDate.of(2026, 11, 30))).isEmpty();
+        assertThat(ThreatRegister.problems(lastDay, REPOSITORY, Set.of(), LocalDate.of(2026, 12, 1))).hasSize(1);
     }
 
 }

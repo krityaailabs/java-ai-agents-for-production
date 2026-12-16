@@ -72,11 +72,11 @@ public class Readiness {
                 else if (!body && line.contains(": ") && !line.startsWith("#")) {
                     fields.putIfAbsent(line.substring(0, line.indexOf(": ")), line.substring(line.indexOf(": ") + 2).strip());
                 }
-                else if (heldBy && line.startsWith("- test: ")) {
-                    holders.add(new Holder(file.getFileName().toString(), "test", line.substring(8).strip()));
+                else if (heldBy && item(line).startsWith("test: ")) {
+                    holders.add(new Holder(file.getFileName().toString(), "test", item(line).substring(6).strip()));
                 }
-                else if (heldBy && line.startsWith("- person: ")) {
-                    holders.add(new Holder(file.getFileName().toString(), "person", line.substring(10).strip()));
+                else if (heldBy && item(line).startsWith("person: ")) {
+                    holders.add(new Holder(file.getFileName().toString(), "person", item(line).substring(8).strip()));
                 }
             }
             LocalDate lookAgain = null;
@@ -138,11 +138,24 @@ public class Readiness {
                 + "Accepted failures ending within 30 days: %d.%n", failed, skipped, notRun, soon, ending);
     }
 
+    /** A line of a list without its dash. The records test accepts both, so this program reads both. */
+    static String item(String line) {
+        return line.startsWith("- ") ? line.substring(2).strip() : line;
+    }
+
     /** One line of git's output, run in the repository's folder. */
     static String git(Path root, String... arguments) throws Exception {
         List<String> command = new ArrayList<>(List.of("git", "-C", root.toString()));
         command.addAll(List.of(arguments));
-        Process git = new ProcessBuilder(command).redirectErrorStream(true).start();
+        Process git;
+        try {
+            git = new ProcessBuilder(command).redirectErrorStream(true).start();
+        }
+        catch (java.io.IOException missing) {
+            System.err.println("git could not be started, and this report names the commit it was made from: " + missing.getMessage());
+            System.exit(2);
+            return "";
+        }
         String out = new String(git.getInputStream().readAllBytes()).strip();
         git.waitFor();
         return out;

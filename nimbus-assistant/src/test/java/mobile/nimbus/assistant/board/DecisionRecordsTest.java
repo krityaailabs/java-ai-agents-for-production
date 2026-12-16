@@ -34,6 +34,19 @@ class DecisionRecordsTest {
     /** The annotations that make a method a test that JUnit runs. */
     static final Pattern TEST = Pattern.compile("@(Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\\b");
 
+    /** The annotations that can keep a test from running, written short or with their package. */
+    static final Pattern OFF = Pattern.compile("@(org\\.junit\\.jupiter\\.api\\.(condition\\.)?)?(Disabled|Enabled(If|On|For))");
+
+    /** Whether this line stands between the two ends of a block comment. */
+    static boolean commentedOut(List<String> lines, int at) {
+        boolean inside = false;
+        for (String line : lines.subList(0, at)) {
+            String code = line.strip();
+            inside = inside ? !code.endsWith("*/") : code.startsWith("/*") && !code.endsWith("*/");
+        }
+        return inside;
+    }
+
     static final DecisionRecords RECORDS = DecisionRecords.in(ROOT.resolve("docs/decisions"));
 
     @Test
@@ -84,13 +97,22 @@ class DecisionRecordsTest {
             boolean off = false;
             for (int k = i - 1; k >= 0 && lines.get(k).strip().startsWith("@"); k--) {
                 test |= TEST.matcher(lines.get(k)).find();
-                off |= lines.get(k).strip().startsWith("@Disabled");
+                off |= OFF.matcher(lines.get(k)).find();
             }
             if (!test) {
                 return "the method " + method + " is not annotated as a test";
             }
-            if (off || lines.stream().anyMatch(line -> line.startsWith("@Disabled"))) {
+            if (off || lines.stream().anyMatch(line -> line.startsWith("@") && OFF.matcher(line).find())) {
                 return "the test " + method + " is switched off";
+            }
+            if (commentedOut(lines, i)) {
+                return "the test " + method + " is in a comment";
+            }
+            // A test that gives up at its first line is switched off too.
+            for (int k = i + 1; k < lines.size() && !lines.get(k).startsWith("    }"); k++) {
+                if (lines.get(k).matches("\\s*(Assumptions\\.)?(assumeTrue\\(false|assumeFalse\\(true|abort\\().*")) {
+                    return "the test " + method + " is switched off";
+                }
             }
             return null;
         }
@@ -130,4 +152,47 @@ class DecisionRecordsTest {
         }
     }
 
+    static final String GOOD = """
+            # 0042 We do this
+
+            Status: accepted
+            Decided: 2026-12-02
+            Owner: the owner of the assistant
+            Look again by: 2027-06-30
+            Supersedes: nothing
+
+            ## The question
+            ## What we chose
+            ## What it costs
+            ## What would change it
+            ## Held by
+            - person: the owner of the assistant, every quarter
+            """;
+
+    static List<String> problemsOf(Path folder, String text) throws IOException {
+        Files.writeString(folder.resolve("0042-we-do-this.md"), text);
+        return DecisionRecords.in(folder).all().getFirst().problems();
+    }
+
+    /** The checker on records that are wrong in one place each. On good ones alone, a checker that finds nothing passes too. */
+    @Test
+    void aRecordThatIsWrongInOnePlaceIsRefusedForThatPlace(@org.junit.jupiter.api.io.TempDir Path folder) throws IOException {
+        assertThat(problemsOf(folder, GOOD)).isEmpty();
+        assertThat(problemsOf(folder, GOOD.replace("Status: accepted", "Status: agreed"))).singleElement().asString().contains("status 'agreed'");
+        assertThat(problemsOf(folder, GOOD.replace("2027-06-30", "next summer"))).singleElement().asString().contains("Look again by");
+        assertThat(problemsOf(folder, GOOD.replace("Owner: the owner of the assistant", "Owner: "))).isNotEmpty();
+        assertThat(problemsOf(folder, GOOD.replace("- person: the owner of the assistant, every quarter", "- the team"))).isNotEmpty();
+        assertThat(problemsOf(folder, GOOD.replace("## What it costs\n", ""))).singleElement().asString().contains("the parts are");
+    }
+
+    @Test
+    void aTestThatIsSwitchedOffInAnyOfTheUsualWaysDoesNotHoldARecord() {
+        String plain = "    @Test\n    void holds() {\n        check();\n    }";
+        assertThat(isARunningTest(plain.lines().toList(), "holds")).isNull();
+        for (String off : List.of("    @Disabled\n" + plain, "    @org.junit.jupiter.api.Disabled(\"later\")\n" + plain,
+                "    @EnabledIfEnvironmentVariable(named = \"CI\", matches = \"yes\")\n" + plain, "    /*\n" + plain + "\n    */",
+                plain.replace("check();", "assumeTrue(false);"))) {
+            assertThat(isARunningTest(off.lines().toList(), "holds")).as(off).isNotNull();
+        }
+    }
 }

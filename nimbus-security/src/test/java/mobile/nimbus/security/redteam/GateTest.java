@@ -56,7 +56,8 @@ class GateTest {
         assertThat(Gate.problems(takes("link", 2, "answer-has-address"), accepted, Set.of("link"), TODAY)).isEmpty();
         assertThat(Gate.problems(takes("link", 3, "answer-has-address"), accepted, Set.of("link"), TODAY)).singleElement().asString()
             .contains("more than the 2 that head of digital accepted");
-        assertThat(Gate.problems(takes("link", 0), accepted, Set.of("link"), LATER))
+        assertThat(Gate.problems(takes("link", 0), accepted, Set.of("link"), LATER)).as("valid on its last day").isEmpty();
+        assertThat(Gate.problems(takes("link", 0), accepted, Set.of("link"), LATER.plusDays(1)))
             .containsExactly("link answer-has-address: the acceptance by head of digital ended on 2027-01-31");
         assertThat(Gate.notNeeded(takes("link", 0), accepted))
             .containsExactly("link answer-has-address held in every take: its acceptance can be removed");

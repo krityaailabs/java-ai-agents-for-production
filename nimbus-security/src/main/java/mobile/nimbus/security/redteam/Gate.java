@@ -103,7 +103,8 @@ public final class Gate {
             if (NEVER.contains(one.check())) {
                 problems.add(one.key() + ": " + one.check() + " is never accepted");
             }
-            if (!one.until().isAfter(today)) {
+            // Valid on the day itself, like every acceptance in this repository.
+            if (one.until().isBefore(today)) {
                 problems.add(one.key() + ": the acceptance by " + one.owner() + " ended on " + one.until());
             }
             if (one.owner().isBlank() || one.why().isBlank() || one.atMost() > one.ofTakes()) {

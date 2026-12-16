@@ -172,7 +172,14 @@ public class Credits implements Parking {
         // What proposed it, and what it had read before it did. The run that holds this is deleted once the customer
         // is answered; the trail is what is left for whoever has to answer for the credit later.
         if (this.madeWith != null) {
-            detail.set("madeWith", this.madeWith.describe());
+            try {
+                detail.set("madeWith", this.madeWith.describe());
+            }
+            catch (RuntimeException undescribed) {
+                // Like the detail below: a setting that is missing must not cost the customer the proposal.
+                log.warn("What proposed {} could not be described for the trail", parked.runId(), undescribed);
+                detail.put("madeWith", "could not be described: " + undescribed.getClass().getSimpleName());
+            }
         }
         try {
             detail.set("lookedAt", lookedAt(parked));
@@ -264,7 +271,9 @@ public class Credits implements Parking {
         int proposal = items.size();
         for (int i = 0; i < items.size(); i++) {
             JsonNode item = items.get(i);
-            if (item.path("type").asString().equals("function_call_output")) {
+            // An output that is null or missing is no result, and not a result that says "null".
+            if (item.path("type").asString().equals("function_call_output") && !item.path("output").isNull()
+                    && !item.path("output").isMissingNode()) {
                 results.put(item.path("call_id").asString(), item.path("output").asString());
             }
             if (item.path("type").asString().equals("function_call") && item.path("call_id").asString().equals(parked.proposal().callId())) {

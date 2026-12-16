@@ -92,6 +92,8 @@ class LookedAtTest {
         JsonNode one = calls.get(0);
         assertThat(one.path("result").asString()).hasSize(Credits.MAX_RESULT);
         assertThat(one.path("resultLength").asInt()).isEqualTo(Credits.MAX_RESULT + 10);
+        // The number itself: a larger one would put whole documents into the trail without a test that says so.
+        assertThat(one.path("resultCutAfter").asInt()).isEqualTo(4000);
     }
 
     @Test
@@ -109,11 +111,37 @@ class LookedAtTest {
         Parked unreadable = new Parked("run-2", 1042, "Take the roaming pack off my bill.",
                 new Proposal("c3", "proposeCredit", "{}", CHECKED), "not a saved run");
 
-        credits.park(unreadable);
+        // The warning for it is expected here, and nowhere else in this module's tests.
+        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(Credits.class);
+        logger.setLevel(ch.qos.logback.classic.Level.ERROR);
+        try {
+            credits.park(unreadable);
+        }
+        finally {
+            logger.setLevel(null);
+        }
 
         assertThat(credits.find("run-2")).isPresent();
         String detail = JdbcClient.create(database).sql("SELECT detail FROM asst_credit_audit WHERE credit_id = 'run-2'").query(String.class).single();
         assertThat(Credits.JSON.readTree(detail).path("lookedAt").asString()).startsWith("the run could not be read");
     }
 
+    /** A phone's emoji is one character to a reader and two to Java. A cut between the two would leave half of it. */
+    @Test
+    void theCutNeverFallsInsideACharacter() {
+        String faces = "\ud83d\ude00".repeat(Credits.MAX_RESULT + 1);
+        JsonNode calls = Credits.lookedAt(parkedWith(String.join(",", CUSTOMER,
+                call("c1", "recentBills", "\"{}\""), output("c1", "\"" + faces + "\""), call("c3", "proposeCredit", "\"{}\""))));
+
+        String kept = calls.get(0).path("result").asString();
+        assertThat(kept).isEqualTo("\ud83d\ude00".repeat(Credits.MAX_RESULT));
+    }
+
+    @Test
+    void anOutputThatIsNullIsNoResultAndNotTheWordNull() {
+        JsonNode calls = Credits.lookedAt(parkedWith(String.join(",", CUSTOMER,
+                call("c1", "recentBills", "\"{}\""), output("c1", "null"), call("c3", "proposeCredit", "\"{}\""))));
+
+        assertThat(calls.get(0).path("result").isNull()).isTrue();
+    }
 }

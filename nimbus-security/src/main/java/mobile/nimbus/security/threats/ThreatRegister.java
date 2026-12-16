@@ -137,8 +137,8 @@ public final class ThreatRegister {
             if ((threat.status().equals("mitigated") || threat.status().equals("partly")) && !proven) {
                 problems.add(id + ": " + threat.status() + " says that something holds it, and no attack or test shows it");
             }
-            if (threat.status().equals("accepted") && (until == null || !until.isAfter(today))) {
-                problems.add(id + ": an acceptance needs a date in the future (until:YYYY-MM-DD), and this one "
+            if (threat.status().equals("accepted") && (until == null || until.isBefore(today))) {
+                problems.add(id + ": an acceptance needs a date that is not over (until:YYYY-MM-DD), and this one "
                         + (until == null ? "has none" : "ended on " + until));
             }
         }
