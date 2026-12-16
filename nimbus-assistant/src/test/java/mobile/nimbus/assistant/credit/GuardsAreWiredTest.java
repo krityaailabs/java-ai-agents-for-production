@@ -137,6 +137,18 @@ class GuardsAreWiredTest {
         assertThat(this.replay.requestsSoFar()).isGreaterThan(before);
     }
 
+    /** The switch stops the agent, not a person's yes: what an adviser approves while it is off is still written, once. */
+    @Test
+    void aCreditThatAnAdviserApprovesWhileTheSwitchIsOffIsStillWritten() {
+        String reference = this.credits.ask(new Request(1042, CreditFlowTest.ROAMING)).getBody().reference();
+        this.switches.press(Switches.CREDITS, false, "A test presses it.", "a test");
+
+        assertThat(this.credits.decide(reference, new CreditController.Decision(true, null, null), CreditFlowTest.adviser("asha.k"))
+            .getStatusCode()).isEqualTo(HttpStatus.OK);
+
+        assertThat(TOOLS.calls.stream().filter(call -> call.path("name").asString().equals("applyCredit"))).hasSize(1);
+    }
+
     @Test
     void aRequestUnderTheAppsKeyThatASwitchStoppedIsNotKeptAsItsAnswer() {
         this.switches.press(Switches.CREDITS, false, "A test presses it.", "a test");

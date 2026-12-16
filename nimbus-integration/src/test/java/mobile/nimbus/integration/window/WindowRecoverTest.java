@@ -4,8 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import mobile.nimbus.integration.letters.StubAgent;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.batch.core.BatchStatus;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.JobExecution;
@@ -78,7 +83,23 @@ class WindowRecoverTest {
 
         assertThatThrownBy(() -> this.operator.start(this.backlog, killed)).isInstanceOf(JobExecutionAlreadyRunningException.class);
 
-        this.recoverAWindowWhoseProgramIsGone.run(new DefaultApplicationArguments());
+        // What it logs is kept in a list: the tests print no INFO lines.
+        Logger log = (Logger) LoggerFactory.getLogger(BacklogWindow.class);
+        ListAppender<ILoggingEvent> lines = new ListAppender<>();
+        lines.start();
+        log.addAppender(lines);
+        log.setAdditive(false);
+        log.setLevel(Level.INFO);
+        try {
+            this.recoverAWindowWhoseProgramIsGone.run(new DefaultApplicationArguments());
+        }
+        finally {
+            log.detachAppender(lines);
+            log.setAdditive(true);
+            log.setLevel(null);
+        }
+        assertThat(lines.list).extracting(ILoggingEvent::getFormattedMessage)
+            .anyMatch(line -> line.endsWith("was STARTED, its program is gone: now FAILED"));
         JobExecution again = this.operator.start(this.backlog, killed);
 
         assertThat(again.getStatus()).isEqualTo(BatchStatus.COMPLETED);

@@ -24,8 +24,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The same questions, put to one design several times, every answer checked by code, and
- * everything the design used counted at the replay server: the model calls, and the tokens in
- * and out, whoever made the call. A framework that calls the model three
+ * what the design used counted at the replay server: the model calls, and the tokens in and out,
+ * whoever made the call (no design here streams its answer, which the server does not count). A framework that calls the model three
  * times for one question cannot report two.
  * <p>
  * The take and the count are the replay server's, one for the whole service. So this class lets

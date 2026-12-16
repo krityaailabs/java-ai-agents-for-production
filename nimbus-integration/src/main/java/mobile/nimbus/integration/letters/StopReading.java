@@ -13,8 +13,9 @@ import org.slf4j.LoggerFactory;
 /**
  * Lecture 17.5's breaker, in Camel's own terms: when letters keep failing because the agent's
  * service cannot be reached or says it is busy (503, 429), the route stops reading the inbox for a while, and the letters wait
- * there instead of going one by one to .failed. After that while it reads one letter, and that
- * letter decides. It lives in this instance's memory, as 17.5's breaker does.
+ * there instead of going one by one to .failed. After that while it reads one letter. Camel's policy
+ * then goes on reading only when the last failure is older than a minute, the window it counts failures in:
+ * with a shorter stop the route stops a second time, also when that one letter was sorted. It lives in this instance's memory, as 17.5's breaker does.
  */
 final class StopReading extends ThrottlingExceptionRoutePolicy {
 
@@ -45,7 +46,8 @@ final class StopReading extends ThrottlingExceptionRoutePolicy {
         }
         String after = getStateAsString();
         if (!before.equals(after)) {
-            log.warn("LETTERS the agent's service cannot be reached or is busy: the route's reading goes from {} to {}", before, after);
+            log.warn("LETTERS {}: the route's reading goes from {} to {}",
+                    failure == null ? "a letter was sorted" : "a letter failed (" + failure.getClass().getSimpleName() + ")", before, after);
         }
     }
 }

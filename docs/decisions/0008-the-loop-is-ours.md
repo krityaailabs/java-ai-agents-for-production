@@ -23,8 +23,9 @@ orchestration engine. LangChain4j's agents module is marked experimental by its 
 ## What it costs
 
 We maintain a loop, its saved format and its tests, and since section 17 also the record of a run
-before every model call, the leases and the take-over of a run that died. A developer who joins knows the framework and
-not our loop. Every feature a framework adds later is a feature we either build or go without.
+before every model call, the leases and the take-over of a run that died. Section 21 added the screen, the
+rules for proposals and answers, and the switches to the same loop, and section 23 its meters and traces.
+A developer who joins knows the framework and not our loop. Every feature a framework adds later is a feature we either build or go without.
 
 ## What would change it
 

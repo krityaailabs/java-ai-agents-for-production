@@ -469,8 +469,8 @@ public class ReplayServer implements DisposableBean {
     }
 
     /**
-     * What has passed through this server since the start, counted where no framework can leave
-     * anything out: the answers of the model itself.
+     * What has passed through this server since the start, counted at the server and not by the framework that
+     * made the call. Whole answers are counted. Not counted: a streamed answer, and a request that has no recording.
      *
      * @param modelCalls answers that say how many tokens went in and how many came out; a call to
      *        the embedding model says neither in those words, and is not counted
@@ -488,8 +488,8 @@ public class ReplayServer implements DisposableBean {
             new java.util.concurrent.atomic.AtomicReference<>(new Tally(0, 0, 0));
 
     /**
-     * Read it before and after a piece of work to know what that work used. It counts everything that
-     * passes through this server, so it is right only for work that runs alone.
+     * Read it before and after a piece of work to know what that work used. It counts the whole answers
+     * of everybody who uses this server, so it is right only for work that runs alone.
      */
     public Tally tally() {
         return this.counted.get();
