@@ -37,7 +37,7 @@ class IngestionOnPostgresTest {
         database.setUser(postgres.getUsername());
         database.setPassword(postgres.getPassword());
         var index = new PolicyIndex(store, mock(ObjectProvider.class), "../docs/policies", 0.25, 8, 60);
-        index.setDatabase(database);
+        index.setDatabase(database, "pgvector");
         return index;
     }
 

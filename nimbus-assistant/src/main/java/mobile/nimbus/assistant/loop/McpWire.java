@@ -187,7 +187,7 @@ public class McpWire {
         }
         catch (java.util.concurrent.TimeoutException late) {
             call.cancel(true);
-            throw new IllegalStateException("The tools server at " + this.url + " did not answer within " + timeout.toMillis() + " ms", late);
+            throw tooLate(timeout, late);
         }
         catch (InterruptedException interrupted) {
             call.cancel(true);
@@ -198,8 +198,16 @@ public class McpWire {
             if (failed.getCause() instanceof RuntimeException thrown) {
                 throw thrown;
             }
+            // The request's own timeout and ours end at the same moment. Whichever is first, the message is the same.
+            if (failed.getCause() instanceof java.net.http.HttpTimeoutException late) {
+                throw tooLate(timeout, late);
+            }
             throw new IllegalStateException("The tools server at " + this.url + " did not answer: " + failed.getCause(), failed.getCause());
         }
+    }
+
+    private IllegalStateException tooLate(Duration timeout, Exception late) {
+        return new IllegalStateException("The tools server at " + this.url + " did not answer within " + timeout.toMillis() + " ms", late);
     }
 
     /** A server may answer with plain JSON, or with an event stream that carries the JSON as an event. This assumes one event. */

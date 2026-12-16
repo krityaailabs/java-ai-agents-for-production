@@ -135,8 +135,10 @@ public class PolicyIndex {
     private DataSource database;
 
     @Autowired(required = false)
-    void setDatabase(DataSource database) {
-        this.database = database;
+    void setDatabase(DataSource database, @Value("${nimbus.policies.store:pgvector}") String kindOfStore) {
+        // Pieces kept in memory belong to this process alone: no other instance can delete them, and the
+        // database beside them need not be PostgreSQL.
+        this.database = "pgvector".equals(kindOfStore) ? database : null;
     }
 
     private Ingested aloneInTheDatabase() {
