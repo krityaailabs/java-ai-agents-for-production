@@ -1,7 +1,19 @@
 # Nimbus Mobile service platform
 
-The capstone repository for *Production Agentic AI for Java Developers*. Nimbus Mobile is a
-fictional telecom operator. All data is synthetic.
+The code for the Udemy course *Java AI Agents for Production: Spring AI, MCP & Spring Boot*
+(Kritya AI Labs). Nimbus Mobile is a fictional telecom operator. All data is synthetic, and no
+key or secret in this repository is real: the passwords and client secrets in the properties
+files are for containers on your own laptop.
+
+## Get the code
+
+```
+git clone https://github.com/krityaailabs/java-ai-agents-for-production.git
+cd java-ai-agents-for-production
+git checkout s05-l2-start
+```
+
+Each lab names the branch it starts from. See [Branches](#branches).
 
 ## What is here
 
@@ -98,6 +110,8 @@ Replay answers only the requests that were recorded. The recorded questions are 
 
 Each lecture that changes code has two branches: `sNN-lN-start` is where the lecture begins and
 `sNN-lN-done` is where it ends. Every `-done` branch passes `./mvnw -q verify`.
+List them with `git branch -r`. To compare your work with the lecture's result, run
+`git diff sNN-lN-done` from your own branch.
 
 ## The pipeline
 
