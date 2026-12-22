@@ -287,3 +287,7 @@ other test held; `DecisionRecordsOverdueTest` runs only with `-Dnimbus.board=str
 `java docs/board/Readiness.java` (from the repository's root, after the tests) prints the evidence: every
 record with the result of each test that holds it in the last run, and every accepted evaluation
 failure with the day it ends.
+
+## Licence
+
+You may use this code for your own learning. See [LICENSE](LICENSE) for what you may and may not do with it.
