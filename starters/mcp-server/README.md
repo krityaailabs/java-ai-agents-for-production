@@ -2,7 +2,7 @@
 
 A Spring Boot project to copy when a team needs an MCP server: two example tools, and
 everything around them that a server needs before a second team depends on it. It comes from
-section 12 of *Production Agentic AI for Java Developers*, and it stands alone: its parent is
+section 12 of *Java AI Agents for Production: Spring AI, MCP & Spring Boot*, and it stands alone: its parent is
 Spring Boot, not the course's platform.
 
 Stack: Java 21, Spring Boot 4.2.0, Spring AI 2.1.0. The server speaks the revision 2026-07-28 of
